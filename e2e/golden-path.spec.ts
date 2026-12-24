@@ -33,7 +33,9 @@ function liveNow() {
     month: 'long',
     year: 'numeric',
   }).format(ist);
-  return { day, start, end: { hour: (start.hour + 2) % 24, minute: start.minute } };
+  // Node and the browser may disagree on the comma after the weekday.
+  const dayName = new RegExp(`^${day.replace(/^(\w+),?/, '$1,?')}$`);
+  return { day: dayName, start, end: { hour: (start.hour + 2) % 24, minute: start.minute } };
 }
 
 async function pickTime(page: Page, field: string, { hour, minute }: Clock) {
@@ -103,7 +105,7 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await organizer.getByLabel('Description').fill('Intro to SwiftUI');
   await organizer.getByLabel('Venue').fill('Seminar Hall 2');
   await organizer.getByRole('button', { name: 'Date: Choose a day' }).click();
-  await organizer.getByRole('button', { name: when.day, exact: true }).click();
+  await organizer.getByRole('button', { name: when.day }).click();
   await pickTime(organizer, 'Starts', when.start);
   await pickTime(organizer, 'Ends', when.end);
   await organizer.getByRole('button', { name: 'Publish event' }).click();
