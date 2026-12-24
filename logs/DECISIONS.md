@@ -30,3 +30,9 @@
 - Party B = GitHub `hemantooo` (invited, write access).
 - Store accounts (Play Console, Apple) are **deferred**. Testing now goes through: website (Cloudflare Workers), Android **APK** built by EAS (`mobile-build` workflow), iPhone through **Expo Go** on a real device. An iOS *simulator* needs macOS, which the team doesn't have.
 - Website hosting is a Cloudflare **Worker with static assets** (`wrangler.jsonc`), not Pages. Same free tier, URL `edge-parul.manavbarad978.workers.dev`.
+
+## ADR-012 (2026-12-24): Push alerts are sent in batches by the database
+- **Context:** cancelling a 1,000-person event sent 1,000 separate requests to Expo, one per student.
+- **Decision:** notifications are written in one statement, and the trigger sends one request per 100 phones, the most Expo accepts in one request. Notifications older than 90 days are deleted every night.
+- **Consequences:** the same event now needs 10 requests. Still no queue and no paid service. Students lose inbox messages older than 90 days; tickets and certificates are not affected.
+- **Status:** Accepted
