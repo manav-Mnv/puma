@@ -1,16 +1,18 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { QrCamera } from '@/components/qr-camera';
+import { Screen } from '@/components/screen';
+import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useEvent } from '@/lib/api/events';
 import { useCheckedInCount, useCheckIn, type ScanResult } from '@/lib/api/tickets';
+import { buzz } from '@/lib/haptics';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.scan;
@@ -23,29 +25,30 @@ export default function ScanScreen() {
   const event = useEvent(id);
   const count = useCheckedInCount(id);
   const checkIn = useCheckIn(id);
-  const [permission, requestPermission] = useCameraPermissions();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [manualCode, setManualCode] = useState('');
   // Camera fires many events per second for the same code; only handle one at a time.
   const busy = useRef(false);
 
+  function finish(next: Outcome) {
+    buzz(next.kind === 'error' ? 'error' : next.result.status === 'ok' ? 'success' : 'warning');
+    setOutcome(next);
+  }
+
   function submit(code: string) {
     if (busy.current) return;
     busy.current = true;
     checkIn.mutate(code, {
-      onSuccess: (result) => setOutcome({ kind: 'result', result }),
-      onError: (error) => setOutcome({ kind: 'error', message: errorMessage(error) }),
+      onSuccess: (result) => finish({ kind: 'result', result }),
+      onError: (error) => finish({ kind: 'error', message: errorMessage(error) }),
     });
   }
 
-  function onScanned({ data }: BarcodeScanningResult) {
+  function onCode(data: string) {
     if (busy.current || outcome) return;
-    if (!data.toLowerCase().startsWith(TICKET_PREFIX)) {
-      busy.current = true;
-      setOutcome({ kind: 'error', message: t.notTicket });
-      return;
-    }
-    submit(data);
+    if (data.toLowerCase().startsWith(TICKET_PREFIX)) return submit(data);
+    busy.current = true;
+    finish({ kind: 'error', message: t.notTicket });
   }
 
   function next() {
@@ -55,92 +58,63 @@ export default function ScanScreen() {
   }
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.content}>
-            <Button
-              label={`← ${strings.events.back}`}
-              variant="secondary"
-              style={styles.back}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            />
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {t.title}
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">{event.data?.title}</ThemedText>
-            <ThemedText type="smallBold" accessibilityLiveRegion="polite">
-              {count.error ? errorMessage(count.error) : t.checkedInCount(count.data ?? 0)}
-            </ThemedText>
+    <Screen title={t.title} backTo={{ pathname: '/event/[id]', params: { id } }}>
+      <View style={styles.row}>
+        <ThemedText themeColor="textSecondary" style={styles.flex}>
+          {event.data?.title}
+        </ThemedText>
+        <ThemedText type="heading" accessibilityLiveRegion="polite">
+          {count.error ? errorMessage(count.error) : t.checkedInCount(count.data ?? 0)}
+        </ThemedText>
+      </View>
 
-            {outcome ? (
-              <OutcomeCard outcome={outcome} onNext={next} />
-            ) : permission?.granted ? (
-              <View style={styles.cameraFrame}>
-                <CameraView
-                  style={StyleSheet.absoluteFill}
-                  facing="back"
-                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                  onBarcodeScanned={onScanned}
-                />
-              </View>
-            ) : (
-              <View style={styles.permission}>
-                <ThemedText>{t.permissionNeeded}</ThemedText>
-                <Button label={t.grantPermission} onPress={requestPermission} />
-              </View>
-            )}
-
-            {!outcome ? (
-              <>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {permission?.granted ? t.pointCamera : ''}
-                </ThemedText>
-                <TextField
-                  label={t.manualLabel}
-                  value={manualCode}
-                  onChangeText={setManualCode}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  onSubmitEditing={() => manualCode.trim() && submit(manualCode.trim())}
-                />
-                <Button
-                  label={t.manualSubmit}
-                  variant="secondary"
-                  disabled={!manualCode.trim()}
-                  loading={checkIn.isPending}
-                  onPress={() => submit(manualCode.trim())}
-                />
-              </>
-            ) : null}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+      {outcome ? (
+        <OutcomeCard outcome={outcome} onNext={next} />
+      ) : (
+        <>
+          <QrCamera reason={t.permissionNeeded} onCode={onCode} />
+          <TextField
+            label={t.manualLabel}
+            value={manualCode}
+            onChangeText={setManualCode}
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={() => manualCode.trim() && submit(manualCode.trim())}
+          />
+          <Button
+            label={t.manualSubmit}
+            variant="secondary"
+            disabled={!manualCode.trim()}
+            loading={checkIn.isPending}
+            onPress={() => submit(manualCode.trim())}
+          />
+        </>
+      )}
+    </Screen>
   );
 }
 
+/** Large and unmistakable: read at arm's length, in a queue, in the dark. */
 function OutcomeCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void }) {
-  const ok = outcome.kind === 'result' && outcome.result.status === 'ok';
-  const title =
-    outcome.kind === 'error' ? `✕ ${outcome.message}` : ok ? `✓ ${t.ok}` : `⚠ ${t.already}`;
-  const background = ok ? '#E3F1E7' : outcome.kind === 'error' ? '#FDECEA' : '#FFF4E5';
+  const theme = useTheme();
+  const look =
+    outcome.kind === 'error'
+      ? { title: `✕ ${outcome.message}`, back: theme.dangerSoft, ink: theme.danger }
+      : outcome.result.status === 'ok'
+        ? { title: `✓ ${t.ok}`, back: theme.successSoft, ink: theme.success }
+        : { title: `⚠ ${t.already}`, back: theme.warningSoft, ink: theme.warning };
 
   return (
-    <View style={[styles.outcome, { backgroundColor: background }]} accessibilityRole="alert">
-      <ThemedText type="subtitle" style={styles.outcomeText}>
-        {title}
+    <View style={[styles.outcome, { backgroundColor: look.back }]} accessibilityRole="alert">
+      <ThemedText type="subtitle" style={{ color: look.ink }}>
+        {look.title}
       </ThemedText>
       {outcome.kind === 'result' ? (
-        <>
-          <ThemedText type="default" style={styles.outcomeText}>
-            {outcome.result.full_name}
-          </ThemedText>
-          <ThemedText type="small" style={styles.outcomeText}>
-            {outcome.result.student_id}
-            {outcome.result.verification_status === 'unverified' ? ` · ${t.unverifiedTag}` : ''}
-          </ThemedText>
-        </>
+        <View style={styles.person}>
+          <ThemedText type="heading">{outcome.result.full_name}</ThemedText>
+          <ThemedText>{outcome.result.student_id}</ThemedText>
+          {outcome.result.verification_status === 'unverified' ? <Tag label={t.unverifiedTag} tone="warning" /> : null}
+        </View>
       ) : null}
       <Button label={t.next} onPress={onNext} />
     </View>
@@ -148,37 +122,8 @@ function OutcomeCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scroll: {
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
-    alignSelf: 'center',
-    gap: Spacing.three,
-  },
-  back: {
-    alignSelf: 'flex-start',
-  },
-  cameraFrame: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: Spacing.three,
-    overflow: 'hidden',
-    backgroundColor: '#000000',
-  },
-  permission: {
-    gap: Spacing.two,
-  },
-  outcome: {
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  outcomeText: {
-    color: '#111111',
-  },
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  outcome: { padding: Spacing.four, borderRadius: Radius.surface, gap: Spacing.four },
+  person: { gap: Spacing.one },
 });

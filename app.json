@@ -8,18 +8,44 @@
     "scheme": "edgepu",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "bundleIdentifier": "com.edgeparul.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1B1446",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.edgeparul.app"
+      "package": "com.edgeparul.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "edge-parul.manavbarad978.workers.dev",
+              "pathPrefix": "/checkin"
+            },
+            {
+              "scheme": "https",
+              "host": "edge-parul.manavbarad978.workers.dev",
+              "pathPrefix": "/event"
+            },
+            {
+              "scheme": "https",
+              "host": "edge-parul.manavbarad978.workers.dev",
+              "pathPrefix": "/verify"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "output": "static",
@@ -30,15 +56,19 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 144,
+          "dark": {
+            "backgroundColor": "#120D2E",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "EDGE uses the camera to scan event tickets.",
+          "cameraPermission": "EDGE uses the camera to scan tickets and check-in codes.",
           "recordAudioAndroid": false
         }
       ],

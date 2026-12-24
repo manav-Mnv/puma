@@ -1,40 +1,37 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
-import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
+import { FontFamily } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
-// TODO(T03b/B-lane): replace placeholder icons with the EDGE icon set from Figma.
-const homeIcon = require('@/assets/images/tabIcons/home.png');
-const exploreIcon = require('@/assets/images/tabIcons/explore.png');
-
+// The system's own tab bar and symbols: Liquid Glass on iPhone, Material on Android.
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const theme = useTheme();
 
   return (
     <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
+      backgroundColor={theme.background}
+      indicatorColor={theme.backgroundSelected}
+      iconColor={{ default: theme.textSecondary, selected: theme.primary }}
+      labelStyle={{
+        default: { color: theme.textSecondary, fontFamily: FontFamily[500] },
+        selected: { color: theme.text, fontFamily: FontFamily[600] },
+      }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{strings.tabs.explore}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={exploreIcon} renderingMode="template" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }} md="grid_view" />
       </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="tickets">
         <NativeTabs.Trigger.Label>{strings.tabs.tickets}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={homeIcon} renderingMode="template" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'ticket', selected: 'ticket.fill' }} md="confirmation_number" />
       </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="create">
         <NativeTabs.Trigger.Label>{strings.tabs.create}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={homeIcon} renderingMode="template" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'plus.square', selected: 'plus.square.fill' }} md="add_box" />
       </NativeTabs.Trigger>
-
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{strings.tabs.profile}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={homeIcon} renderingMode="template" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md="person" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

@@ -18,6 +18,9 @@ if (Platform.OS !== 'web') {
   });
 }
 
+/** What this phone registered, so signing out can take it back. */
+let registeredToken: string | null = null;
+
 async function registerDevice() {
   if (Platform.OS === 'web' || !Device.isDevice) return;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
@@ -35,7 +38,16 @@ async function registerDevice() {
   if (status !== 'granted') return;
 
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  await supabase.rpc('register_push_token', { p_token: token });
+  const { error } = await supabase.rpc('register_push_token', { p_token: token });
+  if (!error) registeredToken = token;
+}
+
+/** Call before signing out, or the next person on this phone gets this student's alerts. */
+export async function unregisterDevice() {
+  if (!registeredToken) return;
+  const token = registeredToken;
+  registeredToken = null;
+  await supabase.rpc('unregister_push_token', { p_token: token });
 }
 
 /** Registers this phone for push once the user is signed in, and opens links from tapped notifications. */

@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     ...(config.plugins ?? []),
-    ['expo-notifications', { color: '#000000', defaultChannel: 'default' }],
+    ['expo-notifications', { color: '#C4123F', defaultChannel: 'default' }],
   ],
   extra: {
     ...config.extra,

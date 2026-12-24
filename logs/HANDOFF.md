@@ -1,23 +1,27 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2026-11-01 · **By:** Claude (Manager) · **Phase:** MVP + pre-pilot gaps closed → pilot
+**Updated:** 2026-12-24 · **By:** Claude (Manager) · **Phase:** redesign + QR fix + database hardening, waiting for Party A to merge
 
-## State (main)
-- **Students:** sign up (Parul email → Verified; enrollment no. or temp ID → Unverified), 3-step profile, Explore/register, Tickets (offline QR + code), self check-in from the projector QR (survives sign-in), certificates (PDF + public verify), Clubs, Inbox (+ 2h reminders), Get verified (Parul email link → temp ID becomes enrollment no.).
-- **Staff:** "Faculty / Staff" onboarding (MIS ID + designation). Manage portal: create/edit/cancel events, scanner, projector QR, mark complete, CSV attendance, approval queue (AD/Admin), roles. Super Admin console.
-- **Web** (PWA) auto-deploys from main: https://edge-parul.manavbarad978.workers.dev. **APK**: Actions → mobile-build (latest: expo.dev build 00728134…).
-- **CI on every PR:** app (tsc, lint, Jest 36), db (pgTAP 001–009), e2e (Playwright golden path).
+## Open pull requests, none merged
+- `feat/T20-edge-design`: new look for every screen, QR opens the app, five bug fixes, research report (docs/12).
+- `feat/T21-db-hardening`: 10 missing indexes, push alerts sent in batches, old notifications cleaned up. Needs **db-deploy** after merging.
+- [#21](https://github.com/manav-Mnv/puma/pull/21) shorter ticket code and [#23](https://github.com/manav-Mnv/puma/pull/23) Expo Observe: older, on hold. Both touch files the redesign changed, so expect conflicts if they merge second.
 
-## Party A must do
-1. **Run db-deploy.** It applies every migration after `certificates` (profile backfill, enrollment IDs, clubs/portal, self check-in/inbox, pre-pilot) to edge-prod.
-2. Make yourself super_admin (SQL), then promote faculty/ADs in Manage → Roles.
-3. Supabase Auth → Emails: free SMTP (Resend/Brevo) before the pilot.
-4. Publish GitHub release v0.9.0. Drive: hemntomn → Viewer. Roll the Cloudflare token if the screenshot one was real.
-5. Real institute/course list (D3).
+## Party A, in this order
+1. Merge T20. The website deploys by itself.
+2. Check that https://edge-parul.manavbarad978.workers.dev/.well-known/assetlinks.json shows JSON, not the home page.
+3. Merge T21, then run **db-deploy**. The push migration from T14 is also still waiting for it.
+4. Run **mobile-build** and install the new APK. The old APK keeps opening the website.
+5. On a real phone: scan the projector QR, and check that a push arrives.
 
-## Next (backlog)
-- Push to phones (Expo Push + FCM via `eas credentials`; the inbox is the source).
-- AD department scoping (needs departments seeded).
-- k6 load test for Mode B, Sentry wiring, accessibility pass, backup restore drill.
-- Play Console closed testing (12 testers × 14 days), Apple when funded.
-- Update `supabase/setup-cli` when a Node 24 release ships.
+## Not checked yet
+- Nothing has run on a real phone or emulator since the redesign.
+- Native push delivery, iPhone.
+
+## Next (see docs/12 §7)
+Terms and Privacy pages, Sentry, restore drill, real institute list, seat limits, change log for roles and approvals.
+
+## Local testing notes
+- `E2E_DB_CONTAINER=supabase_db_edge E2E_CHANNEL=msedge npx playwright test` runs the journey against local Supabase, without psql installed.
+- React Compiler reads `x!.y` during render even inside a callback. Never use `!` on a value that can be null there; Jest does not catch it, only a real build does.
+- `Link asChild` drops function styles on web. Give the child a plain style.

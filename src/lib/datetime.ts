@@ -30,3 +30,52 @@ export function formatEventTimeRange(startIso: string, endIso: string): string {
   const time = new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' });
   return `${time.format(new Date(startIso))} – ${time.format(new Date(endIso))}`;
 }
+
+/** "2026-11-05T11:30:00Z" → { date: "2026-11-05", time: "17:00" } in IST. */
+export function toIstParts(iso: string): { date: string; time: string } {
+  const ist = new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString();
+  return { date: ist.slice(0, 10), time: ist.slice(11, 16) };
+}
+
+export function istToday(): string {
+  return toIstParts(new Date(Date.now()).toISOString()).date;
+}
+
+/** Calendar arithmetic on "YYYY-MM-DD" text. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/** "2026-11-05" → "Thu, 5 November 2026". */
+export function formatFullDate(date: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+/** "17:05" → "5:05 pm". */
+export function formatClock(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+const MAX_OVERNIGHT_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Start and end instants for one event date. An end at or before the start means
+ * the next morning (garba nights, hackathons), but only up to 12 hours long:
+ * 5 pm to 4 pm is a typing mistake, not a 23-hour event. Null when invalid.
+ */
+export function eventTimes(date: string, start: string, end: string) {
+  const startsAt = istToIso(date, start);
+  const sameDay = istToIso(date, end);
+  if (!startsAt || !sameDay) return null;
+  if (sameDay > startsAt) return { startsAt, endsAt: sameDay, overnight: false };
+  const endsAt = istToIso(addDays(date, 1), end)!;
+  if (Date.parse(endsAt) - Date.parse(startsAt) > MAX_OVERNIGHT_MS) return null;
+  return { startsAt, endsAt, overnight: true };
+}

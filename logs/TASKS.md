@@ -31,4 +31,6 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T14 | B | Push Edge Function + reminder cron + in-app inbox | R2 | Inbox done (#15); push pending | Android + web receive. Critical can't be muted. |
 | T15 | B | Play closed testing (Day 6) → production application (≈ Day 20) + PWA install guide | R2 | Backlog | 15–20 testers opted in, pilot installs from Play. Production applied for after 14 days. |
 | T17 | A | Link Parul email → Verified | R2 | Done (#15) | Same account, history kept. Duplicate Parul email refused. |
+| T20 | A | Own visual identity on every screen + QR opens the app + in-app scanner | R2 | Review | Every screen checked light/dark, phone/desktop. Golden path green. App link opens on a real phone. |
+| T21 | A | Database hardening: FK indexes, batched push, notification clean-up | R2 | Review | pgTAP green. 1,000-person cancel sends 10 requests, not 1,000. |
 | R3-iOS | B (A in solo) | iPhone: Apple enrollment → EAS iOS → TestFlight → App Store | R3 | Backlog | App approved |

@@ -1,13 +1,20 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { Icon, type IconName } from '@/components/icon';
+import { ListRow } from '@/components/list-row';
+import { BackButton, Notice, SectionTitle } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { WeavePattern } from '@/components/weave-pattern';
+import { Radius, ReadingWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { useCompleteEvent } from '@/lib/api/certificates';
 import {
   useCancelEvent,
   useCancelRegistration,
@@ -16,211 +23,224 @@ import {
   useMyRegistration,
   useRegister,
 } from '@/lib/api/events';
-import { useCompleteEvent } from '@/lib/api/certificates';
 import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
+
+const t = strings.events;
 
 function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; startsAt: string; status: string }) {
   const complete = useCompleteEvent(eventId);
   const cancelEvent = useCancelEvent(eventId);
-  const [confirming, setConfirming] = useState(false);
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const completed = status === 'completed';
-  const editable = status !== 'completed' && status !== 'cancelled';
   const csv = useDownloadRoster(eventId);
+  const [confirming, setConfirming] = useState<'complete' | 'cancel' | null>(null);
+  const completed = status === 'completed';
+  const editable = !completed && status !== 'cancelled';
   // Read once on mount (render must stay pure); the DB re-checks the start time anyway.
   const [started] = useState(() => new Date(startsAt).getTime() <= Date.now());
+  const error = csv.error ?? complete.error ?? cancelEvent.error;
+  const to = (screen: 'scan' | 'display' | 'edit') => `/event/${eventId}/${screen}` as Href;
 
   return (
     <View style={styles.panel}>
-      {editable ? (
-        <Button
-          label={strings.organizer.edit}
-          variant="secondary"
-          onPress={() => router.push({ pathname: '/event/[id]/edit', params: { id: eventId } })}
-        />
-      ) : null}
-      <Button label={strings.organizer.csv} variant="secondary" loading={csv.isPending} onPress={() => csv.mutate()} />
-      {csv.error ? <ThemedText type="small">{errorMessage(csv.error)}</ThemedText> : null}
+      <SectionTitle>{strings.organizer.title}</SectionTitle>
+      <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} />
+      <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} />
+      {editable ? <ListRow icon="edit" label={strings.organizer.edit} href={to('edit')} /> : null}
       <Button
-        label={strings.scan.open}
+        label={strings.organizer.csv}
+        icon="download"
         variant="secondary"
-        onPress={() => router.push({ pathname: '/event/[id]/scan', params: { id: eventId } })}
-      />
-      <Button
-        label={strings.display.open}
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/event/[id]/display', params: { id: eventId } })}
+        loading={csv.isPending}
+        onPress={() => csv.mutate()}
       />
       {/* Re-running complete issues certificates for late (post-complete) check-ins. */}
-      {started ? (
-        confirming ? (
-          <>
-            <ThemedText type="small">{strings.complete.confirm}</ThemedText>
-            <Button
-              label={strings.complete.confirmButton}
-              loading={complete.isPending}
-              onPress={() => complete.mutate(undefined, { onSettled: () => setConfirming(false) })}
-            />
-          </>
-        ) : (
-          <Button label={strings.complete.button} variant={completed ? 'secondary' : 'primary'} onPress={() => setConfirming(true)} />
-        )
+      {started && confirming !== 'complete' ? (
+        <Button label={strings.complete.button} icon="award" variant="secondary" onPress={() => setConfirming('complete')} />
       ) : null}
-      {editable ? (
-        confirmingCancel ? (
-          <>
-            <ThemedText type="small">{strings.organizer.cancelConfirm}</ThemedText>
-            <Button
-              label={strings.organizer.cancelYes}
-              loading={cancelEvent.isPending}
-              onPress={() => cancelEvent.mutate(undefined, { onSettled: () => setConfirmingCancel(false) })}
-            />
-          </>
-        ) : (
-          <Button label={strings.organizer.cancel} variant="secondary" onPress={() => setConfirmingCancel(true)} />
-        )
+      {confirming === 'complete' ? (
+        <>
+          <Notice>{strings.complete.confirm}</Notice>
+          <Button
+            label={strings.complete.confirmButton}
+            loading={complete.isPending}
+            onPress={() => complete.mutate(undefined, { onSettled: () => setConfirming(null) })}
+          />
+          <Button label={strings.common.notNow} variant="plain" onPress={() => setConfirming(null)} />
+        </>
       ) : null}
-      {cancelEvent.error ? (
-        <ThemedText type="small" accessibilityRole="alert" style={styles.error}>
-          {errorMessage(cancelEvent.error)}
-        </ThemedText>
+      {editable && confirming !== 'cancel' ? (
+        <Button label={strings.organizer.cancel} variant="plain" onPress={() => setConfirming('cancel')} />
+      ) : null}
+      {confirming === 'cancel' ? (
+        <>
+          <Notice tone="warning">{strings.organizer.cancelConfirm}</Notice>
+          <Button
+            label={strings.organizer.cancelYes}
+            variant="danger"
+            loading={cancelEvent.isPending}
+            onPress={() => cancelEvent.mutate(undefined, { onSettled: () => setConfirming(null) })}
+          />
+          <Button label={strings.common.notNow} variant="plain" onPress={() => setConfirming(null)} />
+        </>
       ) : null}
       {complete.data ? (
-        <ThemedText type="small" accessibilityRole="alert">
-          {strings.complete.done(complete.data.issued, complete.data.total)}
-        </ThemedText>
+        <Notice tone="success">{strings.complete.done(complete.data.issued, complete.data.total)}</Notice>
       ) : null}
-      {complete.error ? (
-        <ThemedText type="small" accessibilityRole="alert" style={styles.error}>
-          {errorMessage(complete.error)}
-        </ThemedText>
-      ) : null}
+      {error ? <Notice tone="danger">{errorMessage(error)}</Notice> : null}
+    </View>
+  );
+}
+
+function Fact({ icon, title, detail }: { icon: IconName; title: string; detail?: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.fact}>
+      <View style={[styles.factIcon, { backgroundColor: theme.backgroundElement }]}>
+        <Icon name={icon} size={20} />
+      </View>
+      <View style={styles.flex}>
+        <ThemedText style={styles.factTitle}>{title}</ThemedText>
+        {detail ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {detail}
+          </ThemedText>
+        ) : null}
+      </View>
     </View>
   );
 }
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const event = useEvent(id);
   const registration = useMyRegistration(id);
   const register = useRegister();
   const cancel = useCancelRegistration();
   const isOrganizer = useIsEventOrganizer(id).data === true;
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
-  const isRegistered = registration.data?.status === 'registered';
   const data = event.data;
+  const isRegistered = registration.data?.status === 'registered';
+  const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
   return (
     <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.content}>
-            <Button
-              label={`← ${strings.events.back}`}
-              variant="secondary"
-              style={styles.back}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-            />
-
-            {event.isPending ? <ActivityIndicator /> : null}
-            {!event.isPending && !data ? (
-              <ThemedText themeColor="textSecondary">
-                {event.error ? errorMessage(event.error) : strings.events.notFound}
-              </ThemedText>
-            ) : null}
-
-            {data?.starts_at && data.ends_at ? (
-              <>
-                {data.is_verified ? <VerifiedBadge /> : null}
-                <ThemedText type="subtitle" accessibilityRole="header">
-                  {data.title}
-                </ThemedText>
-                <ThemedText type="smallBold">
-                  {formatEventDate(data.starts_at)} · {formatEventTimeRange(data.starts_at, data.ends_at)} IST
-                </ThemedText>
-                <ThemedText themeColor="textSecondary">{data.venue}</ThemedText>
-                {data.organizer_name ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {strings.events.by(data.organizer_name)}
-                  </ThemedText>
-                ) : null}
-                <ThemedText type="small" themeColor="textSecondary">
-                  {strings.events.going(data.registered_count ?? 0)}
-                </ThemedText>
-                {data.description ? <ThemedText>{data.description}</ThemedText> : null}
-
-                {isOrganizer ? (
-                  <OrganizerPanel
-                    eventId={data.id!}
-                    startsAt={data.starts_at}
-                    status={data.status ?? ''}
-                  />
-                ) : null}
-                {data.status === 'cancelled' ? (
-                  <ThemedText type="smallBold">{strings.organizer.cancelled}</ThemedText>
-                ) : null}
-                {data.status === 'completed' ? (
-                  <ThemedText type="smallBold">{strings.complete.completed}</ThemedText>
-                ) : null}
-
-                {mutationError ? (
-                  <ThemedText accessibilityRole="alert" style={styles.error}>
-                    {errorMessage(mutationError)}
-                  </ThemedText>
-                ) : null}
-
-                {isRegistered ? (
-                  <>
-                    <ThemedText type="smallBold" accessibilityRole="alert">
-                      {strings.events.registered}
-                    </ThemedText>
-                    <Button
-                      label={strings.events.cancel}
-                      variant="secondary"
-                      loading={cancel.isPending}
-                      onPress={() => cancel.mutate(data.id!)}
-                    />
-                  </>
-                ) : data.status === 'completed' || data.status === 'cancelled' ? null : (
-                  <Button
-                    label={register.isPending ? strings.events.registering : strings.events.register}
-                    loading={register.isPending}
-                    disabled={registration.isPending}
-                    onPress={() => register.mutate(data.id!)}
-                  />
-                )}
-              </>
-            ) : null}
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <WeavePattern seed={id} cols={64} rows={24} style={[styles.cover, { height: 216 + insets.top }]} />
+        <View style={[styles.topBar, { top: insets.top + Spacing.two }]}>
+          <View style={styles.topBarInner}>
+            <BackButton />
           </View>
-        </ScrollView>
-      </SafeAreaView>
+        </View>
+
+        <View style={styles.content}>
+          {event.isPending ? <SkeletonList rows={2} /> : null}
+          {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
+
+          {data?.starts_at && data.ends_at ? (
+            <>
+              <ThemedText type="subtitle" accessibilityRole="header">
+                {data.title}
+              </ThemedText>
+              {data.is_verified ? <VerifiedBadge /> : null}
+              {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
+              {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
+
+              <View style={styles.facts}>
+                <Fact
+                  icon="calendar"
+                  title={formatEventDate(data.starts_at)}
+                  detail={t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}
+                />
+                <Fact icon="pin" title={data.venue ?? ''} />
+                {data.organizer_name ? <Fact icon="user" title={data.organizer_name} detail={t.organizer} /> : null}
+                <Fact icon="users" title={t.going(data.registered_count ?? 0)} />
+              </View>
+
+              {data.description ? <ThemedText>{data.description}</ThemedText> : null}
+
+              <Button
+                label={t.share}
+                icon="share"
+                variant="secondary"
+                onPress={() =>
+                  shareEvent(data.id!, data.title ?? '')
+                    .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
+                    .catch(() => setShareNote(null))
+                }
+              />
+              {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
+              {isRegistered && !closed ? (
+                <Button
+                  label={t.cancel}
+                  variant="plain"
+                  loading={cancel.isPending}
+                  onPress={() => cancel.mutate(data.id!)}
+                />
+              ) : null}
+              {isOrganizer ? (
+                <OrganizerPanel eventId={data.id!} startsAt={data.starts_at} status={data.status ?? ''} />
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      </ScrollView>
+
+      {data && (isRegistered || !closed) ? (
+        <View
+          style={[
+            styles.footer,
+            { borderColor: theme.border, backgroundColor: theme.background, paddingBottom: Spacing.three + insets.bottom },
+          ]}>
+          <View style={styles.footerInner}>
+            {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
+            {isRegistered ? (
+              <View style={styles.registered}>
+                <ThemedText style={[styles.flex, styles.factTitle]} themeColor="success" accessibilityRole="alert">
+                  {t.registered}
+                </ThemedText>
+                <Button label={t.viewTicket} icon="ticket" onPress={() => router.push('/tickets')} />
+              </View>
+            ) : (
+              <Button
+                label={register.isPending ? t.registering : t.register}
+                loading={register.isPending}
+                disabled={registration.isPending}
+                onPress={() => register.mutate(data.id!)}
+              />
+            )}
+          </View>
+        </View>
+      ) : null}
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scroll: {
-    padding: Spacing.four,
-  },
+  flex: { flex: 1 },
+  scroll: { paddingBottom: Spacing.five },
+  cover: { width: '100%' },
+  topBar: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  topBarInner: { width: '100%', maxWidth: ReadingWidth + 32, paddingHorizontal: Spacing.three },
   content: {
     width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
+    maxWidth: ReadingWidth + 32,
     alignSelf: 'center',
+    padding: Spacing.three,
+    paddingTop: Spacing.four,
     gap: Spacing.three,
   },
-  back: {
-    alignSelf: 'flex-start',
-  },
-  panel: {
-    gap: Spacing.two,
-  },
-  error: {
-    color: '#C62828',
-  },
+  facts: { gap: Spacing.three, marginVertical: Spacing.two },
+  fact: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  factIcon: { width: 44, height: 44, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },
+  factTitle: { fontWeight: 600 },
+  panel: { gap: Spacing.two },
+  footer: { borderTopWidth: 1, paddingTop: Spacing.three, paddingHorizontal: Spacing.three, alignItems: 'center' },
+  footerInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
+  registered: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
 });

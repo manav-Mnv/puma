@@ -1,14 +1,11 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { Card, Notice, Screen } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
+import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useAdminFindProfiles, useIsAdmin, useSetRole, type AdminProfile, type AppRole } from '@/lib/api/admin';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -19,37 +16,36 @@ const ROLE_OPTIONS = ASSIGNABLE.map((value) => ({ value, label: t.roles[value] }
 
 function PersonRow({ person }: { person: AdminProfile }) {
   const setRole = useSetRole();
-  const name = person.full_name ?? person.parul_email ?? person.personal_email ?? '—';
+  const email = person.parul_email ?? person.personal_email;
+  const name = person.full_name ?? email ?? '';
+  const verified = person.verification_status === 'verified';
+  // After a refusal, show the role they really have, not the one that was tapped.
+  const role = (setRole.isError ? null : setRole.variables?.role) ?? person.role;
 
   return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="smallBold">{name}</ThemedText>
+    <Card>
+      <ThemedText type="heading">{name}</ThemedText>
+      {person.student_id ? <ThemedText type="small">{person.student_id}</ThemedText> : null}
       <ThemedText type="small" themeColor="textSecondary">
-        {[person.parul_email ?? person.personal_email, person.student_id].filter(Boolean).join(' · ')}
-        {person.verification_status === 'verified' ? ` · ✓ ${strings.profile.verified}` : ` · ${strings.profile.unverified}`}
+        {email}
       </ThemedText>
+      <Tag
+        label={verified ? strings.profile.verified : strings.profile.unverified}
+        tone={verified ? 'success' : 'warning'}
+      />
       {person.role === 'super_admin' ? (
-        <ThemedText type="small">{t.roles.super_admin}</ThemedText>
+        <ThemedText type="smallBold">{t.roles.super_admin}</ThemedText>
       ) : (
         <ChipGroup
           label={t.roleLabel}
           options={ROLE_OPTIONS}
-          value={setRole.variables?.role ?? person.role}
-          onChange={(role) => setRole.mutate({ userId: person.id, role })}
+          value={role}
+          onChange={(next) => setRole.mutate({ userId: person.id, role: next })}
         />
       )}
-      {setRole.isPending ? <ActivityIndicator /> : null}
-      {setRole.isSuccess ? (
-        <ThemedText type="small" accessibilityRole="alert">
-          {t.saved(name, t.roles[setRole.data.role])}
-        </ThemedText>
-      ) : null}
-      {setRole.error ? (
-        <ThemedText type="small" accessibilityRole="alert" style={styles.error}>
-          {errorMessage(setRole.error)}
-        </ThemedText>
-      ) : null}
-    </ThemedView>
+      {setRole.isSuccess ? <Notice tone="success">{t.saved(name, t.roles[setRole.data.role])}</Notice> : null}
+      {setRole.error ? <Notice tone="danger">{errorMessage(setRole.error)}</Notice> : null}
+    </Card>
   );
 }
 
@@ -59,74 +55,34 @@ export default function AdminRolesScreen() {
   const results = useAdminFindProfiles(query);
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.content}>
-            <Button
-              label={`← ${strings.events.back}`}
-              variant="secondary"
-              style={styles.back}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
-            />
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {t.title}
+    <Screen title={t.title}>
+      {!isAdmin ? (
+        <Notice>{strings.errors.not_allowed_to_set_role}</Notice>
+      ) : (
+        <>
+          <TextField
+            label={t.searchLabel}
+            icon="search"
+            value={query}
+            onChangeText={setQuery}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {query.trim().length < 3 ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {t.hint}
             </ThemedText>
-            {!isAdmin ? (
-              <ThemedText themeColor="textSecondary">{strings.errors.not_allowed_to_set_role}</ThemedText>
-            ) : (
-              <>
-                <TextField
-                  label={t.searchLabel}
-                  value={query}
-                  onChangeText={setQuery}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
-                {query.trim().length < 3 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t.hint}
-                  </ThemedText>
-                ) : results.isPending ? (
-                  <ActivityIndicator />
-                ) : results.error ? (
-                  <ThemedText style={styles.error}>{errorMessage(results.error)}</ThemedText>
-                ) : results.data?.length ? (
-                  results.data.map((person) => <PersonRow key={person.id} person={person} />)
-                ) : (
-                  <ThemedText themeColor="textSecondary">{t.noResults}</ThemedText>
-                )}
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+          ) : results.isPending ? (
+            <SkeletonList />
+          ) : results.error ? (
+            <Notice tone="danger">{errorMessage(results.error)}</Notice>
+          ) : results.data?.length ? (
+            results.data.map((person) => <PersonRow key={person.id} person={person} />)
+          ) : (
+            <Notice>{t.noResults}</Notice>
+          )}
+        </>
+      )}
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scroll: {
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
-    alignSelf: 'center',
-    gap: Spacing.three,
-  },
-  back: {
-    alignSelf: 'flex-start',
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  error: {
-    color: '#C62828',
-  },
-});

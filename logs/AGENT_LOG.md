@@ -100,3 +100,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence:** local tsc 0, lint clean, Jest 36/36
 - **Next:** Party A db-deploy, then pilot
 - **Manager verdict:** pending CI
+
+### [2026-12-24] Manager (Claude) · T20, T21 · redesign, QR opens the app, system audit
+- **Status:** DONE locally (PRs open, not merged, not deployed)
+- **Did:** Market and design research (docs/12). New identity on every screen: a pattern woven from each event's ID, loom loading screen, 3D sign-in pass. QR: Android App Links, in-app scanner, "Open in the EDGE app". Fixed: lost event links, stale projector count, push after sign-out, date typing, blank page on a crash. Database: 10 foreign-key indexes, push sent 100 at a time, old notifications removed after 90 days.
+- **Evidence:** tsc 0, lint 0, Jest 66/66, Playwright golden path passed, pgTAP 133/133. Load test: 1,500 check-ins, 0 duplicates, p95 382 ms on a laptop.
+- **Caught by real builds, not by Jest:** `/create` was blank (React Compiler + `!`), and event rows were stacked wrongly (`Link asChild` drops function styles on web).
+- **Next:** Party A merges, runs db-deploy, builds a new APK, tests the QR on a phone.
+- **Manager verdict:** VERIFIED locally; phone check open

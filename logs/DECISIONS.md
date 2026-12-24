@@ -30,3 +30,15 @@
 - Party B = GitHub `hemantooo` (invited, write access).
 - Store accounts (Play Console, Apple) are **deferred**. Testing now goes through: website (Cloudflare Workers), Android **APK** built by EAS (`mobile-build` workflow), iPhone through **Expo Go** on a real device. An iOS *simulator* needs macOS, which the team doesn't have.
 - Website hosting is a Cloudflare **Worker with static assets** (`wrangler.jsonc`), not Pages. Same free tier, URL `edge-parul.manavbarad978.workers.dev`.
+
+## ADR-010 (2026-12-24): EDGE's own visual identity
+- **Context:** the first screens were plain and could have been any app. The brief: simple like Luma, but not a copy, with "our own edge".
+- **Decision:** every event, person and certificate gets a woven pattern generated from its ID, in the spirit of Patan patola. One typeface (Anek Latin). Everything around the cloth stays quiet. Replaces the look from ADR-002, keeps its rule: plain `StyleSheet`, tokens in `src/constants/theme.ts`, no UI library.
+- **Consequences:** no cover images to upload, store or moderate. The pattern must never change for an existing ID, because printed certificates carry it: `src/lib/design/weave.ts` is frozen by tests.
+- **Status:** Accepted
+
+## ADR-011 (2026-12-24): QR links open the app
+- **Context:** the projector QR is a web link, so phones opened the website.
+- **Decision:** keep one `https` link for everyone, and let Android hand it to the app (App Links: `public/.well-known/assetlinks.json` + `intentFilters`). Add an in-app scanner and an "Open in the EDGE app" button as fallbacks. A custom `edgepu://` QR was rejected: it does nothing on a phone without the app.
+- **Consequences:** if the Android signing key or the website address changes, `assetlinks.json` and `app.json` must change with it. Google Play re-signs apps, so its fingerprint must be added before the Play release. iPhone needs a paid Apple account.
+- **Status:** Accepted
