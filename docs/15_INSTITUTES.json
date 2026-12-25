@@ -1,0 +1,353 @@
+[
+ {
+  "name": "Parul Institute of Engineering and Technology",
+  "code": "PIET",
+  "code_status": "confirmed",
+  "faculty": "Engineering and Technology",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/engineering-technology/",
+  "teaches": "Engineering degrees (B.Tech, M.Tech), including CSE-AIML"
+ },
+ {
+  "name": "Parul Institute of Engineering and Technology (Diploma Studies)",
+  "code": "PIET-DS",
+  "code_status": "unconfirmed",
+  "faculty": "Engineering and Technology",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/engineering-technology/",
+  "teaches": "Diploma engineering"
+ },
+ {
+  "name": "Parul Institute of Technology",
+  "code": "PIT",
+  "code_status": "confirmed",
+  "faculty": "Engineering and Technology",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/engineering-technology/",
+  "teaches": "Engineering, including mechatronics, automobile and biotechnology departments"
+ },
+ {
+  "name": "Parul Polytechnic Institute",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Engineering and Technology",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/wp-content/uploads/2026/03/List-of-Constituent-Institutes-of-Parul-University.pdf",
+  "teaches": null
+ },
+ {
+  "name": "Parul Institute of Computer Application",
+  "code": "PICA",
+  "code_status": "unconfirmed",
+  "faculty": "IT & Computer Science",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/it-computer-science/",
+  "teaches": "BCA, MCA and related computing degrees"
+ },
+ {
+  "name": "Parul Institute of Architecture and Research",
+  "code": "PIAR",
+  "code_status": "confirmed",
+  "faculty": "Architecture and Planning",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/architecture-and-planning/",
+  "teaches": "Architecture (D.Arch, B.Arch), planning (M.Plan), building and interior design"
+ },
+ {
+  "name": "Parul Institute of Design",
+  "code": "PID",
+  "code_status": "confirmed",
+  "faculty": "Design",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/pid/",
+  "teaches": "Design: fashion, interior, product, animation, visual communication"
+ },
+ {
+  "name": "Parul Institute of Management and Research",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Management Studies",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/management-studies/",
+  "teaches": "Management; the faculty page covers BBA and MBA"
+ },
+ {
+  "name": "Parul Institute of Business Administration",
+  "code": "PIBA",
+  "code_status": "confirmed",
+  "faculty": "Management Studies",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/management-studies/",
+  "teaches": "Business administration; the faculty page covers BBA and MBA"
+ },
+ {
+  "name": "Parul Institute of Commerce",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Commerce",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/commerce/",
+  "teaches": "B.Com, B.Com (Hons.), M.Com"
+ },
+ {
+  "name": "Parul Institute of Law",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Law",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/law/",
+  "teaches": "LLB, integrated law degrees, LLM"
+ },
+ {
+  "name": "Parul Institute of Hotel Management and Catering Technology",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Hotel Management and Catering Technology",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/hotel-management-catering-technology/",
+  "teaches": "Hospitality, tourism and aviation"
+ },
+ {
+  "name": "Parul Institute of Arts",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Liberal Arts",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/liberal-arts/",
+  "teaches": "Humanities, social sciences, media, psychology"
+ },
+ {
+  "name": "Parul Institute of Fine Arts",
+  "code": "PIFA",
+  "code_status": "confirmed",
+  "faculty": "Fine Arts",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/fine-arts/",
+  "teaches": "Visual arts (BVA)"
+ },
+ {
+  "name": "Parul Institute of Performing Arts",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Performing Arts",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/performing-arts/",
+  "teaches": "Performing arts: dance, music, drama"
+ },
+ {
+  "name": "Parul Institute of Social Work",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Social Work",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/social-work/",
+  "teaches": "Social work (BSW, MSW)"
+ },
+ {
+  "name": "Parul Institute of Library and Information Science",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Library and Information Science",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/library-information-sciences/",
+  "teaches": "B.Lib.I.Sc and M.Lib.I.Sc"
+ },
+ {
+  "name": "Parul Institute of Applied Sciences",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Applied Sciences",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/applied-sciences/",
+  "teaches": "B.Sc and M.Sc: physics, chemistry, mathematics, biotechnology, forensic science"
+ },
+ {
+  "name": "College of Agriculture, Parul University",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Agriculture",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/agriculture/",
+  "teaches": "B.Sc (Hons.) and M.Sc Agriculture"
+ },
+ {
+  "name": "Parul Institute of Medical Sciences & Research",
+  "code": "PIMSR",
+  "code_status": "confirmed",
+  "faculty": "Medicine",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/medicine/",
+  "teaches": "MBBS and postgraduate medicine"
+ },
+ {
+  "name": "Parul Institute of Public Health",
+  "code": "PIPH",
+  "code_status": "confirmed",
+  "faculty": "Medicine",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/public-health/",
+  "teaches": "Public health and hospital administration (B.Sc, MPH, MHA)"
+ },
+ {
+  "name": "Parul Institute of Allied and Healthcare Sciences",
+  "code": "PIAHS",
+  "code_status": "confirmed",
+  "faculty": "Medicine",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/faculty-of-allied-and-healthcare-sciences/",
+  "teaches": "Allied health: optometry, lab science, imaging, dialysis"
+ },
+ {
+  "name": "Parul Institute of Paramedical and Health Sciences",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": null,
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/wp-content/uploads/2026/03/List-of-Constituent-Institutes-of-Parul-University.pdf",
+  "teaches": null
+ },
+ {
+  "name": "Parul Institute of Nursing",
+  "code": "PIN",
+  "code_status": "confirmed",
+  "faculty": "Nursing",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/parul-institute-of-nursing/",
+  "teaches": "B.Sc and M.Sc Nursing, GNM, ANM"
+ },
+ {
+  "name": "Parul Institute of Ayurved",
+  "code": "PIA",
+  "code_status": "confirmed",
+  "faculty": "Ayurved",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/parul-institute-of-ayurved/",
+  "teaches": "BAMS and MD/MS Ayurveda"
+ },
+ {
+  "name": "Parul Institute of Ayurved and Research",
+  "code": "PIAR",
+  "code_status": "confirmed",
+  "faculty": "Ayurved",
+  "campus": "Vadodara (Ishwarpura)",
+  "url": "https://www.paruluniversity.ac.in/piar/",
+  "teaches": "BAMS and postgraduate Ayurveda"
+ },
+ {
+  "name": "Jawaharlal Nehru Homoeopathic Medical College",
+  "code": "JNHMC",
+  "code_status": "confirmed",
+  "faculty": "Homoeopathy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/jnhmc/",
+  "teaches": "Homoeopathy (BHMS, MD)"
+ },
+ {
+  "name": "Parul Institute of Homoeopathy and Research",
+  "code": "PIHR",
+  "code_status": "confirmed",
+  "faculty": "Homoeopathy",
+  "campus": "Vadodara (Ishwarpura)",
+  "url": "https://www.paruluniversity.ac.in/pihr/",
+  "teaches": "Homoeopathy (BHMS, MD)"
+ },
+ {
+  "name": "Parul Institute of Physiotherapy",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Physiotherapy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/physiotherapy/",
+  "teaches": "Physiotherapy (BPT, MPT)"
+ },
+ {
+  "name": "Parul Institute of Physiotherapy and Research",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Physiotherapy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/physiotherapy/",
+  "teaches": "Physiotherapy (BPT, MPT)"
+ },
+ {
+  "name": "Parul Institute of Pharmacy",
+  "code": "PIP",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "Parul Institute of Pharmacy and Research",
+  "code": "PIPR",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "School of Pharmacy",
+  "code": "SOP",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "Institute of Pharmaceutical Sciences",
+  "code": "IPS",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "Parul Institute of Pharmaceutical Education and Research",
+  "code": "PIPER",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Vadodara",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "Ahmedabad Homoeopathic Medical College",
+  "code": "AHMC",
+  "code_status": "confirmed",
+  "faculty": "Homoeopathy",
+  "campus": "Ahmedabad",
+  "url": "https://www.paruluniversity.ac.in/ahmc/",
+  "teaches": "Homoeopathy (BHMS, MD)"
+ },
+ {
+  "name": "Ahmedabad Physiotherapy College",
+  "code": null,
+  "code_status": "unconfirmed",
+  "faculty": "Physiotherapy",
+  "campus": "Ahmedabad",
+  "url": "https://www.paruluniversity.ac.in/faculty/ahmedabad-physiotherapy-college/",
+  "teaches": "Physiotherapy (BPT, MPT)"
+ },
+ {
+  "name": "Parul College of Pharmacy and Research",
+  "code": "PCPR",
+  "code_status": "unconfirmed",
+  "faculty": "Pharmacy",
+  "campus": "Ahmedabad",
+  "url": "https://www.paruluniversity.ac.in/faculty/pharmacy/",
+  "teaches": "Pharmacy"
+ },
+ {
+  "name": "Rajkot Homoeopathic Medical College",
+  "code": "RHMC",
+  "code_status": "confirmed",
+  "faculty": "Homoeopathy",
+  "campus": "Rajkot",
+  "url": "https://www.paruluniversity.ac.in/rhmc/",
+  "teaches": "Homoeopathy (BHMS)"
+ }
+]

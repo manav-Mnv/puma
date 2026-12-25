@@ -100,3 +100,33 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence:** local tsc 0, lint clean, Jest 36/36
 - **Next:** Party A db-deploy, then pilot
 - **Manager verdict:** pending CI
+
+### [2026-12-24] Manager (Claude) · T20, T21 · redesign, QR opens the app, system audit
+- **Status:** DONE locally (PRs open, not merged, not deployed)
+- **Did:** Market and design research (docs/12). New identity on every screen: a pattern woven from each event's ID, loom loading screen, 3D sign-in pass. QR: Android App Links, in-app scanner, "Open in the EDGE app". Fixed: lost event links, stale projector count, push after sign-out, date typing, blank page on a crash. Database: 10 foreign-key indexes, push sent 100 at a time, old notifications removed after 90 days.
+- **Evidence:** tsc 0, lint 0, Jest 66/66, Playwright golden path passed, pgTAP 133/133. Load test: 1,500 check-ins, 0 duplicates, p95 382 ms on a laptop.
+- **Caught by real builds, not by Jest:** `/create` was blank (React Compiler + `!`), and event rows were stacked wrongly (`Link asChild` drops function styles on web).
+- **Next:** Party A merges, runs db-deploy, builds a new APK, tests the QR on a phone.
+- **Manager verdict:** VERIFIED locally; phone check open
+
+### [2026-12-25] Manager (Claude) · design direction, project overview and audit
+- **Status:** DONE (documents and prototype only, no app code changed)
+- **Did:** Woven look rejected by Party A. Built a local prototype of six directions; "Pile" chosen as the main look, "Heat" for occasional party nights. Colours not final. Wrote a project overview and audit (local file, not in git). Corrected the notes: the T14 push migration was already applied on 2026-11-01.
+- **Evidence:** claims checked against migrations, app code, PR and deploy history. The live database could not be read (no access).
+- **Next:** Party A picks colours and what to build first.
+
+### [2026-12-25] Manager (Claude) · tech-only scope, dark mode prototype
+- **Status:** DONE (prototype only, no app code changed; demo now on the shared Vercel link)
+- **Did:** Party A limited EDGE to technical and science events for now. Replaced all sample events, clubs and badges in the prototype. Party mode removed (copy kept in local `design-later/`). Added three dark looks for phone, laptop and projector.
+- **Evidence:** clicked through in Edge: sign-up, filter, register, check in, dark mode on and off, laptop search; 0 page errors. Lowest main text contrast 7.5 to 1.
+- **Next:** Party A picks a dark look.
+### [2026-12-25] Manager (Claude): feature review
+- **Status:** WAITING for Party A's approval (no app code changed)
+- **Did:** compared EDGE's roles and features with Luma's help pages and our own code. Drafted a decision list: simpler user levels, must-do, later, no, rollout and timeline. Local file only: `docs/14_FEATURE_DECISIONS.md`.
+- **Next:** after approval: phase plan with the Party A / Party B split, then the professor pack.
+
+### [2026-12-25] Manager (Claude): professor pack and build plan
+- **Status:** DONE (documents only, no app code changed)
+- **Did:** feature list approved by Party A. Wrote ADR-012 and ADR-013, tasks T22 to T38, an 11-page professor pack and a 7-page build plan (local PDFs).
+- **Evidence:** every page measured and viewed, nothing runs off the page. Free limits checked on official pages.
+- **Next:** T22 and T23.
