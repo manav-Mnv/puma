@@ -156,7 +156,6 @@ export const strings = {
     toggleToSignUp: 'New here? Create an account',
     toggleToSignIn: 'Already have an account? Sign in',
     checkEmail: 'Check your inbox to confirm your email, then sign in.',
-    loading: 'Opening EDGE…',
   },
   onboarding: {
     stepOf: (step: number, total: number) => `Step ${step} of ${total}`,

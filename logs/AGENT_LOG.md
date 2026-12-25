@@ -138,3 +138,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence:** tsc 0, lint 0, Jest 70/70. All 37 screen states photographed in Edge at phone and laptop size with sample data: 0 page errors, nothing wider than the screen. Dragging, hopping, coming to rest and reduced motion checked in Edge.
 - **Caught by the new tests:** the pile never stopped moving, which would have used battery. Fixed.
 - **Next:** Party A looks at it. After merging: new APK, real phone.
+
+### [2026-12-26] Manager (Claude) · T26 · the website opens fast and is saved in the browser
+- **Status:** DONE locally (branch `feat/T26-fast-open`). #29 is merged and live.
+- **Did:** the "Opening EDGE…" screen is replaced by the shape of the page with moving placeholders. The browser keeps the website (`public/sw.js`), and the device keeps the last data (`src/lib/saved-data.ts`), so it opens without internet too. Tickets are fetched as soon as the app opens. Signing out now also deletes saved tickets.
+- **Evidence:** Edge, sample data: second visit downloads 55 KB instead of 7,521 KB. Events and ticket open with no internet. Nothing left on the device after signing out.

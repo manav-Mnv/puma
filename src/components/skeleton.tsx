@@ -8,7 +8,7 @@ import { strings } from '@/lib/strings';
 /** Placeholder lines while a list loads, in the shape of what is coming. */
 export function SkeletonList({ rows = 3, cover }: { rows?: number; cover?: boolean }) {
   return (
-    <View style={styles.list} accessible accessibilityLabel={strings.common.loading} accessibilityState={{ busy: true }}>
+    <View style={styles.list} accessible accessibilityLabel={strings.common.loading} aria-busy>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.row}>
           {cover ? <ThemedView type="backgroundElement" style={styles.cover} /> : null}
