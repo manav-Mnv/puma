@@ -37,15 +37,15 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T23 | B | Laptop setup + practice PR | Pilot | Ready | PR merged, app runs locally |
 | T24 | A | User levels, club teams, change log (ADR-012) | Pilot | Backlog | Approver sees own department only. Every change logged. |
 | T25 | B (proposed) | Shorter sign-up, official institute list (ADR-013) | Pilot | Backlog | Old accounts still work |
-| T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Review | Sample screen on web + Android |
+| T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Done (#29) | Sample screen on web + Android |
 | T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Backlog | Test crash arrives, no student details in it |
 | T28 | A | Changing projector code, cancel and re-approval rules | Pilot | Backlog | Old code refused |
 | T29 | B (proposed) | Helpers who scan one event | Pilot | Backlog | Helper cannot open another event |
-| T30 | A | Student screens in the new design | Pilot | Review (same PR as T26) | Golden path green |
+| T30 | A | Student screens in the new design | Pilot | Done (#29) | Golden path green |
 | T31 | B | Seat limit + waiting list | Pilot | Backlog | 100 requests for 50 seats gives 50 |
 | T32 | A | Admin tools + delete my account | Pilot | Backlog | Works in the app and on the web |
 | T33 | A | Terms, Privacy, restore drill | Pilot | Backlog | Restore works in an empty project |
-| T34 | A | One staff area in the new design | Pilot | Colours and buttons in Review. One area waits for T24 | Each level sees only its own tools |
+| T34 | A | One staff area in the new design | Pilot | Colours and buttons done (#29). One area waits for T24 | Each level sees only its own tools |
 | T35 | B | Journey tests per level + 500-student load test | Pilot | Backlog | All green on a local copy |
 | T36 | A+B | Hackathon teams | Feb | Backlog | Join by code |
 | T37 | A | Activity record + iPhone build | Feb | Backlog | Record can be checked by link |

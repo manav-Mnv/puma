@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { LoadingPage } from '@/components/loading-page';
 import { StatusScreen } from '@/components/status-screen';
 import { Themes } from '@/constants/theme';
 import { useSignOut } from '@/lib/api/auth';
@@ -18,9 +19,14 @@ import { useMyProfile } from '@/lib/api/profile';
 import { SessionProvider, useSession } from '@/lib/api/session';
 import { usePendingLink } from '@/lib/pending-link';
 import { usePushNotifications } from '@/lib/push';
+import { useSavedData } from '@/lib/saved-data';
+import { saveSite } from '@/lib/saved-site';
 import { errorMessage, strings } from '@/lib/strings';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Keep what was seen today: it is also what gets saved on the device. */
+const DAY = 24 * 60 * 60 * 1000;
 
 const { primary, background, text, border } = Themes.day;
 const navigationTheme = {
@@ -28,11 +34,11 @@ const navigationTheme = {
   colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
 };
 
-function RootNavigator() {
+function RootNavigator({ restored }: { restored: boolean }) {
   const { session, isLoading } = useSession();
   const profile = useMyProfile();
   const signOut = useSignOut();
-  const profileLoading = !!session && profile.isPending;
+  const profileLoading = !restored || (!!session && profile.isPending);
   const onboarded = !!profile.data?.onboarded_at;
   // "Signed out" only once we know: while the session loads, keeping the link would
   // send this page, or another tab, back to it later.
@@ -43,8 +49,9 @@ function RootNavigator() {
     if (!isLoading && !profileLoading) SplashScreen.hideAsync();
   }, [isLoading, profileLoading]);
 
-  if (isLoading || profileLoading) return <StatusScreen message={strings.signIn.loading} />;
-  if (session && profile.error) {
+  if (isLoading || profileLoading) return <LoadingPage />;
+  // With a saved profile the app opens without internet too.
+  if (session && profile.error && !profile.data) {
     return (
       <StatusScreen
         message={errorMessage(profile.error)}
@@ -100,7 +107,9 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
-  const [queryClient] = useState(() => new QueryClient());
+  const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { gcTime: DAY } } }));
+  const restored = useSavedData(queryClient);
+  useEffect(saveSite, []);
   const [fontsLoaded, fontError] = useFonts({
     Rubik_400Regular,
     Rubik_500Medium,
@@ -116,7 +125,7 @@ export default function RootLayout() {
       <SessionProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style="dark" />
-          <RootNavigator />
+          <RootNavigator restored={restored} />
         </ThemeProvider>
       </SessionProvider>
     </QueryClientProvider>
