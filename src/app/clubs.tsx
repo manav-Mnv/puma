@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { WeavePattern } from '@/components/weave-pattern';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useClubs, useRequestClub, useToggleMembership } from '@/lib/api/portal';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.clubs;
@@ -29,7 +30,7 @@ export default function ClubsScreen() {
       {clubs.data && !clubs.data.length ? <Notice>{t.empty}</Notice> : null}
       {clubs.data?.map((club) => (
         <View key={club.id} style={styles.club}>
-          <WeavePattern seed={club.id} cols={16} rows={16} style={styles.cloth} />
+          <Badge badge={badgeFor(club.name)} size={64} />
           <View style={styles.text}>
             <ThemedText type="heading">{club.name}</ThemedText>
             {club.description ? <ThemedText type="small">{club.description}</ThemedText> : null}
@@ -79,6 +80,5 @@ export default function ClubsScreen() {
 
 const styles = StyleSheet.create({
   club: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cloth: { width: 64, height: 64, borderRadius: Radius.control },
   text: { flex: 1, gap: Spacing.one },
 });

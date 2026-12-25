@@ -4,8 +4,11 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
-import { FontFamily, Radius, Spacing } from '@/constants/theme';
+import { FontFamily, Paint, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+// Fields stay white on every background, so their text stays dark.
+const FIELD_INK = Paint.ink;
 
 type TextFieldProps = TextInputProps & { label: string; hideLabel?: boolean; icon?: IconName; hint?: string };
 
@@ -19,12 +22,12 @@ export function TextField({ label, hideLabel, icon, hint, style, onFocus, onBlur
       <View
         style={[
           styles.box,
-          { backgroundColor: theme.backgroundElement, borderColor: focused ? theme.text : theme.backgroundElement },
+          { backgroundColor: theme.card, borderColor: focused ? FIELD_INK : theme.card },
         ]}>
-        {icon ? <Icon name={icon} size={20} themeColor="textSecondary" /> : null}
+        {icon ? <Icon name={icon} size={20} color={FIELD_INK} /> : null}
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor={theme.textSecondary}
+          placeholderTextColor="#6B6B6B"
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -33,7 +36,7 @@ export function TextField({ label, hideLabel, icon, hint, style, onFocus, onBlur
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, { color: theme.text }, style]}
+          style={[styles.input, { color: FIELD_INK }, style]}
           {...rest}
         />
       </View>
@@ -57,5 +60,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
   },
   // The box draws the focus ring, so the browser's own outline would double it.
-  input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 17, fontFamily: FontFamily[400], outlineWidth: 0 },
+  input: { flex: 1, minWidth: 0, minHeight: 48, fontSize: 17, fontFamily: FontFamily[500], outlineWidth: 0 },
 });

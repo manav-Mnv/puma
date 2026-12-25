@@ -36,9 +36,9 @@ function FieldButton({
         onPress={onPress}
         style={[
           styles.button,
-          { backgroundColor: theme.backgroundElement, borderColor: open ? theme.text : theme.backgroundElement },
+          { backgroundColor: theme.card, borderColor: open ? theme.text : theme.card },
         ]}>
-        <Icon name={icon} size={20} themeColor="textSecondary" />
+        <Icon name={icon} size={20} />
         <ThemedText>{text}</ThemedText>
       </Pressable>
     </View>
@@ -73,7 +73,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
         onPress={() => setOpen(!open)}
       />
       {open ? (
-        <View style={[styles.panel, { backgroundColor: theme.backgroundElement }]}>
+        <View style={[styles.panel, { backgroundColor: theme.card }]}>
           <View style={styles.monthRow}>
             <Pressable
               accessibilityRole="button"
@@ -117,7 +117,7 @@ export function DateField({ label, value, onChange }: { label: string; value: st
                   style={[styles.cell, styles.day, selected && { backgroundColor: theme.text }, past && styles.off]}>
                   <ThemedText
                     type={date === today ? 'smallBold' : 'small'}
-                    style={selected ? { color: theme.background } : null}>
+                    style={selected ? { color: theme.onPrimary } : null}>
                     {day}
                   </ThemedText>
                 </Pressable>
@@ -155,7 +155,7 @@ export function TimeField({ label, value, onChange }: { label: string; value: st
         onPress={() => setOpen(!open)}
       />
       {open ? (
-        <View style={[styles.panel, { backgroundColor: theme.background, borderColor: theme.border, borderWidth: 1 }]}>
+        <View style={[styles.panel, { backgroundColor: theme.card }]}>
           <ChipGroup label={t.hour(label)} options={HOURS} value={h === null ? null : h % 12} onChange={(v) => set(v, m ?? 0, half)} />
           <ChipGroup label={t.minutes(label)} options={MINUTES} value={m} onChange={(v) => set((h ?? 12) % 12, v, half)} />
           <ChipGroup
@@ -186,6 +186,6 @@ const styles = StyleSheet.create({
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
-  day: { borderRadius: Radius.small },
+  day: { borderRadius: 22 },
   off: { opacity: 0.3 },
 });

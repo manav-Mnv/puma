@@ -12,11 +12,13 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/api/tickets', () => ({
   useSelfCheckIn: () => ({ mutate: mockMutate, ...mockState }),
 }));
+jest.mock('@/lib/api/badges', () => ({ useMyBadges: () => ({ titles: ['Hackathon'], isPending: false }) }));
 
 it('checks in automatically from the screen QR link', async () => {
   mockState = { isPending: false, data: { status: 'ok', event_title: 'Swift Workshop' }, error: null };
   await render(<SelfCheckIn />);
   expect(mockMutate).toHaveBeenCalledWith({ eventId: 'evt-1', code: 'screencode' });
+  expect(screen.getByRole('header', { name: 'You’re in!' })).toBeTruthy();
   expect(screen.getByText('✓ You’re checked in to Swift Workshop')).toBeTruthy();
 });
 

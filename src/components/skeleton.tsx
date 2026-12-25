@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedView } from './themed-view';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { strings } from '@/lib/strings';
 
 /** Placeholder lines while a list loads, in the shape of what is coming. */
@@ -26,8 +26,8 @@ export function SkeletonList({ rows = 3, cover }: { rows?: number; cover?: boole
 const styles = StyleSheet.create({
   list: { gap: Spacing.four },
   row: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center' },
-  cover: { width: 92, height: 92, borderRadius: Radius.control },
+  cover: { width: 78, height: 78, borderRadius: 39 },
   lines: { flex: 1, gap: Spacing.two },
-  line: { height: 14, borderRadius: 4 },
-  big: { height: 22, width: '85%' },
+  line: { height: 14, borderRadius: 7 },
+  big: { height: 22, borderRadius: 11, width: '85%' },
 });

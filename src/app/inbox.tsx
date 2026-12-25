@@ -2,12 +2,13 @@ import { router, type Href } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { EmptyState } from '@/components/empty-state';
 import { Icon, type IconName } from '@/components/icon';
 import { Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Paint, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useMarkAllRead, useNotifications, useUnreadCount } from '@/lib/api/inbox';
 import { formatEventDate } from '@/lib/datetime';
@@ -35,7 +36,7 @@ export default function InboxScreen() {
       ) : null}
       {notifications.isPending ? <SkeletonList /> : null}
       {notifications.error ? <Notice tone="danger">{errorMessage(notifications.error)}</Notice> : null}
-      {notifications.data && !notifications.data.length ? <Notice>{t.empty}</Notice> : null}
+      {notifications.data && !notifications.data.length ? <EmptyState title={t.empty} body={t.emptyBody} /> : null}
       {notifications.data?.map((n) => (
         <Pressable
           key={n.id}
@@ -44,8 +45,8 @@ export default function InboxScreen() {
           disabled={!n.link}
           onPress={() => n.link && router.push(n.link as Href)}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-          <View style={[styles.icon, { backgroundColor: n.read_at ? theme.backgroundElement : theme.primary }]}>
-            <Icon name={ICONS[n.kind] ?? 'bell'} size={20} color={n.read_at ? theme.text : theme.onPrimary} />
+          <View style={[styles.icon, { backgroundColor: n.read_at ? theme.backgroundElement : Paint.red }]}>
+            <Icon name={ICONS[n.kind] ?? 'bell'} size={20} color={Paint.ink} />
           </View>
           <View style={styles.text}>
             <ThemedText style={{ fontWeight: n.read_at ? 500 : 700 }}>{n.title}</ThemedText>
@@ -63,7 +64,7 @@ export default function InboxScreen() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.three },
-  icon: { width: 44, height: 44, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
 });

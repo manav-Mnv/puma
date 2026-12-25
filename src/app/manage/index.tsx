@@ -2,6 +2,7 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ListRow } from '@/components/list-row';
 import { Card, Notice, Screen, SectionTitle } from '@/components/screen';
@@ -9,10 +10,10 @@ import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { WeavePattern } from '@/components/weave-pattern';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useDecide, useMyEvents, usePortalAccess, useReviewQueue, type QueueItem } from '@/lib/api/portal';
 import { formatEventDate } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.portal;
@@ -107,7 +108,7 @@ export default function ManagePortal() {
       {myEvents.data?.map((e) => (
         <Link key={e.id} href={{ pathname: '/event/[id]', params: { id: e.id! } }} asChild>
           <Pressable accessibilityRole="link" style={styles.event}>
-            <WeavePattern seed={e.id!} cols={16} rows={16} style={styles.cloth} />
+            <Badge badge={badgeFor(e.title ?? '')} size={72} />
             <View style={styles.text}>
               <ThemedText type="heading" numberOfLines={2}>
                 {e.title}
@@ -130,6 +131,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   event: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  cloth: { width: 72, height: 72, borderRadius: Radius.control },
   text: { flex: 1, gap: 3 },
 });

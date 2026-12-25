@@ -1,0 +1,30 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`badgeFor never changes for a title that is already out there 1`] = `
+[
+  {
+    "fill": "#FF8AD4",
+    "glyph": "code",
+    "ink": "#101010",
+    "shape": "flower",
+  },
+  {
+    "fill": "#00A35C",
+    "glyph": "robot",
+    "ink": "#FFFFFF",
+    "shape": "star",
+  },
+  {
+    "fill": "#00A35C",
+    "glyph": "eye",
+    "ink": "#FFFFFF",
+    "shape": "clover",
+  },
+  {
+    "fill": "#FF3B1F",
+    "glyph": "bolt",
+    "ink": "#FFFFFF",
+    "shape": "dot",
+  },
+]
+`;

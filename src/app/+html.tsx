@@ -12,8 +12,7 @@ export default function Root({ children }: PropsWithChildren) {
         <title>EDGE at Parul University</title>
         <meta name="description" content="Campus events, tickets and certificates for Parul University." />
         <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
-        <meta name="theme-color" content="#120D2E" media="(prefers-color-scheme: dark)" />
+        <meta name="theme-color" content="#FFD60A" />
         <link rel="apple-touch-icon" href="/icon-512.png" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="EDGE" />

@@ -2,23 +2,24 @@ import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EdgeMark, LoomLoader } from '@/components/edge-mark';
+import { Badge } from '@/components/badge';
+import { Motion } from '@/components/motion';
+import { EdgeLoader } from '@/components/pile';
 import { Notice } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WeavePattern } from '@/components/weave-pattern';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Paint, Spacing } from '@/constants/theme';
 import { useVerifyCertificate } from '@/lib/api/certificates';
 import { formatEventDate } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.certificate;
+const FAKE = { shape: 'burst', fill: Paint.red, ink: Paint.ink, glyph: 'cross' } as const;
 
 /** Public page (no sign-in): opened by scanning the QR printed on a certificate. */
 export default function VerifyScreen() {
   const { serial } = useLocalSearchParams<{ serial: string }>();
-  const theme = useTheme();
   const verification = useVerifyCertificate(serial);
   const data = verification.data;
 
@@ -26,47 +27,41 @@ export default function VerifyScreen() {
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
         <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.brand}>
-            <EdgeMark size={40} />
-            <ThemedText type="heading">
-              {strings.appName}, {strings.university}
-            </ThemedText>
-          </View>
           {verification.isPending ? (
             <View style={styles.center}>
-              <LoomLoader />
+              <EdgeLoader />
             </View>
           ) : null}
           {verification.error ? <Notice tone="danger">{errorMessage(verification.error)}</Notice> : null}
           {data ? (
-            <View
-              accessibilityRole="alert"
-              style={[styles.result, { backgroundColor: data.valid ? theme.successSoft : theme.dangerSoft }]}>
-              {/* The same cloth is printed on the certificate, so the two can be compared by eye. */}
-              {data.valid ? <WeavePattern seed={data.serial} cols={64} rows={8} style={styles.cloth} /> : null}
-              <View style={styles.text}>
-                <ThemedText type="subtitle" themeColor={data.valid ? 'success' : 'danger'}>
-                  {data.valid ? t.valid : t.invalid}
-                </ThemedText>
-                {data.valid ? (
-                  <>
-                    <ThemedText type="heading">{data.student_name}</ThemedText>
-                    <ThemedText>
-                      {t.forAttending} {data.event_title}
-                    </ThemedText>
-                    <ThemedText type="small">
-                      {t.heldBy(formatEventDate(data.event_starts_at), data.issuer)}
-                    </ThemedText>
-                    <ThemedText type="small">{t.issuedOn(formatEventDate(data.issued_at))}</ThemedText>
-                    <ThemedText type="small">{t.compare}</ThemedText>
-                  </>
-                ) : (
-                  <ThemedText type="small">{t.checkId}</ThemedText>
-                )}
-                <ThemedText type="code">{serial}</ThemedText>
-              </View>
+            <View accessibilityRole="alert" style={styles.result}>
+              {/* The same badge is printed on the certificate, so the two can be compared by eye. */}
+              <Motion kind="pop">
+                <Badge badge={data.valid ? badgeFor(data.event_title) : FAKE} size={176} />
+              </Motion>
+              <ThemedText type="title" accessibilityRole="header">
+                {data.valid ? t.valid : t.invalid}
+              </ThemedText>
+              <ThemedText>{data.valid ? t.validBody : t.invalidBody}</ThemedText>
+              {data.valid ? (
+                <>
+                  <ThemedText type="heading">{data.student_name}</ThemedText>
+                  <ThemedText>
+                    {t.forAttending} <ThemedText style={styles.bold}>{data.event_title}</ThemedText>
+                  </ThemedText>
+                  <ThemedText type="small">{t.heldBy(formatEventDate(data.event_starts_at), data.issuer)}</ThemedText>
+                  <ThemedText type="small">{t.issuedOn(formatEventDate(data.issued_at))}</ThemedText>
+                  <ThemedText type="small">{t.compare}</ThemedText>
+                </>
+              ) : (
+                <ThemedText type="small">{t.checkId}</ThemedText>
+              )}
+              <ThemedText type="code">{serial}</ThemedText>
             </View>
           ) : null}
+          <ThemedText type="smallBold">
+            {strings.appName}, {strings.university}
+          </ThemedText>
         </ScrollView>
       </SafeAreaView>
     </ThemedView>
@@ -81,12 +76,10 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     alignSelf: 'center',
     justifyContent: 'center',
-    padding: Spacing.three,
+    padding: Spacing.four,
     gap: Spacing.four,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   center: { alignItems: 'center' },
-  result: { borderRadius: Radius.surface, overflow: 'hidden' },
-  cloth: { width: '100%', aspectRatio: 8 },
-  text: { padding: Spacing.four, gap: Spacing.two },
+  result: { gap: Spacing.two, alignItems: 'flex-start' },
+  bold: { fontWeight: 700 },
 });

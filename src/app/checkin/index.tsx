@@ -29,8 +29,8 @@ export default function StudentScanScreen() {
   }
 
   return (
-    <Screen title={t.title} backTo="/tickets">
-      <ThemedText themeColor="textSecondary">{t.hint}</ThemedText>
+    <Screen title={t.title} backTo="/tickets" look="camera">
+      <ThemedText>{t.hint}</ThemedText>
       {wrong ? (
         <>
           <Notice tone="danger">{t.notEdge}</Notice>

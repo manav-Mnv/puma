@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Paint, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ListRowProps = { icon: IconName; label: string; detail?: string; count?: number; href: Href };
@@ -30,13 +30,13 @@ export function ListRow({ icon, label, detail, count, href }: ListRowProps) {
         ) : null}
       </View>
       {count ? (
-        <View style={[styles.count, { backgroundColor: theme.primary }]}>
-          <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>
+        <View style={[styles.count, { backgroundColor: Paint.red }]}>
+          <ThemedText type="smallBold" style={{ color: Paint.ink }}>
             {count}
           </ThemedText>
         </View>
       ) : null}
-      <Icon name="next" size={18} themeColor="textSecondary" />
+      <Icon name="next" size={20} />
     </Pressable>
   );
 }
@@ -52,8 +52,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
     marginHorizontal: -Spacing.two,
   },
-  icon: { width: 44, height: 44, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
-  label: { fontWeight: 600 },
+  label: { fontWeight: 700 },
   count: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
 });

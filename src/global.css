@@ -1,17 +1,17 @@
 :root {
+  color-scheme: light;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 html,
 body {
-  background: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  html,
-  body {
-    background: #120d2e;
-  }
+  background: #ffd60a;
 }
 :focus-visible {
-  outline: 3px solid #f5b301;
+  outline: 3px solid #2340ff;
   outline-offset: 2px;
+}
+/* The white field around it gets a black border instead. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
 }

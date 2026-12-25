@@ -1,18 +1,15 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { EdgeMark } from './edge-mark';
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { MaxContentWidth, Paint, Radius, Spacing } from '@/constants/theme';
+import { useWide } from '@/hooks/use-wide';
 import { strings } from '@/lib/strings';
 
-const WIDE = 760;
-
 export default function AppTabs() {
-  const wide = useWindowDimensions().width >= WIDE;
+  const wide = useWide();
   const list = (
     <TabList asChild>
       <TabBar wide={wide}>
@@ -32,7 +29,7 @@ export default function AppTabs() {
           </TabButton>
         </TabTrigger>
         <TabTrigger name="profile" href="/profile" asChild>
-          <TabButton icon="user" wide={wide}>
+          <TabButton icon="pile" wide={wide}>
             {strings.tabs.profile}
           </TabButton>
         </TabTrigger>
@@ -40,7 +37,7 @@ export default function AppTabs() {
     </TabList>
   );
 
-  // Bottom bar under the thumb on phones, a header on computers.
+  // A floating bar under the thumb on phones, a header on computers.
   return (
     <Tabs style={wide ? styles.columnReverse : styles.column}>
       <TabSlot style={styles.slot} />
@@ -56,41 +53,26 @@ function TabButton({
   wide,
   ...props
 }: TabTriggerSlotProps & { icon: IconName; wide: boolean }) {
-  const theme = useTheme();
+  const color = isFocused ? (wide ? Paint.white : Paint.ink) : wide ? Paint.ink : Paint.white;
   return (
     <Pressable
       {...props}
       style={({ pressed }) => [
         wide ? styles.wideTab : styles.tab,
-        wide && isFocused && { backgroundColor: theme.backgroundElement },
+        isFocused && { backgroundColor: wide ? Paint.ink : Paint.yellow },
         pressed && styles.pressed,
       ]}>
-      <Icon name={icon} size={wide ? 20 : 24} themeColor={isFocused ? 'primary' : 'textSecondary'} />
-      <ThemedText type="smallBold" themeColor={isFocused ? 'text' : 'textSecondary'} style={wide ? null : styles.tabLabel}>
-        {children}
-      </ThemedText>
+      {wide ? null : <Icon name={icon} size={23} color={color} />}
+      <ThemedText style={[wide ? styles.wideLabel : styles.tabLabel, { color }]}>{children}</ThemedText>
     </Pressable>
   );
 }
 
 function TabBar({ wide, children, ...props }: TabListProps & { wide: boolean }) {
-  const theme = useTheme();
   return (
-    <View
-      {...props}
-      role="navigation"
-      style={[
-        styles.bar,
-        { backgroundColor: theme.background, borderColor: theme.border },
-        wide ? styles.barTop : styles.barBottom,
-      ]}>
-      <View style={[styles.inner, wide && styles.innerWide]}>
-        {wide ? (
-          <View style={styles.brand}>
-            <EdgeMark size={34} />
-            <ThemedText type="heading">{strings.appName}</ThemedText>
-          </View>
-        ) : null}
+    <View {...props} role="navigation" style={wide ? styles.barTop : styles.barBottom}>
+      <View style={wide ? styles.innerWide : styles.inner}>
+        {wide ? <ThemedText style={styles.brand}>{strings.appName}</ThemedText> : null}
         {children}
       </View>
     </View>
@@ -101,21 +83,29 @@ const styles = StyleSheet.create({
   column: { flex: 1, flexDirection: 'column' },
   columnReverse: { flex: 1, flexDirection: 'column-reverse' },
   slot: { flex: 1 },
-  bar: { width: '100%', alignItems: 'center' },
-  barBottom: { borderTopWidth: 1, paddingBottom: 'env(safe-area-inset-bottom)' as never },
-  barTop: { borderBottomWidth: 1 },
-  inner: { width: '100%', flexDirection: 'row', maxWidth: 520 },
-  innerWide: { maxWidth: MaxContentWidth, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, gap: Spacing.one },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginRight: 'auto' },
-  tab: { flex: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  tabLabel: { fontSize: 13, lineHeight: 17 },
-  wideTab: {
-    height: 44,
+  barBottom: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 'calc(12px + env(safe-area-inset-bottom))' as never,
+    alignItems: 'center',
+    pointerEvents: 'box-none',
+  },
+  barTop: { width: '100%', alignItems: 'center', backgroundColor: Paint.yellow },
+  inner: { width: '100%', maxWidth: 460, height: 70, padding: 6, borderRadius: 35, flexDirection: 'row', backgroundColor: Paint.ink },
+  innerWide: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Radius.control,
+    gap: Spacing.one,
+    paddingHorizontal: 20,
+    paddingVertical: Spacing.three,
   },
-  pressed: { opacity: 0.6 },
+  brand: { fontSize: 32, lineHeight: 36, fontWeight: 900, letterSpacing: -1.9, marginRight: 'auto' },
+  tab: { flex: 1, borderRadius: 29, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  tabLabel: { fontSize: 12, lineHeight: 15, fontWeight: 500 },
+  wideTab: { height: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: Radius.pill },
+  wideLabel: { fontWeight: 500 },
+  pressed: { opacity: 0.7 },
 });

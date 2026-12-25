@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from './button';
 import { Notice } from './screen';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Paint, Radius, Spacing } from '@/constants/theme';
 import { strings } from '@/lib/strings';
 
 /** Square camera view that reports QR text, or asks for the camera first. */
@@ -38,10 +38,10 @@ export function QrCamera({ reason, onCode }: { reason: string; onCode: (text: st
 const INSET = 28;
 const styles = StyleSheet.create({
   permission: { gap: Spacing.two },
-  frame: { width: '100%', aspectRatio: 1, borderRadius: Radius.surface, overflow: 'hidden', backgroundColor: '#1B1446' },
-  corner: { position: 'absolute', width: 44, height: 44, borderColor: '#F5B301' },
-  tl: { top: INSET, left: INSET, borderTopWidth: 5, borderLeftWidth: 5 },
-  tr: { top: INSET, right: INSET, borderTopWidth: 5, borderRightWidth: 5 },
-  bl: { bottom: INSET, left: INSET, borderBottomWidth: 5, borderLeftWidth: 5 },
-  br: { bottom: INSET, right: INSET, borderBottomWidth: 5, borderRightWidth: 5 },
+  frame: { width: '100%', aspectRatio: 1, borderRadius: Radius.surface, overflow: 'hidden', backgroundColor: '#2C2C2C' },
+  corner: { position: 'absolute', width: 44, height: 44, borderColor: Paint.yellow },
+  tl: { top: INSET, left: INSET, borderTopWidth: 7, borderLeftWidth: 7, borderTopLeftRadius: 16 },
+  tr: { top: INSET, right: INSET, borderTopWidth: 7, borderRightWidth: 7, borderTopRightRadius: 16 },
+  bl: { bottom: INSET, left: INSET, borderBottomWidth: 7, borderLeftWidth: 7, borderBottomLeftRadius: 16 },
+  br: { bottom: INSET, right: INSET, borderBottomWidth: 7, borderRightWidth: 7, borderBottomRightRadius: 16 },
 });

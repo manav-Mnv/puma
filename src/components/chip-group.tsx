@@ -34,10 +34,10 @@ export function ChipGroup<T extends string | number>({ label, hideLabel, options
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.chip,
-                { backgroundColor: selected ? theme.text : theme.backgroundElement },
+                { backgroundColor: selected ? theme.primary : theme.backgroundElement },
                 pressed && styles.pressed,
               ]}>
-              <ThemedText type="smallBold" style={{ color: selected ? theme.background : theme.text }}>
+              <ThemedText type="small" style={{ fontWeight: 500, color: selected ? theme.onPrimary : theme.text }}>
                 {option.label}
               </ThemedText>
             </Pressable>
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
-    borderRadius: Radius.control,
+    borderRadius: Radius.pill,
   },
   pressed: { opacity: 0.7 },
 });

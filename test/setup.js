@@ -2,7 +2,9 @@
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-reanimated', () => ({
   ...require('react-native-reanimated/mock'),
-  useReducedMotion: () => true, // missing from their mock
+  // Missing from their mock.
+  useReducedMotion: () => true,
+  useFrameCallback: () => ({ setActive: () => {}, isActive: false }),
 }));
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('@react-native-async-storage/async-storage', () =>

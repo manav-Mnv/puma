@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import VerifyScreen from '@/app/verify/[serial]';
 import { certificateHtml } from '@/lib/certificate-html';
+import { badgeFor, badgeSvg } from '@/lib/design/badge';
 
 let mockVerification: unknown = null;
 
@@ -32,12 +33,14 @@ describe('certificateHtml', () => {
   it('prints every required field plus a verify QR, with names escaped', async () => {
     const html = await certificateHtml(certificate);
     expect(html).toContain('Certificate of Participation');
-    expect(html).toContain('Asha &lt;script&gt;alert(1)&lt;/script&gt; Patel (25UG000001)');
+    expect(html).toContain('Asha &lt;script&gt;alert(1)&lt;/script&gt; Patel');
+    expect(html).toContain('25UG000001');
     expect(html).not.toContain('<script>');
     expect(html).toContain('Swift Workshop');
     expect(html).toContain('Prof. Mehta');
     expect(html).toContain('EDGE-ABCDEF1234');
-    expect(html).toContain('<svg');
+    // The event's badge is the seal: the verify page shows the same one.
+    expect(html).toContain(badgeSvg(badgeFor('Swift Workshop')));
   });
 });
 
@@ -53,13 +56,13 @@ describe('VerifyScreen (public)', () => {
       issued_at: '2026-11-05T14:00:00.000Z',
     };
     await render(<VerifyScreen />);
-    expect(screen.getByText('✓ Genuine EDGE certificate')).toBeTruthy();
+    expect(screen.getByText('It’s real')).toBeTruthy();
     expect(screen.getByText('Asha Patel')).toBeTruthy();
   });
 
   it('rejects an unknown serial', async () => {
     mockVerification = { valid: false };
     await render(<VerifyScreen />);
-    expect(screen.getByText('✕ No certificate with this ID')).toBeTruthy();
+    expect(screen.getByText('Not one of ours')).toBeTruthy();
   });
 });

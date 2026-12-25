@@ -2,14 +2,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { Motion } from '@/components/motion';
 import { QrCamera } from '@/components/qr-camera';
 import { Screen } from '@/components/screen';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Paint, Spacing } from '@/constants/theme';
 import { useEvent } from '@/lib/api/events';
 import { useCheckedInCount, useCheckIn, type ScanResult } from '@/lib/api/tickets';
 import { buzz } from '@/lib/haptics';
@@ -58,7 +59,10 @@ export default function ScanScreen() {
   }
 
   return (
-    <Screen title={t.title} backTo={{ pathname: '/event/[id]', params: { id } }}>
+    <Screen
+      title={outcome ? '' : t.title}
+      look={outcome ? lookOf(outcome) : 'camera'}
+      backTo={{ pathname: '/event/[id]', params: { id } }}>
       <View style={styles.row}>
         <ThemedText themeColor="textSecondary" style={styles.flex}>
           {event.data?.title}
@@ -94,27 +98,35 @@ export default function ScanScreen() {
   );
 }
 
+const FACE = {
+  yes: { shape: 'flower', fill: Paint.white, ink: '#007A45', glyph: 'smile' },
+  day: { shape: 'dot', fill: Paint.ink, ink: Paint.yellow, glyph: 'eye' },
+  no: { shape: 'burst', fill: Paint.white, ink: '#B8230C', glyph: 'cross' },
+} as const;
+
+/** Colour of the whole screen after a scan: green in, yellow already in, red no. */
+const lookOf = (outcome: Outcome) =>
+  outcome.kind === 'error' ? 'no' : outcome.result.status === 'ok' ? 'yes' : 'day';
+
 /** Large and unmistakable: read at arm's length, in a queue, in the dark. */
 function OutcomeCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void }) {
-  const theme = useTheme();
-  const look =
-    outcome.kind === 'error'
-      ? { title: `✕ ${outcome.message}`, back: theme.dangerSoft, ink: theme.danger }
-      : outcome.result.status === 'ok'
-        ? { title: `✓ ${t.ok}`, back: theme.successSoft, ink: theme.success }
-        : { title: `⚠ ${t.already}`, back: theme.warningSoft, ink: theme.warning };
+  const title =
+    outcome.kind === 'error' ? `✕ ${outcome.message}` : outcome.result.status === 'ok' ? `✓ ${t.ok}` : `⚠ ${t.already}`;
 
   return (
-    <View style={[styles.outcome, { backgroundColor: look.back }]} accessibilityRole="alert">
-      <ThemedText type="subtitle" style={{ color: look.ink }}>
-        {look.title}
-      </ThemedText>
+    <View style={styles.outcome} accessibilityRole="alert">
+      <Motion kind="pop" style={styles.face}>
+        <Badge badge={FACE[lookOf(outcome)]} size={150} />
+      </Motion>
       {outcome.kind === 'result' ? (
         <View style={styles.person}>
-          <ThemedText type="heading">{outcome.result.full_name}</ThemedText>
-          <ThemedText>{outcome.result.student_id}</ThemedText>
-          {outcome.result.verification_status === 'unverified' ? <Tag label={t.unverifiedTag} tone="warning" /> : null}
+          <ThemedText type="title">{outcome.result.full_name}</ThemedText>
+          <ThemedText type="heading">{outcome.result.student_id}</ThemedText>
         </View>
+      ) : null}
+      <ThemedText type="subtitle">{title}</ThemedText>
+      {outcome.kind === 'result' && outcome.result.verification_status === 'unverified' ? (
+        <Tag label={t.unverifiedTag} tone="warning" />
       ) : null}
       <Button label={t.next} onPress={onNext} />
     </View>
@@ -124,6 +136,7 @@ function OutcomeCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  outcome: { padding: Spacing.four, borderRadius: Radius.surface, gap: Spacing.four },
+  outcome: { gap: Spacing.three },
+  face: { alignSelf: 'flex-start' },
   person: { gap: Spacing.one },
 });

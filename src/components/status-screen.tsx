@@ -1,15 +1,17 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Badge } from './badge';
 import { Button } from './button';
-import { EdgeMark, LoomLoader } from './edge-mark';
+import { Motion } from './motion';
+import { EdgeLoader } from './pile';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { Spacing } from '@/constants/theme';
+import { Paint, Spacing } from '@/constants/theme';
 
 type StatusScreenProps = {
   message: string;
-  /** Shows the message as an error with actions instead of the loading loom. */
+  /** Shows the message as an error with actions instead of the falling letters. */
   actions?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' }[];
 };
 
@@ -18,9 +20,17 @@ export function StatusScreen({ message, actions }: StatusScreenProps) {
   return (
     <ThemedView style={styles.container}>
       <View style={styles.content} accessibilityLiveRegion="polite">
-        <View style={styles.mark}>{actions ? <EdgeMark size={72} /> : <LoomLoader />}</View>
+        <View style={styles.mark}>
+          {actions ? (
+            <Motion kind="rock">
+              <Badge badge={{ shape: 'block', fill: Paint.ink, ink: Paint.pink, glyph: 'sad' }} size={124} />
+            </Motion>
+          ) : (
+            <EdgeLoader />
+          )}
+        </View>
         <ThemedText
-          themeColor={actions ? 'text' : 'textSecondary'}
+          type={actions ? 'heading' : 'default'}
           style={styles.center}
           accessibilityRole={actions ? 'alert' : undefined}>
           {message}

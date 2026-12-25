@@ -2,58 +2,68 @@ import '@/global.css';
 
 import { Platform } from 'react-native';
 
-// Dye names, not colour names: madder red, indigo ink, turmeric and leaf green are
-// the four colours of a patola. See src/lib/design/weave.ts.
-export const Colors = {
-  light: {
-    text: '#1B1446',
-    textSecondary: '#5F5A80',
-    background: '#FFFFFF',
-    backgroundElement: '#F2F1F9',
-    backgroundSelected: '#E3E0F3',
-    border: '#D9D6EA',
-    primary: '#C4123F',
-    /** Primary as text: lighter in dark mode, to stay readable. */
-    link: '#C4123F',
-    onPrimary: '#FFFFFF',
-    accent: '#F5B301',
-    success: '#0B6B4A',
-    successSoft: '#DDF3E9',
-    warning: '#7A4B00',
-    warningSoft: '#FFEFC7',
-    danger: '#B00F2E',
-    dangerSoft: '#FCE1E6',
-  },
-  dark: {
-    text: '#F6F4FF',
-    textSecondary: '#B7B0DB',
-    background: '#120D2E',
-    backgroundElement: '#1F1947',
-    backgroundSelected: '#322A66',
-    border: '#3A3270',
-    primary: '#DB2450',
-    link: '#FF7F98',
-    onPrimary: '#FFFFFF',
-    accent: '#F5B301',
-    success: '#7FE0B8',
-    successSoft: '#123F38',
-    warning: '#FFD36B',
-    warningSoft: '#44320F',
-    danger: '#FF9BAE',
-    dangerSoft: '#4C1330',
-  },
+/** The six badge paints. Change a colour here and it changes everywhere, icons included (scripts/make-icons.mjs). */
+export const Paint = {
+  yellow: '#FFD60A',
+  ink: '#101010',
+  white: '#FFFFFF',
+  red: '#FF3B1F',
+  blue: '#2340FF',
+  pink: '#FF8AD4',
+  green: '#00A35C',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+const day = {
+  text: '#101010',
+  textSecondary: '#46411F',
+  background: '#FFD60A',
+  /** Chips, notices and quiet buttons on top of the background. */
+  backgroundElement: '#FFE766',
+  backgroundSelected: '#FFF1A3',
+  /** White surfaces: text fields, sheets, the ticket. */
+  card: '#FFFFFF',
+  border: '#101010',
+  primary: '#101010',
+  link: '#101010',
+  onPrimary: '#FFFFFF',
+  accent: '#FF3B1F',
+  success: '#00593A',
+  successSoft: '#C9F5DD',
+  warning: '#5E3500',
+  warningSoft: '#FFF1A3',
+  danger: '#A3140A',
+  dangerSoft: '#FFE2DC',
+};
+export type Theme = typeof day;
+export type ThemeColor = keyof Theme;
 
-// Anek Latin by Ek Type (Mumbai). It has Gujarati and Devanagari siblings, so the
-// app can be translated later without changing its voice.
+const onColour = (background: string, soft: string): Theme => ({
+  ...day,
+  text: '#FFFFFF',
+  textSecondary: '#FFFFFF',
+  background,
+  backgroundElement: soft,
+  backgroundSelected: soft,
+  border: '#FFFFFF',
+  primary: '#FFFFFF',
+  link: '#FFFFFF',
+  onPrimary: '#101010',
+});
+
+/** One look, no dark mode. The others are for moments: a camera, a yes, a no. */
+export const Themes = {
+  day,
+  paper: { ...day, background: '#FFFFFF', backgroundElement: '#F1F0EA', backgroundSelected: '#F1F0EA' },
+  camera: onColour('#101010', '#2C2C2C'),
+  yes: onColour('#007A45', '#00623A'),
+  no: onColour('#B8230C', '#961B08'),
+} satisfies Record<string, Theme>;
+
 export const FontFamily = {
-  400: 'AnekLatin_400Regular',
-  500: 'AnekLatin_500Medium',
-  600: 'AnekLatin_600SemiBold',
-  700: 'AnekLatin_700Bold',
-  800: 'AnekLatin_800ExtraBold',
+  400: 'Rubik_400Regular',
+  500: 'Rubik_500Medium',
+  700: 'Rubik_700Bold',
+  900: 'Rubik_900Black',
 } as const;
 
 export const Fonts = {
@@ -71,8 +81,11 @@ export const Spacing = {
 } as const;
 
 /** Corners follow size: small controls are tighter than big surfaces. */
-export const Radius = { small: 8, control: 14, surface: 22 } as const;
+export const Radius = { small: 8, control: 18, surface: 34, pill: 99 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 72;
-export const MaxContentWidth = 800;
+/** Room for the tab bar, which floats over the page on phones. */
+export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 100;
+/** From this width up: header instead of tab bar, two columns instead of one. */
+export const Wide = 860;
+export const MaxContentWidth = 1160;
 export const ReadingWidth = 560;

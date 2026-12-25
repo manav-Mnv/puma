@@ -20,7 +20,7 @@ export function Checkbox({ label, checked, onChange }: CheckboxProps) {
       style={styles.row}>
       <View
         style={[styles.box, { borderColor: theme.text, backgroundColor: checked ? theme.text : 'transparent' }]}>
-        {checked ? <Icon name="check" size={18} color={theme.background} strokeWidth={3} /> : null}
+        {checked ? <Icon name="check" size={18} color={theme.onPrimary} strokeWidth={3} /> : null}
       </View>
       <ThemedText type="small" style={styles.label}>
         {label}

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from './themed-text';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A short state word, such as "Pending approval". */
@@ -24,5 +24,5 @@ export function Tag({ label, tone = 'info' }: { label: string; tone?: 'info' | '
 }
 
 const styles = StyleSheet.create({
-  tag: { alignSelf: 'flex-start', borderRadius: Radius.small, paddingHorizontal: Spacing.two, paddingVertical: 3 },
+  tag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
 });

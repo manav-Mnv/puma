@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Badge } from './badge';
 import { Button } from './button';
 import { DateField, TimeField } from './date-time-field';
 import { Notice } from './screen';
@@ -10,6 +11,7 @@ import { ThemedText } from './themed-text';
 import { Spacing } from '@/constants/theme';
 import type { CreateEventInput } from '@/lib/api/events';
 import { eventTimes, toIstParts } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.create;
@@ -40,6 +42,13 @@ export function EventForm({ initial, submitLabel, pending, error, onSubmit, chil
 
   return (
     <View style={styles.form}>
+      <View style={styles.badge}>
+        <Badge badge={badgeFor(title)} size={112} ghost={!title.trim()} />
+        <View style={styles.flex}>
+          <ThemedText type="heading">{t.badge}</ThemedText>
+          <ThemedText type="small">{t.badgeHint}</ThemedText>
+        </View>
+      </View>
       {children}
       <TextField label={t.eventTitle} value={title} onChangeText={setTitle} maxLength={120} />
       <TextField label={t.venue} value={venue} onChangeText={setVenue} maxLength={200} />
@@ -81,6 +90,7 @@ export function EventForm({ initial, submitLabel, pending, error, onSubmit, chil
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   form: { gap: Spacing.three },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   row: { flexDirection: 'row', gap: Spacing.three },
   multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
 });

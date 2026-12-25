@@ -1,19 +1,18 @@
-import { AnekLatin_400Regular } from '@expo-google-fonts/anek-latin/400Regular';
-import { AnekLatin_500Medium } from '@expo-google-fonts/anek-latin/500Medium';
-import { AnekLatin_600SemiBold } from '@expo-google-fonts/anek-latin/600SemiBold';
-import { AnekLatin_700Bold } from '@expo-google-fonts/anek-latin/700Bold';
-import { AnekLatin_800ExtraBold } from '@expo-google-fonts/anek-latin/800ExtraBold';
+import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular';
+import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium';
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
+import { Rubik_900Black } from '@expo-google-fonts/rubik/900Black';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StatusScreen } from '@/components/status-screen';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Themes } from '@/constants/theme';
 import { useSignOut } from '@/lib/api/auth';
 import { useMyProfile } from '@/lib/api/profile';
 import { SessionProvider, useSession } from '@/lib/api/session';
@@ -23,13 +22,10 @@ import { errorMessage, strings } from '@/lib/strings';
 
 SplashScreen.preventAutoHideAsync();
 
-const navigationTheme = (scheme: 'light' | 'dark') => {
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
-  const c = Colors[scheme];
-  return {
-    ...base,
-    colors: { ...base.colors, primary: c.primary, background: c.background, card: c.background, text: c.text, border: c.border },
-  };
+const { primary, background, text, border } = Themes.day;
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
 };
 
 function RootNavigator() {
@@ -104,14 +100,12 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [queryClient] = useState(() => new QueryClient());
   const [fontsLoaded, fontError] = useFonts({
-    AnekLatin_400Regular,
-    AnekLatin_500Medium,
-    AnekLatin_600SemiBold,
-    AnekLatin_700Bold,
-    AnekLatin_800ExtraBold,
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_700Bold,
+    Rubik_900Black,
   });
   // Phones wait behind the splash for the font; the website shows text at once.
   if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
@@ -120,7 +114,8 @@ export default function RootLayout() {
     <GestureHandlerRootView>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <ThemeProvider value={navigationTheme(colorScheme === 'dark' ? 'dark' : 'light')}>
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="dark" />
           <RootNavigator />
         </ThemeProvider>
       </SessionProvider>

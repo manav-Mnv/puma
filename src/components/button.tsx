@@ -20,7 +20,7 @@ export function Button({ label, variant = 'primary', icon, loading, disabled, st
     primary: { backgroundColor: theme.primary, color: theme.onPrimary },
     secondary: { backgroundColor: theme.backgroundElement, color: theme.text },
     danger: { backgroundColor: theme.dangerSoft, color: theme.danger },
-    plain: { backgroundColor: 'transparent', color: theme.textSecondary },
+    plain: { backgroundColor: 'transparent', color: theme.text },
   }[variant];
 
   return (
@@ -51,8 +51,8 @@ export function Button({ label, variant = 'primary', icon, loading, disabled, st
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 52,
-    borderRadius: Radius.control,
+    minHeight: 54,
+    borderRadius: Radius.pill,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
     flexDirection: 'row',
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: { fontSize: 17, lineHeight: 22, fontWeight: 600, textAlign: 'center', flexShrink: 1 },
-  pressed: { transform: [{ scale: 0.98 }], opacity: 0.85 },
-  disabled: { opacity: 0.45 },
+  label: { fontSize: 17, lineHeight: 22, fontWeight: 700, textAlign: 'center', flexShrink: 1 },
+  pressed: { transform: [{ scale: 0.96 }] },
+  disabled: { opacity: 0.4 },
 });

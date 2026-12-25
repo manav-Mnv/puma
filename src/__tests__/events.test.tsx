@@ -79,8 +79,8 @@ describe('CreateScreen', () => {
   it('publishes with IST times converted to UTC', async () => {
     jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-03T06:00:00Z'));
     await render(<CreateScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Title'), 'Swift Workshop');
-    await fireEvent.changeText(screen.getByLabelText('Venue'), 'Seminar Hall 2');
+    await fireEvent.changeText(screen.getByLabelText('What’s it called?'), 'Swift Workshop');
+    await fireEvent.changeText(screen.getByLabelText('Where?'), 'Seminar Hall 2');
     await fireEvent.press(screen.getByRole('button', { name: 'Date: Choose a day' }));
     expect(screen.getByRole('button', { name: 'Sun, 1 November 2026' })).toBeDisabled(); // past
     await fireEvent.press(screen.getByRole('button', { name: 'Thu, 5 November 2026' }));
@@ -107,7 +107,7 @@ describe('EventDetailScreen', () => {
     expect(screen.getByText('Swift Workshop')).toBeTruthy();
     expect(screen.getByLabelText(/Verified/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Register' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
     expect(mockRegister).toHaveBeenCalledWith('evt-1');
   });
 
@@ -132,7 +132,7 @@ describe('EventDetailScreen', () => {
   it('shows the registered state instead of the register button', async () => {
     mockRegistration = { status: 'registered' };
     await render(<EventDetailScreen />);
-    expect(screen.getByText('✓ You’re registered')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Register' })).toBeNull();
+    expect(screen.getByText('✓ You’re going')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull();
   });
 });

@@ -3,17 +3,18 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { Icon, type IconName } from '@/components/icon';
 import { ListRow } from '@/components/list-row';
+import { Motion } from '@/components/motion';
 import { BackButton, Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
-import { WeavePattern } from '@/components/weave-pattern';
-import { Radius, ReadingWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useWide } from '@/hooks/use-wide';
 import { useCompleteEvent } from '@/lib/api/certificates';
 import {
   useCancelEvent,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/api/events';
 import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { badgeFor, panelFor } from '@/lib/design/badge';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -93,21 +95,11 @@ function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; starts
   );
 }
 
-function Fact({ icon, title, detail }: { icon: IconName; title: string; detail?: string }) {
-  const theme = useTheme();
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.fact}>
-      <View style={[styles.factIcon, { backgroundColor: theme.backgroundElement }]}>
-        <Icon name={icon} size={20} />
-      </View>
-      <View style={styles.flex}>
-        <ThemedText style={styles.factTitle}>{title}</ThemedText>
-        {detail ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {detail}
-          </ThemedText>
-        ) : null}
-      </View>
+      <ThemedText style={styles.factLabel}>{label}</ThemedText>
+      <ThemedText style={styles.factValue}>{value}</ThemedText>
     </View>
   );
 }
@@ -115,6 +107,7 @@ function Fact({ icon, title, detail }: { icon: IconName; title: string; detail?:
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
+  const wide = useWide();
   const insets = useSafeAreaInsets();
   const event = useEvent(id);
   const registration = useMyRegistration(id);
@@ -124,28 +117,70 @@ export default function EventDetailScreen() {
   const [shareNote, setShareNote] = useState<string | null>(null);
 
   const data = event.data;
+  const title = data?.title ?? '';
   const isRegistered = registration.data?.status === 'registered';
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
+  const stage = (
+    <View
+      style={[
+        wide ? styles.stageWide : [styles.stage, { height: 246 + insets.top }],
+        { backgroundColor: data ? panelFor(title) : theme.backgroundElement },
+      ]}>
+      {data ? (
+        <Motion kind="roll" style={wide ? null : styles.badge}>
+          <Badge badge={badgeFor(title)} size={wide ? 380 : 256} />
+        </Motion>
+      ) : null}
+    </View>
+  );
+  const action =
+    data && (isRegistered || !closed) ? (
+      <View style={styles.actionInner}>
+        {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
+        <View style={styles.action}>
+          <View style={styles.flex}>
+            {isRegistered ? (
+              <ThemedText style={styles.factValue} accessibilityRole="alert">
+                {t.registered}
+              </ThemedText>
+            ) : null}
+            <ThemedText type="small">{isRegistered && closed ? t.hasBadge : t.winBadge}</ThemedText>
+          </View>
+          {isRegistered ? (
+            <Button label={t.viewTicket} icon="ticket" onPress={() => router.push('/tickets')} />
+          ) : (
+            <Button
+              label={register.isPending ? t.registering : t.register}
+              loading={register.isPending}
+              disabled={registration.isPending}
+              onPress={() => register.mutate(data.id!)}
+            />
+          )}
+        </View>
+      </View>
+    ) : null;
+
   return (
     <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <WeavePattern seed={id} cols={64} rows={24} style={[styles.cover, { height: 216 + insets.top }]} />
-        <View style={[styles.topBar, { top: insets.top + Spacing.two }]}>
-          <View style={styles.topBarInner}>
+      <ScrollView contentContainerStyle={wide ? [styles.split, { paddingTop: insets.top + Spacing.four }] : styles.scroll}>
+        {wide ? null : stage}
+        {wide ? null : (
+          <View style={[styles.back, { top: insets.top + Spacing.three }]}>
             <BackButton />
           </View>
-        </View>
+        )}
 
-        <View style={styles.content}>
+        <View style={[styles.content, wide && styles.contentWide]}>
+          {wide ? <BackButton /> : null}
           {event.isPending ? <SkeletonList rows={2} /> : null}
           {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
 
           {data?.starts_at && data.ends_at ? (
             <>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                {data.title}
+              <ThemedText type="title" accessibilityRole="header" style={wide ? styles.titleWide : null}>
+                {title}
               </ThemedText>
               {data.is_verified ? <VerifiedBadge /> : null}
               {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
@@ -153,23 +188,23 @@ export default function EventDetailScreen() {
 
               <View style={styles.facts}>
                 <Fact
-                  icon="calendar"
-                  title={formatEventDate(data.starts_at)}
-                  detail={t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}
+                  label={t.whenLabel}
+                  value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
                 />
-                <Fact icon="pin" title={data.venue ?? ''} />
-                {data.organizer_name ? <Fact icon="user" title={data.organizer_name} detail={t.organizer} /> : null}
-                <Fact icon="users" title={t.going(data.registered_count ?? 0)} />
+                <Fact label={t.whereLabel} value={data.venue ?? ''} />
+                {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} /> : null}
               </View>
 
               {data.description ? <ThemedText>{data.description}</ThemedText> : null}
+              <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
+              {wide ? action : null}
 
               <Button
                 label={t.share}
                 icon="share"
                 variant="secondary"
                 onPress={() =>
-                  shareEvent(data.id!, data.title ?? '')
+                  shareEvent(data.id!, title)
                     .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
                     .catch(() => setShareNote(null))
                 }
@@ -189,32 +224,12 @@ export default function EventDetailScreen() {
             </>
           ) : null}
         </View>
+        {wide ? stage : null}
       </ScrollView>
 
-      {data && (isRegistered || !closed) ? (
-        <View
-          style={[
-            styles.footer,
-            { borderColor: theme.border, backgroundColor: theme.background, paddingBottom: Spacing.three + insets.bottom },
-          ]}>
-          <View style={styles.footerInner}>
-            {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
-            {isRegistered ? (
-              <View style={styles.registered}>
-                <ThemedText style={[styles.flex, styles.factTitle]} themeColor="success" accessibilityRole="alert">
-                  {t.registered}
-                </ThemedText>
-                <Button label={t.viewTicket} icon="ticket" onPress={() => router.push('/tickets')} />
-              </View>
-            ) : (
-              <Button
-                label={register.isPending ? t.registering : t.register}
-                loading={register.isPending}
-                disabled={registration.isPending}
-                onPress={() => register.mutate(data.id!)}
-              />
-            )}
-          </View>
+      {!wide && action ? (
+        <View style={[styles.footer, { backgroundColor: theme.background, paddingBottom: Spacing.three + insets.bottom }]}>
+          {action}
         </View>
       ) : null}
     </ThemedView>
@@ -223,24 +238,30 @@ export default function EventDetailScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { paddingBottom: Spacing.five },
-  cover: { width: '100%' },
-  topBar: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-  topBarInner: { width: '100%', maxWidth: ReadingWidth + 32, paddingHorizontal: Spacing.three },
-  content: {
+  scroll: { paddingBottom: Spacing.four },
+  split: {
     width: '100%',
-    maxWidth: ReadingWidth + 32,
+    maxWidth: MaxContentWidth,
     alignSelf: 'center',
-    padding: Spacing.three,
-    paddingTop: Spacing.four,
-    gap: Spacing.three,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 48,
+    paddingHorizontal: 20,
+    paddingBottom: Spacing.five,
   },
-  facts: { gap: Spacing.three, marginVertical: Spacing.two },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  factIcon: { width: 44, height: 44, borderRadius: Radius.control, alignItems: 'center', justifyContent: 'center' },
-  factTitle: { fontWeight: 600 },
+  stage: { width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  stageWide: { flex: 1, height: 560, borderRadius: 44, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  badge: { marginBottom: -34, marginLeft: 72 },
+  back: { position: 'absolute', left: 20 },
+  content: { width: '100%', maxWidth: ReadingWidth + 40, alignSelf: 'center', padding: 20, gap: Spacing.three },
+  contentWide: { flex: 1, alignSelf: 'flex-start', padding: 0, maxWidth: undefined },
+  titleWide: { fontSize: 72, lineHeight: 68, letterSpacing: -3.6 },
+  facts: { gap: 6, marginVertical: Spacing.one },
+  fact: { flexDirection: 'row' },
+  factLabel: { width: 70, fontWeight: 500 },
+  factValue: { flex: 1, fontWeight: 700 },
   panel: { gap: Spacing.two },
-  footer: { borderTopWidth: 1, paddingTop: Spacing.three, paddingHorizontal: Spacing.three, alignItems: 'center' },
-  footerInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
-  registered: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  footer: { paddingTop: Spacing.three, paddingHorizontal: 20, alignItems: 'center' },
+  actionInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
+  action: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
 });

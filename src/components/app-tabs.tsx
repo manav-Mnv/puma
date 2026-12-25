@@ -1,25 +1,23 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
-import { FontFamily } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { FontFamily, Paint } from '@/constants/theme';
 import { strings } from '@/lib/strings';
 
 // The system's own tab bar and symbols: Liquid Glass on iPhone, Material on Android.
 export default function AppTabs() {
-  const theme = useTheme();
-
   return (
     <NativeTabs
-      backgroundColor={theme.background}
-      indicatorColor={theme.backgroundSelected}
-      iconColor={{ default: theme.textSecondary, selected: theme.primary }}
+      backgroundColor={Paint.ink}
+      indicatorColor={Paint.yellow}
+      iconColor={{ default: Paint.white, selected: Paint.ink }}
+      tintColor={Paint.yellow}
       labelStyle={{
-        default: { color: theme.textSecondary, fontFamily: FontFamily[500] },
-        selected: { color: theme.text, fontFamily: FontFamily[600] },
+        default: { color: Paint.white, fontFamily: FontFamily[500] },
+        selected: { color: Paint.yellow, fontFamily: FontFamily[700] },
       }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>{strings.tabs.explore}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'square.grid.2x2', selected: 'square.grid.2x2.fill' }} md="grid_view" />
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="tickets">
         <NativeTabs.Trigger.Label>{strings.tabs.tickets}</NativeTabs.Trigger.Label>
@@ -27,11 +25,11 @@ export default function AppTabs() {
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="create">
         <NativeTabs.Trigger.Label>{strings.tabs.create}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'plus.square', selected: 'plus.square.fill' }} md="add_box" />
+        <NativeTabs.Trigger.Icon sf="plus" md="add" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{strings.tabs.profile}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'person', selected: 'person.fill' }} md="person" />
+        <NativeTabs.Trigger.Icon sf={{ default: 'circle.grid.2x1', selected: 'circle.grid.2x1.fill' }} md="workspaces" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

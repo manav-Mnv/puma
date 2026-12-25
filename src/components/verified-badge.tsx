@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from './icon';
 import { ThemedText } from './themed-text';
 
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
@@ -29,9 +29,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    borderRadius: Radius.small,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 3,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
   text: { fontSize: 14, lineHeight: 18 },
 });

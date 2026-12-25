@@ -11,8 +11,7 @@ export type ThemedTextProps = TextProps & {
 /** Custom fonts need one family per weight on Android, so weight → family here. */
 export function fontForWeight(weight: unknown): string {
   const n = weight === 'bold' ? 700 : Number(weight) || 400;
-  const step = Math.min(800, Math.max(400, Math.round(n / 100) * 100));
-  return FontFamily[step as keyof typeof FontFamily];
+  return FontFamily[n >= 800 ? 900 : n >= 600 ? 700 : n >= 500 ? 500 : 400];
 }
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
@@ -32,11 +31,11 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 }
 
 const styles = StyleSheet.create({
-  default: { fontSize: 17, lineHeight: 25, fontWeight: 400 },
-  small: { fontSize: 15, lineHeight: 21, fontWeight: 400 },
-  smallBold: { fontSize: 15, lineHeight: 21, fontWeight: 600 },
-  heading: { fontSize: 21, lineHeight: 27, fontWeight: 700, letterSpacing: -0.2 },
-  subtitle: { fontSize: 32, lineHeight: 36, fontWeight: 800, letterSpacing: -0.6 },
-  title: { fontSize: 46, lineHeight: 47, fontWeight: 800, letterSpacing: -1.2 },
+  default: { fontSize: 17, lineHeight: 24, fontWeight: 400 },
+  small: { fontSize: 15, lineHeight: 20, fontWeight: 400 },
+  smallBold: { fontSize: 15, lineHeight: 20, fontWeight: 700 },
+  heading: { fontSize: 21, lineHeight: 24, fontWeight: 900, letterSpacing: -0.7 },
+  subtitle: { fontSize: 36, lineHeight: 37, fontWeight: 900, letterSpacing: -1.6 },
+  title: { fontSize: 46, lineHeight: 46, fontWeight: 900, letterSpacing: -2.2 },
   code: { fontFamily: Fonts.mono, fontSize: 13, lineHeight: 18 },
 });

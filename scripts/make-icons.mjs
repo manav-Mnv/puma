@@ -1,62 +1,38 @@
-// Draws every app icon from the woven E in src/lib/design/weave.ts, so the icon,
+// Draws every app icon from the "E" badge in src/lib/design/badge.ts, so the icon,
 // the loading screen and the website can never drift apart. No image editor needed.
-//   node scripts/make-icons.mjs
-import { writeFileSync } from 'node:fs';
-import { crc32, deflateSync } from 'node:zlib';
+//   node scripts/make-icons.mjs      (E2E_CHANNEL=msedge to use the installed Edge)
+import { chromium } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
-import { MARK, MARK_COLORS } from '../src/lib/design/weave.ts';
+import { badgeSvg, WORDMARK } from '../src/lib/design/badge.ts';
 
-const rgba = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).concat(255);
-const CLEAR = [0, 0, 0, 0];
+const YELLOW = '#FFD60A';
+const mark = WORDMARK[1];
+const font = readFileSync('node_modules/@expo-google-fonts/rubik/900Black/Rubik_900Black.ttf').toString('base64');
 
-function png(file, size, pixel) {
-  const raw = Buffer.alloc(size * (size * 4 + 1));
-  for (let y = 0; y < size; y++)
-    for (let x = 0; x < size; x++) raw.set(pixel(x, y), y * (size * 4 + 1) + 1 + x * 4);
-  const chunk = (type, data) => {
-    const body = Buffer.concat([Buffer.from(type), data]);
-    const out = Buffer.alloc(body.length + 8);
-    out.writeUInt32BE(data.length, 0);
-    body.copy(out, 4);
-    out.writeUInt32BE(crc32(body), body.length + 4);
-    return out;
-  };
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(size, 0);
-  head.writeUInt32BE(size, 4);
-  head.set([8, 6, 0, 0, 0], 8);
-  writeFileSync(
-    file,
-    Buffer.concat([
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-      chunk('IHDR', head),
-      chunk('IDAT', deflateSync(raw, { level: 9 })),
-      chunk('IEND', Buffer.alloc(0)),
-    ])
+const browser = await chromium.launch({ channel: process.env.E2E_CHANNEL });
+const page = await browser.newPage();
+
+async function png(path, size, scale, { back = 'transparent', badge = mark } = {}) {
+  const width = Math.round(size * scale);
+  await page.setViewportSize({ width: size, height: size });
+  await page.setContent(
+    `<style>@font-face{font-family:Rubik;font-weight:900;src:url(data:font/ttf;base64,${font})}
+     body{margin:0;height:100vh;display:grid;place-items:center;background:${back}}svg{display:block}</style>
+     ${scale ? badgeSvg(badge, `width="${width}" height="${width}"`) : ''}`
   );
+  await page.evaluate(() => document.fonts.load('900 20px Rubik', 'E'));
+  await page.screenshot({ path, omitBackground: true });
 }
 
-/** The mark centred at `scale` of the canvas; colours by cell, `outside` around it. */
-function mark(size, scale, colors, outside) {
-  const cell = Math.floor((size * scale) / MARK.length);
-  const from = Math.floor((size - cell * MARK.length) / 2);
-  return (x, y) => {
-    const c = MARK[Math.floor((y - from) / cell)]?.[Math.floor((x - from) / cell)];
-    return c === undefined ? outside : colors[c];
-  };
-}
-
-const ground = rgba(MARK_COLORS.ground);
-const full = { 0: ground, 1: rgba(MARK_COLORS.border), 2: rgba(MARK_COLORS.letter) };
-const onClear = { ...full, 0: CLEAR };
-const white = [255, 255, 255, 255];
-
-png('assets/images/icon.png', 1024, mark(1024, 0.8, full, ground));
-png('assets/images/splash-icon.png', 576, mark(576, 1, full, CLEAR));
-png('assets/images/favicon.png', 72, mark(72, 1, full, ground));
-png('public/icon-512.png', 512, mark(512, 0.72, full, ground));
+await png('assets/images/icon.png', 1024, 0.8, { back: YELLOW });
+await png('assets/images/splash-icon.png', 576, 1);
+await png('assets/images/favicon.png', 72, 1);
+await png('public/icon-512.png', 512, 0.72, { back: YELLOW });
 // Android crops adaptive icons to the middle 66%.
-png('assets/images/android-icon-foreground.png', 432, mark(432, 0.5, onClear, CLEAR));
-png('assets/images/android-icon-background.png', 432, () => ground);
-png('assets/images/android-icon-monochrome.png', 432, mark(432, 0.5, { 0: CLEAR, 1: CLEAR, 2: white }, CLEAR));
+await png('assets/images/android-icon-foreground.png', 432, 0.58);
+await png('assets/images/android-icon-background.png', 432, 0, { back: YELLOW });
+// Android tints this one itself, so the letter has to be a hole: white badge only.
+await png('assets/images/android-icon-monochrome.png', 432, 0.58, { badge: { shape: 'burst', fill: '#FFFFFE', ink: '#FFFFFE' } });
+await browser.close();
 console.log('Icons written.');

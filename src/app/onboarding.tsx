@@ -144,7 +144,7 @@ export default function OnboardingScreen() {
                 {Array.from({ length: TOTAL_STEPS }, (_, i) => (
                   <View
                     key={i}
-                    style={[styles.thread, { backgroundColor: i < step ? theme.accent : theme.backgroundSelected }]}
+                    style={[styles.dot, { borderColor: theme.text }, i < step && { backgroundColor: theme.text }]}
                   />
                 ))}
               </View>
@@ -154,7 +154,7 @@ export default function OnboardingScreen() {
 
               {step === 1 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.basicsTitle}
                   </ThemedText>
                   <TextField
@@ -198,7 +198,7 @@ export default function OnboardingScreen() {
 
               {step === 2 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.academicTitle}
                   </ThemedText>
                   <ChipGroup
@@ -249,7 +249,7 @@ export default function OnboardingScreen() {
 
               {step === 3 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.contactTitle}
                   </ThemedText>
                   <ChipGroup label={t.gender} options={GENDERS} value={form.gender} onChange={(v) => set('gender', v)} />
@@ -328,6 +328,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  progress: { flexDirection: 'row', gap: Spacing.one },
-  thread: { flex: 1, height: 8, borderRadius: 2 },
+  progress: { flexDirection: 'row', gap: 7 },
+  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
 });

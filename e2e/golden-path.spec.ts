@@ -50,7 +50,7 @@ async function pickTime(page: Page, field: string, { hour, minute }: Clock) {
 
 async function signUp(page: Page, email: string) {
   await page.goto('/');
-  await expect(page.getByText('Sign in to EDGE')).toBeVisible();
+  await expect(page.getByText(/Sign in to EDGE/)).toBeVisible();
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -78,7 +78,7 @@ async function completeProfile(
   if (personalEmail) await page.getByLabel('Personal email').fill(personalEmail);
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
-  await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
 }
 
 async function newPage(browser: Browser) {
@@ -101,9 +101,9 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   // 2. Faculty creates an event that is live now → published + Verified.
   const when = liveNow();
   await organizer.goto('/create');
-  await organizer.getByLabel('Title', { exact: true }).fill(title);
-  await organizer.getByLabel('Description').fill('Intro to SwiftUI');
-  await organizer.getByLabel('Venue').fill('Seminar Hall 2');
+  await organizer.getByLabel('What’s it called?').fill(title);
+  await organizer.getByLabel('Tell people more').fill('Intro to SwiftUI');
+  await organizer.getByLabel('Where?').fill('Seminar Hall 2');
   await organizer.getByRole('button', { name: 'Date: Choose a day' }).click();
   await organizer.getByRole('button', { name: when.day }).click();
   await pickTime(organizer, 'Starts', when.start);
@@ -118,8 +118,8 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await signUp(student, studentEmail);
   await completeProfile(student, { name: 'Ravi Shah', studentId });
   await student.getByText(title).click();
-  await student.getByRole('button', { name: 'Register' }).click();
-  await expect(student.getByText(/You’re registered/)).toBeVisible();
+  await student.getByRole('button', { name: 'I’m going' }).click();
+  await expect(student.getByText(/You’re going/)).toBeVisible();
 
   await student.goto('/tickets');
   const ticketCode = (await student.getByTestId('ticket-code').innerText()).trim();
@@ -150,11 +150,11 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   const code = sql(`select checkin_code from public.events where id = '${eventId}'`);
   const phone = await newPage(browser);
   await phone.goto(`/checkin/${eventId}?c=${code}`);
-  await expect(phone.getByText('Sign in to EDGE')).toBeVisible();
+  await expect(phone.getByText(/Sign in to EDGE/)).toBeVisible();
   await phone.getByLabel('Email', { exact: true }).fill(studentEmail);
   await phone.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await phone.getByRole('button', { name: 'Sign in', exact: true }).click();
-  await expect(phone.getByRole('heading', { name: 'You’re in' })).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
   expect(sql(`select count(*) from public.attendance a join public.registrations r on r.id = a.registration_id
               where r.event_id = '${eventId}'`)).toBe('1');
 
@@ -167,14 +167,14 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   // 6. Student opens the certificate.
   await student.goto('/certificates');
   await student.getByText(title).click();
-  await expect(student.getByText(`Ravi Shah (${studentId})`)).toBeVisible();
+  await expect(student.getByText(studentId)).toBeVisible();
   const serial = (await student.getByText(/^EDGE-[0-9A-F]{10}$/).first().innerText()).trim();
 
   // 7. Anyone (signed out) can verify it from the QR link.
   const visitor = await newPage(browser);
   await visitor.goto(`/verify/${serial}`);
-  await expect(visitor.getByText('✓ Genuine EDGE certificate')).toBeVisible();
+  await expect(visitor.getByText('It’s real')).toBeVisible();
   await expect(visitor.getByText('Ravi Shah')).toBeVisible();
   await visitor.goto('/verify/EDGE-0000000000');
-  await expect(visitor.getByText('✕ No certificate with this ID')).toBeVisible();
+  await expect(visitor.getByText('Not one of ours')).toBeVisible();
 });
