@@ -30,3 +30,17 @@
 - Party B = GitHub `hemantooo` (invited, write access).
 - Store accounts (Play Console, Apple) are **deferred**. Testing now goes through: website (Cloudflare Workers), Android **APK** built by EAS (`mobile-build` workflow), iPhone through **Expo Go** on a real device. An iOS *simulator* needs macOS, which the team doesn't have.
 - Website hosting is a Cloudflare **Worker with static assets** (`wrangler.jsonc`), not Pages. Same free tier, URL `edge-parul.manavbarad978.workers.dev`.
+
+> ADR-010 and ADR-011 are in the open branch `feat/T20-edge-design`.
+
+## ADR-012 (2026-12-25): simpler user levels
+- **Context:** six roles and three staff screens confused people. Clubs had one lead and no way to hand over.
+- **Decision:** Student, Host (faculty, or a club team of 2 to 5), Approver (AD or HOD, own department only), Admin (2 to 3 people). Super Admin is one account, held by Party A, for emergencies and for reading every log. Helper is a scan permission for one event, not a level. Every approval, role change and event edit is logged, the Super Admin's included.
+- **Consequences:** needs a migration, new policies and tests (T24, T29). Not built yet.
+- **Status:** Accepted
+
+## ADR-013 (2026-12-25): shorter sign-up
+- **Context:** students filled in every field before they could look around. Replaces the "all fields required at sign-up" part of the v3.1 decision (SRS AUTH-8).
+- **Decision:** at sign-up ask name, student ID, institute and consent. At the first event registration ask course, year and semester, phone, and hosteller or day scholar. Gender is no longer collected.
+- **Consequences:** needs a migration and changes to onboarding and registration (T25). Stored gender values are deleted in that migration. Not built yet.
+- **Status:** Accepted
