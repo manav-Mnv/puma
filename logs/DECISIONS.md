@@ -31,7 +31,21 @@
 - Store accounts (Play Console, Apple) are **deferred**. Testing now goes through: website (Cloudflare Workers), Android **APK** built by EAS (`mobile-build` workflow), iPhone through **Expo Go** on a real device. An iOS *simulator* needs macOS, which the team doesn't have.
 - Website hosting is a Cloudflare **Worker with static assets** (`wrangler.jsonc`), not Pages. Same free tier, URL `edge-parul.manavbarad978.workers.dev`.
 
-## ADR-012 (2026-12-24): Push alerts are sent in batches by the database
+> ADR-010 and ADR-011 are in the open branch `feat/T20-edge-design`.
+
+## ADR-012 (2026-12-25): simpler user levels
+- **Context:** six roles and three staff screens confused people. Clubs had one lead and no way to hand over.
+- **Decision:** Student, Host (faculty, or a club team of 2 to 5), Approver (AD or HOD, own department only), Admin (2 to 3 people). Super Admin is one account, held by Party A, for emergencies and for reading every log. Helper is a scan permission for one event, not a level. Every approval, role change and event edit is logged, the Super Admin's included.
+- **Consequences:** needs a migration, new policies and tests (T24, T29). Not built yet.
+- **Status:** Accepted
+
+## ADR-013 (2026-12-25): shorter sign-up
+- **Context:** students filled in every field before they could look around. Replaces the "all fields required at sign-up" part of the v3.1 decision (SRS AUTH-8).
+- **Decision:** at sign-up ask name, student ID, institute and consent. At the first event registration ask course, year and semester, phone, and hosteller or day scholar. Gender is no longer collected.
+- **Consequences:** needs a migration and changes to onboarding and registration (T25). Stored gender values are deleted in that migration. Not built yet.
+- **Status:** Accepted
+
+## ADR-014 (2026-12-24): Push alerts are sent in batches by the database
 - **Context:** cancelling a 1,000-person event sent 1,000 separate requests to Expo, one per student.
 - **Decision:** notifications are written in one statement, and the trigger sends one request per 100 phones, the most Expo accepts in one request. Notifications older than 90 days are deleted every night.
 - **Consequences:** the same event now needs 10 requests. Still no queue and no paid service. Students lose inbox messages older than 90 days; tickets and certificates are not affected.
