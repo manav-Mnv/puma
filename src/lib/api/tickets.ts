@@ -69,7 +69,10 @@ export function useMyTickets() {
     queryFn: async () => {
       try {
         const tickets = await fetchTickets();
-        await AsyncStorage.setItem(cacheKey(userId!), JSON.stringify(tickets)).catch(() => {});
+        // Signed out while this was loading? Then nothing may be left on the device.
+        const { data } = await supabase.auth.getSession();
+        if (data.session?.user.id === userId)
+          await AsyncStorage.setItem(cacheKey(userId!), JSON.stringify(tickets)).catch(() => {});
         return { tickets, offline: false };
       } catch (error) {
         const cached = await AsyncStorage.getItem(cacheKey(userId!)).catch(() => null);

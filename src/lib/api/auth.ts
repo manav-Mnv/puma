@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
 import { unregisterDevice } from '@/lib/push';
+import { forgetData } from '@/lib/saved-data';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -73,6 +74,9 @@ export function useSignOut() {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     },
-    onSuccess: () => queryClient.clear(),
+    onSuccess: async () => {
+      queryClient.clear();
+      await forgetData();
+    },
   });
 }
