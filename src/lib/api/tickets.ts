@@ -96,6 +96,8 @@ export function useIsEventOrganizer(eventId: string | undefined) {
 export function useCheckedInCount(eventId: string) {
   return useQuery({
     queryKey: ['checked-in', eventId],
+    // Several people scan at once, and the projector only watches: keep it live.
+    refetchInterval: 5_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('event_checked_in_count', { p_event_id: eventId });
       if (error) throw new Error(error.message);

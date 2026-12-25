@@ -1,75 +1,47 @@
-import { Link, router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/button';
+import { Badge } from '@/components/badge';
+import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
+import { Notice, Screen } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useMyCertificates } from '@/lib/api/certificates';
 import { formatEventDate } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
+
+const t = strings.certificate;
 
 export default function CertificatesScreen() {
   const certificates = useMyCertificates();
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.content}>
-            <Button
-              label={`← ${strings.events.back}`}
-              variant="secondary"
-              style={styles.back}
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
-            />
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {strings.certificate.myCertificates}
-            </ThemedText>
-            {certificates.isPending ? <ActivityIndicator /> : null}
-            {certificates.error ? <ThemedText>{errorMessage(certificates.error)}</ThemedText> : null}
-            {certificates.data && !certificates.data.length ? (
-              <ThemedText themeColor="textSecondary">{strings.certificate.none}</ThemedText>
-            ) : null}
-            {certificates.data?.map((c) => (
-              <Link key={c.id} href={{ pathname: '/certificates/[serial]', params: { serial: c.serial } }} asChild>
-                <Pressable accessibilityRole="link">
-                  <ThemedView type="backgroundElement" style={styles.card}>
-                    <ThemedText type="smallBold">{c.snapshot.event_title}</ThemedText>
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {formatEventDate(c.snapshot.event_starts_at)} · {c.serial}
-                    </ThemedText>
-                  </ThemedView>
-                </Pressable>
-              </Link>
-            ))}
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+    <Screen title={t.myCertificates}>
+      {certificates.isPending ? <SkeletonList cover /> : null}
+      {certificates.error ? <Notice tone="danger">{errorMessage(certificates.error)}</Notice> : null}
+      {certificates.data && !certificates.data.length ? <EmptyState title={t.none} body={t.noneBody} /> : null}
+      {certificates.data?.map((c) => (
+        <Link key={c.id} href={{ pathname: '/certificates/[serial]', params: { serial: c.serial } }} asChild>
+          <Pressable accessibilityRole="link" style={styles.row}>
+            <Badge badge={badgeFor(c.snapshot.event_title)} size={68} />
+            <View style={styles.text}>
+              <ThemedText type="heading">{c.snapshot.event_title}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {formatEventDate(c.snapshot.event_starts_at)}
+              </ThemedText>
+            </View>
+            <Icon name="next" size={20} />
+          </Pressable>
+        </Link>
+      ))}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scroll: {
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
-    alignSelf: 'center',
-    gap: Spacing.three,
-  },
-  back: {
-    alignSelf: 'flex-start',
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.one,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  text: { flex: 1, gap: 2 },
 });

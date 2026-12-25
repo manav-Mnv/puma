@@ -1,19 +1,27 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { Card } from '@/components/screen';
+import { ListRow } from '@/components/list-row';
+import { Pile } from '@/components/pile';
+import { Card, Notice } from '@/components/screen';
+import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Paint, Radius, ReadingWidth, Spacing, Themes } from '@/constants/theme';
+import { ThemeScope } from '@/hooks/use-theme';
+import { useWide } from '@/hooks/use-wide';
 import { useSignOut } from '@/lib/api/auth';
+import { useMyBadges } from '@/lib/api/badges';
 import { useUnreadCount } from '@/lib/api/inbox';
 import { useLinkParulEmail, usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
+
+/** Most badges that fall at once. Older ones are still under Certificates. */
+const PILE_MAX = 28;
 
 /** T17: unverified (temporary-ID) students link their Parul mailbox here. */
 function LinkParulEmail() {
@@ -23,7 +31,7 @@ function LinkParulEmail() {
 
   return (
     <Card>
-      <ThemedText type="smallBold">{t.title}</ThemedText>
+      <ThemedText type="heading">{t.title}</ThemedText>
       <ThemedText type="small">{t.body}</ThemedText>
       <TextField
         label={t.email}
@@ -34,69 +42,129 @@ function LinkParulEmail() {
         keyboardType="email-address"
         inputMode="email"
       />
-      {link.isSuccess ? <ThemedText accessibilityRole="alert">{t.sent}</ThemedText> : null}
-      {link.error ? <ThemedText accessibilityRole="alert">{errorMessage(link.error)}</ThemedText> : null}
+      {link.isSuccess ? <Notice tone="success">{t.sent}</Notice> : null}
+      {link.error ? <Notice tone="danger">{errorMessage(link.error)}</Notice> : null}
       <Button label={t.submit} disabled={!email.trim()} loading={link.isPending} onPress={() => link.mutate(email)} />
     </Card>
   );
 }
 
-export default function ProfileScreen() {
+function MyPile({ wide }: { wide: boolean }) {
   const profile = useMyProfile();
+  const badges = useMyBadges();
+  const [picked, setPicked] = useState<number | null>(null);
+  const data = profile.data;
+  const verified = data?.verification_status === 'verified';
+  const pile = badges.titles.slice(-PILE_MAX);
+  const size = wide ? 104 : pile.length > 16 ? 62 : pile.length > 7 ? 72 : 88;
+
+  return (
+    <View style={wide ? styles.pileWide : styles.pile}>
+      {/* Your own face lies in the pile too, so a new account is never empty. */}
+      {data && !badges.isPending ? (
+        <Pile
+          inScroll
+          style={StyleSheet.absoluteFill}
+          items={[
+            { badge: badgeFor(data.full_name ?? data.id, 'person'), size: size * 1.2 },
+            ...pile.map((title) => ({ badge: badgeFor(title), size })),
+          ]}
+          onPick={(i) => setPicked(i - 1)}
+        />
+      ) : null}
+      <View style={styles.words}>
+        <ThemedText type="title" accessibilityRole="header">
+          {strings.profile.count(badges.titles.length)}
+        </ThemedText>
+        {data ? (
+          <>
+            <ThemedText type="heading">{data.full_name ?? strings.tabs.profile}</ThemedText>
+            <ThemedText type="small">{data.student_id ?? data.staff_mis_id}</ThemedText>
+            <ThemedText type="small">{data.parul_email ?? data.personal_email}</ThemedText>
+            <Tag
+              label={verified ? strings.profile.verified : strings.profile.unverified}
+              tone={verified ? 'success' : 'warning'}
+            />
+          </>
+        ) : null}
+        {profile.error ? <Notice tone="danger">{errorMessage(profile.error)}</Notice> : null}
+        {badges.isPending ? null : (
+          <ThemedText type="smallBold" accessibilityLiveRegion="polite">
+            {(picked !== null && pile[picked]) || (pile.length ? strings.profile.pick : strings.profile.first)}
+          </ThemedText>
+        )}
+      </View>
+    </View>
+  );
+}
+
+export default function ProfileScreen() {
+  const wide = useWide();
+  const unverified = useMyProfile().data?.verification_status === 'unverified';
   const signOut = useSignOut();
   const access = usePortalAccess();
   const unread = useUnreadCount();
-  const data = profile.data;
 
   return (
-    <ThemedView style={styles.flex}>
+    <View style={styles.page}>
       <SafeAreaView style={styles.flex} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll}>
-          <View style={styles.content}>
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {data?.full_name ?? strings.tabs.profile}
-            </ThemedText>
-            {data ? (
-              <>
-                <ThemedText themeColor="textSecondary">
-                  {[data.parul_email ?? data.personal_email, data.student_id].filter(Boolean).join(' · ')}
-                </ThemedText>
-                <ThemedText type="smallBold">
-                  {data.verification_status === 'verified'
-                    ? `✓ ${strings.profile.verified}`
-                    : `• ${strings.profile.unverified}`}
-                </ThemedText>
-              </>
-            ) : null}
-            {profile.error ? <ThemedText>{errorMessage(profile.error)}</ThemedText> : null}
-
-            <Button label={strings.inbox.open(unread)} variant={unread ? 'primary' : 'secondary'} onPress={() => router.push('/inbox')} />
-            {access.isStaff ? <Button label={strings.portal.open} onPress={() => router.push('/manage')} /> : null}
-            <Button label={strings.certificate.myCertificates} variant="secondary" onPress={() => router.push('/certificates')} />
-            <Button label={strings.clubs.open} variant="secondary" onPress={() => router.push('/clubs')} />
-            {data?.verification_status === 'unverified' ? <LinkParulEmail /> : null}
-            {Platform.OS === 'web' ? (
-              <Card>
-                <ThemedText type="smallBold">{strings.install.title}</ThemedText>
-                <ThemedText type="small">{strings.install.iphone}</ThemedText>
-                <ThemedText type="small">{strings.install.android}</ThemedText>
-              </Card>
-            ) : null}
-            <Button
-              label={strings.profile.signOut}
-              variant="secondary"
-              loading={signOut.isPending}
-              onPress={() => signOut.mutate()}
-            />
-          </View>
+        <ScrollView
+          contentContainerStyle={wide ? styles.scrollWide : styles.scroll}
+          keyboardShouldPersistTaps="handled">
+          <MyPile wide={wide} />
+          <ThemeScope value={Themes.paper}>
+            <View style={[styles.sheet, wide && styles.sheetWide]}>
+              <View style={styles.sheetInner}>
+                <View>
+                  {access.isStaff ? (
+                    <ListRow icon="gear" label={strings.portal.open} detail={strings.portal.detail} href="/manage" />
+                  ) : null}
+                  <ListRow icon="award" label={strings.certificate.myCertificates} href="/certificates" />
+                  <ListRow icon="bell" label={strings.inbox.title} count={unread} href="/inbox" />
+                  <ListRow icon="users" label={strings.clubs.open} detail={strings.clubs.detail} href="/clubs" />
+                </View>
+                {unverified ? <LinkParulEmail /> : null}
+                {Platform.OS === 'web' ? (
+                  <Card>
+                    <ThemedText type="heading">{strings.install.title}</ThemedText>
+                    <ThemedText type="small">{strings.install.iphone}</ThemedText>
+                    <ThemedText type="small">{strings.install.android}</ThemedText>
+                  </Card>
+                ) : null}
+                <Button
+                  label={strings.profile.signOut}
+                  icon="exit"
+                  variant="plain"
+                  loading={signOut.isPending}
+                  onPress={() => signOut.mutate()}
+                />
+              </View>
+            </View>
+          </ThemeScope>
         </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { padding: Spacing.four, paddingTop: Spacing.six, paddingBottom: BottomTabInset + Spacing.four },
-  content: { width: '100%', maxWidth: MaxContentWidth / 1.5, alignSelf: 'center', gap: Spacing.three },
+  page: { flex: 1, backgroundColor: Paint.yellow },
+  scroll: { flexGrow: 1 },
+  scrollWide: { flexGrow: 1, flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.four },
+  pile: { height: 460 },
+  pileWide: { flex: 1.5, minHeight: 620 },
+  // Touches go through the words to the badges behind them.
+  words: { padding: 20, paddingTop: Spacing.four, gap: Spacing.one, alignItems: 'flex-start', pointerEvents: 'none' },
+  sheet: {
+    flexGrow: 1,
+    backgroundColor: Paint.white,
+    borderTopLeftRadius: Radius.surface,
+    borderTopRightRadius: Radius.surface,
+    padding: 20,
+    paddingBottom: BottomTabInset + Spacing.four,
+    alignItems: 'center',
+  },
+  sheetWide: { flex: 1, paddingBottom: Spacing.four, paddingTop: Spacing.four },
+  sheetInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.three },
 });

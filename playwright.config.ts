@@ -15,7 +15,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     timezoneId: 'Asia/Kolkata',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Pixel 7'] } }],
+  // E2E_CHANNEL=msedge uses the installed browser instead of Playwright's own.
+  projects: [{ name: 'chromium', use: { ...devices['Pixel 7'], channel: process.env.E2E_CHANNEL } }],
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {

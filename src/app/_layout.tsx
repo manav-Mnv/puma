@@ -1,10 +1,18 @@
+import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular';
+import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium';
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
+import { Rubik_900Black } from '@expo-google-fonts/rubik/900Black';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { useColorScheme } from 'react-native';
+import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { StatusScreen } from '@/components/status-screen';
+import { Themes } from '@/constants/theme';
 import { useSignOut } from '@/lib/api/auth';
 import { useMyProfile } from '@/lib/api/profile';
 import { SessionProvider, useSession } from '@/lib/api/session';
@@ -14,13 +22,21 @@ import { errorMessage, strings } from '@/lib/strings';
 
 SplashScreen.preventAutoHideAsync();
 
+const { primary, background, text, border } = Themes.day;
+const navigationTheme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
+};
+
 function RootNavigator() {
   const { session, isLoading } = useSession();
   const profile = useMyProfile();
   const signOut = useSignOut();
   const profileLoading = !!session && profile.isPending;
   const onboarded = !!profile.data?.onboarded_at;
-  usePendingLink(!isLoading && !profileLoading && !!session && onboarded, !!session);
+  // "Signed out" only once we know: while the session loads, keeping the link would
+  // send this page, or another tab, back to it later.
+  usePendingLink(!isLoading && !profileLoading && !!session && onboarded, !isLoading && !session);
   usePushNotifications(!!session && onboarded);
 
   useEffect(() => {
@@ -54,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="clubs" />
         <Stack.Screen name="inbox" />
         <Stack.Screen name="event/[id]/display" />
+        <Stack.Screen name="checkin/index" />
         <Stack.Screen name="checkin/[id]" />
         <Stack.Screen name="event/[id]/edit" />
       </Stack.Protected>
@@ -69,17 +86,40 @@ function RootNavigator() {
   );
 }
 
+/** Any crash lands here instead of on a blank page. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <StatusScreen
+      message={strings.common.crashed}
+      actions={[
+        { label: strings.common.retry, onPress: retry },
+        { label: strings.common.home, variant: 'secondary', onPress: () => router.replace('/') },
+      ]}
+    />
+  );
+}
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   const [queryClient] = useState(() => new QueryClient());
+  const [fontsLoaded, fontError] = useFonts({
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_700Bold,
+    Rubik_900Black,
+  });
+  // Phones wait behind the splash for the font; the website shows text at once.
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
 
   return (
+    <GestureHandlerRootView>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={navigationTheme}>
+          <StatusBar style="dark" />
           <RootNavigator />
         </ThemeProvider>
       </SessionProvider>
     </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }

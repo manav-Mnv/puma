@@ -9,37 +9,48 @@ const DB_URL = process.env.E2E_DB_URL ?? 'postgresql://postgres:postgres@127.0.0
 const PASSWORD = 'correct-horse-battery-9';
 const run = Date.now().toString(36);
 
+// No psql on your computer? E2E_DB_CONTAINER=supabase_db_edge runs it inside Docker.
+const CONTAINER = process.env.E2E_DB_CONTAINER;
+
 function sql(query: string) {
-  execFileSync('psql', [DB_URL, '-v', 'ON_ERROR_STOP=1', '-c', query], { stdio: 'pipe' });
+  const args = ['-v', 'ON_ERROR_STOP=1', '-At', '-c', query];
+  const output = CONTAINER
+    ? execFileSync('docker', ['exec', CONTAINER, 'psql', '-U', 'postgres', ...args], { stdio: 'pipe' })
+    : execFileSync('psql', [DB_URL, ...args], { stdio: 'pipe' });
+  return output.toString().trim();
 }
 
-/** Current IST wall clock as the Create form expects it. */
-function istNow() {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(new Date())
-      .map((p) => [p.type, p.value])
-  );
-  const hour = Number(parts.hour);
-  return {
-    date: `${parts.year}-${parts.month}-${parts.day}`,
-    start: `${parts.hour}:${parts.minute}`,
-    // Stay on the same day: the form takes one date for start and end.
-    end: hour >= 22 ? '23:59' : `${String(hour + 2).padStart(2, '0')}:${parts.minute}`,
-  };
+type Clock = { hour: number; minute: number };
+
+/** An event that is live now, on the pickers' 5-minute steps. Runs past midnight are fine. */
+function liveNow() {
+  const ist = new Date(Date.now() + 330 * 60_000);
+  const start = { hour: ist.getUTCHours(), minute: Math.floor(ist.getUTCMinutes() / 5) * 5 };
+  const day = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    weekday: 'short',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(ist);
+  // Node and the browser may disagree on the comma after the weekday.
+  const dayName = new RegExp(`^${day.replace(/^(\w+),?/, '$1,?')}$`);
+  return { day: dayName, start, end: { hour: (start.hour + 2) % 24, minute: start.minute } };
+}
+
+async function pickTime(page: Page, field: string, { hour, minute }: Clock) {
+  await page.getByRole('button', { name: new RegExp(`^${field}: `) }).click();
+  const pick = (group: string, name: string) =>
+    page.getByRole('radiogroup', { name: `${field}: ${group}` }).getByRole('radio', { name, exact: true }).click();
+  await pick('hour', String(hour % 12 || 12));
+  await pick('minutes', String(minute).padStart(2, '0'));
+  await pick('am or pm', hour < 12 ? 'am' : 'pm');
+  await page.getByRole('button', { name: new RegExp(`^${field}: `) }).click();
 }
 
 async function signUp(page: Page, email: string) {
   await page.goto('/');
-  await expect(page.getByText('Sign in to EDGE')).toBeVisible();
+  await expect(page.getByText(/Sign in to EDGE/)).toBeVisible();
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
@@ -67,7 +78,7 @@ async function completeProfile(
   if (personalEmail) await page.getByLabel('Personal email').fill(personalEmail);
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
-  await expect(page.getByRole('heading', { name: 'Explore' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
 }
 
 async function newPage(browser: Browser) {
@@ -84,18 +95,19 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   // 1. Organizer (Path A: Parul email → Verified) signs up and is made Faculty.
   const organizer = await newPage(browser);
   await signUp(organizer, organizerEmail);
-  await completeProfile(organizer, { name: 'Prof Mehta', studentId: '20FAC000001', personalEmail: `mehta.${run}@gmail.com` });
+  await completeProfile(organizer, { name: 'Prof Mehta', studentId: studentId.replace('25UG', '20FAC'), personalEmail: `mehta.${run}@gmail.com` });
   sql(`update public.profiles set role = 'faculty' where parul_email = '${organizerEmail}'`);
 
   // 2. Faculty creates an event that is live now → published + Verified.
-  const when = istNow();
+  const when = liveNow();
   await organizer.goto('/create');
-  await organizer.getByLabel('Title').fill(title);
-  await organizer.getByLabel('Description').fill('Intro to SwiftUI');
-  await organizer.getByLabel('Venue').fill('Seminar Hall 2');
-  await organizer.getByLabel('Date (YYYY-MM-DD)').fill(when.date);
-  await organizer.getByLabel('Starts (HH:MM, 24h)').fill(when.start);
-  await organizer.getByLabel('Ends (HH:MM, 24h)').fill(when.end);
+  await organizer.getByLabel('What’s it called?').fill(title);
+  await organizer.getByLabel('Tell people more').fill('Intro to SwiftUI');
+  await organizer.getByLabel('Where?').fill('Seminar Hall 2');
+  await organizer.getByRole('button', { name: 'Date: Choose a day' }).click();
+  await organizer.getByRole('button', { name: when.day }).click();
+  await pickTime(organizer, 'Starts', when.start);
+  await pickTime(organizer, 'Ends', when.end);
   await organizer.getByRole('button', { name: 'Publish event' }).click();
   await expect(organizer.getByRole('heading', { name: title })).toBeVisible();
   await expect(organizer.getByLabel(/^Verified/)).toBeVisible();
@@ -106,8 +118,8 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await signUp(student, studentEmail);
   await completeProfile(student, { name: 'Ravi Shah', studentId });
   await student.getByText(title).click();
-  await student.getByRole('button', { name: 'Register' }).click();
-  await expect(student.getByText(/You’re registered/)).toBeVisible();
+  await student.getByRole('button', { name: 'I’m going' }).click();
+  await expect(student.getByText(/You’re going/)).toBeVisible();
 
   await student.goto('/tickets');
   const ticketCode = (await student.getByTestId('ticket-code').innerText()).trim();
@@ -120,13 +132,31 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await organizer.getByRole('button', { name: 'Check in' }).click();
   await expect(organizer.getByText('✓ Checked in')).toBeVisible();
   await expect(organizer.getByText('Ravi Shah')).toBeVisible();
-  await expect(organizer.getByText(`${studentId} · Unverified`)).toBeVisible();
+  await expect(organizer.getByText(studentId)).toBeVisible();
+  await expect(organizer.getByText('Unverified', { exact: true })).toBeVisible();
 
   // Duplicate scan never creates a second attendance.
   await organizer.getByRole('button', { name: 'Scan next' }).click();
   await organizer.getByLabel('Or type the ticket code').fill(ticketCode);
   await organizer.getByRole('button', { name: 'Check in' }).click();
   await expect(organizer.getByText('⚠ Already checked in')).toBeVisible();
+
+  // The projector screen shows the QR and the live count.
+  await organizer.goto(`${eventUrl}/display`);
+  await expect(organizer.getByText('1 checked in')).toBeVisible();
+
+  // A phone that is signed out opens the projector QR: sign-in must not lose the check-in.
+  const eventId = eventUrl.split('/').pop()!;
+  const code = sql(`select checkin_code from public.events where id = '${eventId}'`);
+  const phone = await newPage(browser);
+  await phone.goto(`/checkin/${eventId}?c=${code}`);
+  await expect(phone.getByText(/Sign in to EDGE/)).toBeVisible();
+  await phone.getByLabel('Email', { exact: true }).fill(studentEmail);
+  await phone.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await phone.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
+  expect(sql(`select count(*) from public.attendance a join public.registrations r on r.id = a.registration_id
+              where r.event_id = '${eventId}'`)).toBe('1');
 
   // 5. Organizer completes the event → one certificate.
   await organizer.goto(eventUrl);
@@ -137,14 +167,14 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   // 6. Student opens the certificate.
   await student.goto('/certificates');
   await student.getByText(title).click();
-  await expect(student.getByText(`Ravi Shah (${studentId})`)).toBeVisible();
+  await expect(student.getByText(studentId)).toBeVisible();
   const serial = (await student.getByText(/^EDGE-[0-9A-F]{10}$/).first().innerText()).trim();
 
   // 7. Anyone (signed out) can verify it from the QR link.
   const visitor = await newPage(browser);
   await visitor.goto(`/verify/${serial}`);
-  await expect(visitor.getByText('✓ Genuine EDGE certificate')).toBeVisible();
+  await expect(visitor.getByText('It’s real')).toBeVisible();
   await expect(visitor.getByText('Ravi Shah')).toBeVisible();
   await visitor.goto('/verify/EDGE-0000000000');
-  await expect(visitor.getByText('✕ No certificate with this ID')).toBeVisible();
+  await expect(visitor.getByText('Not one of ours')).toBeVisible();
 });

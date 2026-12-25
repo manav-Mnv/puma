@@ -1,14 +1,10 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { createContext, use } from 'react';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Themes, type Theme } from '@/constants/theme';
+
+/** Wrap a part of the screen in `<ThemeScope value={Themes.yes}>` to recolour everything inside it. */
+export const ThemeScope = createContext<Theme>(Themes.day);
 
 export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'unspecified' ? 'light' : scheme;
-
-  return Colors[theme];
+  return use(ThemeScope);
 }

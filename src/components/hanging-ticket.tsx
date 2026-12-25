@@ -1,0 +1,86 @@
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import QRCode from 'react-native-qrcode-svg';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+
+import { Badge } from './badge';
+import { Tag } from './tag';
+import { ThemedText } from './themed-text';
+
+import { Paint, Radius, Spacing, Themes } from '@/constants/theme';
+import { ThemeScope } from '@/hooks/use-theme';
+import { ticketQrValue, type Ticket } from '@/lib/api/tickets';
+import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
+import { strings } from '@/lib/strings';
+
+const t = strings.tickets;
+const STRING = 56;
+const SWING = { damping: 3, stiffness: 26, mass: 1 };
+
+/** A paper ticket on a string. Swings in, and can be pushed left and right. */
+export function HangingTicket({ ticket }: { ticket: Ticket }) {
+  const reduced = useReducedMotion();
+  const { event } = ticket;
+  const title = event.title ?? '';
+  const angle = useSharedValue(0);
+
+  useEffect(() => {
+    if (reduced) return;
+    angle.set(withSequence(withTiming(12, { duration: 0 }), withSpring(0, SWING)));
+  }, [ticket.registrationId, reduced, angle]);
+
+  const push = Gesture.Pan()
+    // Sideways swings the ticket; up and down still scrolls the page.
+    .activeOffsetX([-8, 8])
+    .failOffsetY([-14, 14])
+    .onUpdate((e) => angle.set(Math.max(-24, Math.min(24, -e.translationX / 7))))
+    .onFinalize(() => angle.set(withSpring(0, SWING)));
+  const swing = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.get()}deg` }] }));
+
+  return (
+    <GestureDetector gesture={push} touchAction="pan-y">
+      <Animated.View style={[styles.hang, reduced ? null : swing]}>
+        <View style={styles.string} />
+        <View style={styles.pin} />
+        <ThemeScope value={Themes.paper}>
+          <View style={styles.paper}>
+            <ThemedText type="subtitle" style={styles.title}>
+              {title}
+            </ThemedText>
+            <View style={styles.qr} accessible accessibilityLabel={t.qrLabel(title)}>
+              <QRCode value={ticketQrValue(ticket.ticketCode)} size={228} backgroundColor={Paint.white} color="#000000" />
+            </View>
+            <View style={styles.row}>
+              <View style={styles.details}>
+                <ThemedText type="smallBold">{formatEventDate(event.starts_at!)}</ThemedText>
+                <ThemedText type="small">{formatEventTimeRange(event.starts_at!, event.ends_at!)}</ThemedText>
+                <ThemedText type="small">{event.venue}</ThemedText>
+              </View>
+              {/* An outline until you check in. Then it is yours. */}
+              <Badge badge={badgeFor(title)} size={60} ghost={!ticket.checkedInAt} onWhite />
+            </View>
+            {ticket.checkedInAt ? <Tag label={t.checkedIn} tone="success" /> : null}
+            {/* Fallback when the organizer's camera can't scan: they type this code. */}
+            <ThemedText type="code" selectable accessibilityLabel={t.codeLabel} testID="ticket-code" style={styles.code}>
+              {ticket.ticketCode}
+            </ThemedText>
+          </View>
+        </ThemeScope>
+      </Animated.View>
+    </GestureDetector>
+  );
+}
+
+const styles = StyleSheet.create({
+  hang: { alignSelf: 'center', width: 276, paddingTop: STRING, transformOrigin: '50% 8px' },
+  string: { position: 'absolute', top: 8, height: STRING - 6, width: 4, left: 136, backgroundColor: Paint.ink },
+  pin: { position: 'absolute', top: 0, left: 130, width: 16, height: 16, borderRadius: 8, backgroundColor: Paint.ink },
+  paper: { backgroundColor: Paint.white, borderRadius: Radius.surface - 4, padding: Spacing.four, gap: Spacing.three },
+  title: { fontSize: 30, lineHeight: 30 },
+  qr: { alignItems: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  details: { flex: 1, gap: 1 },
+  code: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
+});

@@ -1,15 +1,21 @@
 import { useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Badge } from '@/components/badge';
+import { Motion } from '@/components/motion';
+import { EdgeLoader } from '@/components/pile';
+import { Notice } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Paint, Spacing } from '@/constants/theme';
 import { useVerifyCertificate } from '@/lib/api/certificates';
 import { formatEventDate } from '@/lib/datetime';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.certificate;
+const FAKE = { shape: 'burst', fill: Paint.red, ink: Paint.ink, glyph: 'cross' } as const;
 
 /** Public page (no sign-in): opened by scanning the QR printed on a certificate. */
 export default function VerifyScreen() {
@@ -19,72 +25,61 @@ export default function VerifyScreen() {
 
   return (
     <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.container}>
-        <View style={styles.content}>
-          <ThemedText type="smallBold" themeColor="textSecondary">
-            EDGE · {t.verifyTitle}
-          </ThemedText>
-          {verification.isPending ? <ActivityIndicator /> : null}
-          {verification.error ? <ThemedText>{errorMessage(verification.error)}</ThemedText> : null}
-          {data ? (
-            <View
-              accessibilityRole="alert"
-              style={[styles.result, { backgroundColor: data.valid ? '#E3F1E7' : '#FDECEA' }]}>
-              <ThemedText type="subtitle" style={styles.ink}>
-                {data.valid ? t.valid : t.invalid}
-              </ThemedText>
-              {data.valid ? (
-                <>
-                  <ThemedText type="default" style={[styles.ink, styles.bold]}>
-                    {data.student_name}
-                  </ThemedText>
-                  <ThemedText style={styles.ink}>
-                    {t.forAttending} {data.event_title}
-                  </ThemedText>
-                  <ThemedText type="small" style={styles.ink}>
-                    {formatEventDate(data.event_starts_at)} · {data.issuer}
-                  </ThemedText>
-                  <ThemedText type="small" style={styles.ink}>
-                    {t.issuedOn(formatEventDate(data.issued_at))} · {data.serial}
-                  </ThemedText>
-                </>
-              ) : (
-                <ThemedText type="small" style={styles.ink}>
-                  {serial}
-                </ThemedText>
-              )}
+      <SafeAreaView style={styles.flex}>
+        <ScrollView contentContainerStyle={styles.scroll}>
+          {verification.isPending ? (
+            <View style={styles.center}>
+              <EdgeLoader />
             </View>
           ) : null}
-        </View>
+          {verification.error ? <Notice tone="danger">{errorMessage(verification.error)}</Notice> : null}
+          {data ? (
+            <View accessibilityRole="alert" style={styles.result}>
+              {/* The same badge is printed on the certificate, so the two can be compared by eye. */}
+              <Motion kind="pop">
+                <Badge badge={data.valid ? badgeFor(data.event_title) : FAKE} size={176} />
+              </Motion>
+              <ThemedText type="title" accessibilityRole="header">
+                {data.valid ? t.valid : t.invalid}
+              </ThemedText>
+              <ThemedText>{data.valid ? t.validBody : t.invalidBody}</ThemedText>
+              {data.valid ? (
+                <>
+                  <ThemedText type="heading">{data.student_name}</ThemedText>
+                  <ThemedText>
+                    {t.forAttending} <ThemedText style={styles.bold}>{data.event_title}</ThemedText>
+                  </ThemedText>
+                  <ThemedText type="small">{t.heldBy(formatEventDate(data.event_starts_at), data.issuer)}</ThemedText>
+                  <ThemedText type="small">{t.issuedOn(formatEventDate(data.issued_at))}</ThemedText>
+                  <ThemedText type="small">{t.compare}</ThemedText>
+                </>
+              ) : (
+                <ThemedText type="small">{t.checkId}</ThemedText>
+              )}
+              <ThemedText type="code">{serial}</ThemedText>
+            </View>
+          ) : null}
+          <ThemedText type="smallBold">
+            {strings.appName}, {strings.university}
+          </ThemedText>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
+  flex: { flex: 1 },
+  scroll: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 520,
+    alignSelf: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
+    gap: Spacing.four,
   },
-  content: {
-    width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
-    alignSelf: 'center',
-    gap: Spacing.three,
-  },
-  result: {
-    padding: Spacing.four,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  ink: {
-    color: '#111111',
-  },
-  bold: {
-    fontWeight: 700,
-  },
+  center: { alignItems: 'center' },
+  result: { gap: Spacing.two, alignItems: 'flex-start' },
+  bold: { fontWeight: 700 },
 });

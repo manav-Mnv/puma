@@ -109,6 +109,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Next:** Party A merges, runs db-deploy, builds a new APK, tests the QR on a phone.
 - **Manager verdict:** VERIFIED locally; phone check open
 
+
 ### [2026-12-25] Manager (Claude) · design direction, project overview and audit
 - **Status:** DONE (documents and prototype only, no app code changed)
 - **Did:** Woven look rejected by Party A. Built a local prototype of six directions; "Pile" chosen as the main look, "Heat" for occasional party nights. Colours not final. Wrote a project overview and audit (local file, not in git). Corrected the notes: the T14 push migration was already applied on 2026-11-01.
@@ -130,3 +131,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** feature list approved by Party A. Wrote ADR-012 and ADR-013, tasks T22 to T38, an 11-page professor pack and a 7-page build plan (local PDFs).
 - **Evidence:** every page measured and viewed, nothing runs off the page. Free limits checked on official pages.
 - **Next:** T22 and T23.
+
+### [2026-12-26] Manager (Claude) · T26, T30, part of T34 · the Pile look in the real app
+- **Status:** REVIEW (pull request open, not merged)
+- **Did:** new look on every screen, badges drawn from event titles, falling pile, hanging ticket, new loading screen, new icons, new certificate. Dark mode, woven pattern and tilting pass removed. QR links and the crash fixes from T20 are included. No database change.
+- **Evidence:** tsc 0, lint 0, Jest 70/70. All 37 screen states photographed in Edge at phone and laptop size with sample data: 0 page errors, nothing wider than the screen. Dragging, hopping, coming to rest and reduced motion checked in Edge.
+- **Caught by the new tests:** the pile never stopped moving, which would have used battery. Fixed.
+- **Next:** Party A looks at it. After merging: new APK, real phone.

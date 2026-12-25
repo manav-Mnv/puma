@@ -1,8 +1,9 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
+import { unregisterDevice } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -64,10 +65,14 @@ export function useEmailSignUp() {
 }
 
 export function useSignOut() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () => {
+      // Best effort: being offline must not trap someone in their account.
+      await unregisterDevice().catch(() => {});
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
     },
+    onSuccess: () => queryClient.clear(),
   });
 }

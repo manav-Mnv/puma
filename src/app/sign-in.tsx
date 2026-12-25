@@ -1,44 +1,41 @@
-import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from "@/components/button";
-import { TextField } from "@/components/text-field";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { MaxContentWidth, Spacing } from "@/constants/theme";
-import {
-  useEmailSignIn,
-  useEmailSignUp,
-  useGoogleSignIn,
-} from "@/lib/api/auth";
-import { errorMessage, strings } from "@/lib/strings";
+import { Button } from '@/components/button';
+import { OpenInApp } from '@/components/open-in-app';
+import { Pile } from '@/components/pile';
+import { Notice } from '@/components/screen';
+import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { Paint, Spacing } from '@/constants/theme';
+import { useWide } from '@/hooks/use-wide';
+import { useEmailSignIn, useEmailSignUp, useGoogleSignIn } from '@/lib/api/auth';
+import { badgeFor, WORDMARK } from '@/lib/design/badge';
+import { errorMessage, strings } from '@/lib/strings';
 
 // Parul mail is Google Workspace, so students sign in with Google only.
 // Email + password stays available for automated tests (EXPO_PUBLIC_ENABLE_EMAIL_LOGIN=true in CI).
-const EMAIL_LOGIN = process.env.EXPO_PUBLIC_ENABLE_EMAIL_LOGIN === "true";
+const EMAIL_LOGIN = process.env.EXPO_PUBLIC_ENABLE_EMAIL_LOGIN === 'true';
 
-export default function SignInScreen() {
-  const [mode, setMode] = useState<"signIn" | "signUp">("signIn");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+// The kinds of event EDGE is for, as badges, with the name among them.
+const samplePile = () => [
+  ...['Hackathon', 'Robotics day', 'Machine learning lab', 'Night sky watch', 'Physics show', 'Chemistry live', 'Cyber security', 'Solar car talk'].map((x) => badgeFor(x)),
+  ...WORDMARK,
+];
+
+function EmailForm({ busy }: { busy: boolean }) {
+  const [mode, setMode] = useState<'signIn' | 'signUp'>('signIn');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
-
-  const google = useGoogleSignIn();
   const signIn = useEmailSignIn();
   const signUp = useEmailSignUp();
-
-  const busy = google.isPending || signIn.isPending || signUp.isPending;
-  const error = google.error ?? signIn.error ?? signUp.error;
+  const isSignIn = mode === 'signIn';
+  const pending = signIn.isPending || signUp.isPending;
+  const error = signIn.error ?? signUp.error;
 
   function reset() {
-    google.reset();
     signIn.reset();
     signUp.reset();
     setNotice(null);
@@ -46,146 +43,102 @@ export default function SignInScreen() {
 
   function submit() {
     reset();
-    if (mode === "signIn") {
-      signIn.mutate({ email, password });
-    } else {
+    if (isSignIn) signIn.mutate({ email, password });
+    else
       signUp.mutate(
         { email, password },
-        {
-          onSuccess: (needsConfirmation) =>
-            needsConfirmation && setNotice(strings.signIn.checkEmail),
-        },
+        { onSuccess: (needsConfirmation) => needsConfirmation && setNotice(strings.signIn.checkEmail) }
       );
-    }
   }
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <ScrollView
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-          >
-            <View style={styles.card}>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                {strings.signIn.title}
-              </ThemedText>
-              <ThemedText themeColor="textSecondary">
-                {strings.signIn.subtitle}
-              </ThemedText>
+    <>
+      <TextField
+        label={strings.signIn.email}
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        inputMode="email"
+      />
+      <TextField
+        label={strings.signIn.password}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete={isSignIn ? 'current-password' : 'new-password'}
+        onSubmitEditing={submit}
+      />
+      {error ? <Notice tone="danger">{errorMessage(error)}</Notice> : null}
+      {notice ? <Notice tone="success">{notice}</Notice> : null}
+      <Button
+        label={isSignIn ? strings.signIn.submitSignIn : strings.signIn.submitSignUp}
+        loading={pending}
+        disabled={busy || pending || !email || password.length < 8}
+        onPress={submit}
+      />
+      <Button
+        label={isSignIn ? strings.signIn.toggleToSignUp : strings.signIn.toggleToSignIn}
+        variant="plain"
+        disabled={busy || pending}
+        onPress={() => {
+          reset();
+          setMode(isSignIn ? 'signUp' : 'signIn');
+        }}
+      />
+    </>
+  );
+}
 
-              <Button
-                label={strings.signIn.google}
-                variant={EMAIL_LOGIN ? "secondary" : "primary"}
-                loading={google.isPending}
-                disabled={busy}
-                onPress={() => {
-                  reset();
-                  google.mutate();
-                }}
-              />
+export default function SignInScreen() {
+  const google = useGoogleSignIn();
+  const insets = useSafeAreaInsets();
+  const wide = useWide();
+  const [pile] = useState(samplePile);
 
-              {!EMAIL_LOGIN && error ? (
-                <ThemedText accessibilityRole="alert" style={styles.error}>
-                  {errorMessage(error)}
-                </ThemedText>
-              ) : null}
-
-              {EMAIL_LOGIN ? (
-                <>
-                  <ThemedText
-                    type="small"
-                    themeColor="textSecondary"
-                    style={styles.center}
-                  >
-                    {strings.signIn.or}
-                  </ThemedText>
-
-                  <TextField
-                    label={strings.signIn.email}
-                    value={email}
-                    onChangeText={setEmail}
-                    autoCapitalize="none"
-                    autoComplete="email"
-                    keyboardType="email-address"
-                    inputMode="email"
-                  />
-                  <TextField
-                    label={strings.signIn.password}
-                    value={password}
-                    onChangeText={setPassword}
-                    secureTextEntry
-                    autoComplete={
-                      mode === "signIn" ? "current-password" : "new-password"
-                    }
-                    onSubmitEditing={submit}
-                  />
-
-                  {error ? (
-                    <ThemedText accessibilityRole="alert" style={styles.error}>
-                      {errorMessage(error)}
-                    </ThemedText>
-                  ) : null}
-                  {notice ? (
-                    <ThemedText accessibilityRole="alert">{notice}</ThemedText>
-                  ) : null}
-
-                  <Button
-                    label={
-                      mode === "signIn"
-                        ? strings.signIn.submitSignIn
-                        : strings.signIn.submitSignUp
-                    }
-                    loading={signIn.isPending || signUp.isPending}
-                    disabled={busy || !email || password.length < 8}
-                    onPress={submit}
-                  />
-                  <Button
-                    label={
-                      mode === "signIn"
-                        ? strings.signIn.toggleToSignUp
-                        : strings.signIn.toggleToSignIn
-                    }
-                    variant="secondary"
-                    disabled={busy}
-                    onPress={() => {
-                      reset();
-                      setMode(mode === "signIn" ? "signUp" : "signIn");
-                    }}
-                  />
-                </>
-              ) : null}
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </ThemedView>
+  return (
+    <View style={styles.page}>
+      <Pile items={pile.map((badge, i) => ({ badge, size: (wide ? 140 : 74) + ((i * 7) % 5) * 7 }))} style={StyleSheet.absoluteFill} />
+      <KeyboardAvoidingView style={styles.through} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          style={styles.through}
+          contentContainerStyle={[
+            styles.column,
+            wide && styles.columnWide,
+            { paddingTop: insets.top + (wide ? Spacing.six : Spacing.five) },
+          ]}
+          keyboardShouldPersistTaps="handled">
+          <ThemedText type="title" accessibilityRole="header" style={wide ? styles.giant : styles.big}>
+            {strings.signIn.title}
+          </ThemedText>
+          <ThemedText style={styles.medium}>{strings.signIn.subtitle}</ThemedText>
+          <View style={styles.form}>
+            <Button
+              label={strings.signIn.google}
+              variant={EMAIL_LOGIN ? 'secondary' : 'primary'}
+              loading={google.isPending}
+              onPress={() => google.mutate()}
+            />
+            {google.error ? <Notice tone="danger">{errorMessage(google.error)}</Notice> : null}
+            <OpenInApp />
+            {EMAIL_LOGIN ? <EmailForm busy={google.isPending} /> : null}
+            <ThemedText type="small">{strings.signIn.noParulMail}</ThemedText>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  scroll: {
-    flexGrow: 1,
-    justifyContent: "center",
-    padding: Spacing.four,
-  },
-  card: {
-    width: "100%",
-    maxWidth: MaxContentWidth / 2,
-    alignSelf: "center",
-    gap: Spacing.three,
-  },
-  center: {
-    textAlign: "center",
-  },
-  error: {
-    color: "#C62828",
-  },
+  page: { flex: 1, backgroundColor: Paint.yellow },
+  // The page is over the pile. Only the words and the form catch touches.
+  through: { flex: 1, pointerEvents: 'box-none' },
+  column: { padding: Spacing.four, gap: Spacing.three, pointerEvents: 'box-none' },
+  columnWide: { paddingHorizontal: 72 },
+  big: { fontSize: 54, lineHeight: 51, letterSpacing: -2.7 },
+  giant: { fontSize: 124, lineHeight: 110, letterSpacing: -7, maxWidth: 900 },
+  medium: { fontWeight: 500 },
+  form: { width: '100%', maxWidth: 400, gap: Spacing.three },
 });

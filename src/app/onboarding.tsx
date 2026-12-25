@@ -6,9 +6,11 @@ import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChipGroup } from '@/components/chip-group';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import {
   useCompleteOnboarding,
   useInstitutes,
@@ -52,6 +54,7 @@ type Form = {
 };
 
 export default function OnboardingScreen() {
+  const theme = useTheme();
   const profile = useMyProfile();
   const institutes = useInstitutes();
   const complete = useCompleteOnboarding();
@@ -137,13 +140,21 @@ export default function OnboardingScreen() {
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
             <View style={styles.card}>
+              <View style={styles.progress} aria-hidden>
+                {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+                  <View
+                    key={i}
+                    style={[styles.dot, { borderColor: theme.text }, i < step && { backgroundColor: theme.text }]}
+                  />
+                ))}
+              </View>
               <ThemedText type="small" themeColor="textSecondary">
                 {t.stepOf(step, TOTAL_STEPS)}
               </ThemedText>
 
               {step === 1 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.basicsTitle}
                   </ThemedText>
                   <TextField
@@ -174,20 +185,20 @@ export default function OnboardingScreen() {
                   ) : (
                     <TextField
                       label={t.studentId}
-                      placeholder={t.studentIdHint}
+                      hint={t.studentIdHint}
                       value={form.student_id}
                       onChangeText={(v) => set('student_id', v)}
                       autoCapitalize="characters"
                       autoCorrect={false}
                     />
                   )}
-                  {idError ? <ThemedText style={styles.error}>{strings.errors[idError]}</ThemedText> : null}
+                  {idError ? <Notice tone="danger">{strings.errors[idError]}</Notice> : null}
                 </>
               ) : null}
 
               {step === 2 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.academicTitle}
                   </ThemedText>
                   <ChipGroup
@@ -238,7 +249,7 @@ export default function OnboardingScreen() {
 
               {step === 3 ? (
                 <>
-                  <ThemedText type="subtitle" accessibilityRole="header">
+                  <ThemedText type="title" accessibilityRole="header">
                     {t.contactTitle}
                   </ThemedText>
                   <ChipGroup label={t.gender} options={GENDERS} value={form.gender} onChange={(v) => set('gender', v)} />
@@ -260,20 +271,16 @@ export default function OnboardingScreen() {
                       inputMode="email"
                     />
                   ) : null}
-                  <ThemedText type="small">{isStaff ? t.confirmMis(form.staff_mis_id.trim().toUpperCase()) : t.confirmId(normalizeStudentId(form.student_id))}</ThemedText>
+                  <Notice>{isStaff ? t.confirmMis(form.staff_mis_id.trim().toUpperCase()) : t.confirmId(normalizeStudentId(form.student_id))}</Notice>
                   {isUnverified ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t.unverifiedNote}
-                    </ThemedText>
+                    <Notice tone="warning">{t.unverifiedNote}</Notice>
                   ) : null}
                   <Checkbox label={t.consent} checked={form.consent} onChange={(v) => set('consent', v)} />
                 </>
               ) : null}
 
               {complete.error ? (
-                <ThemedText accessibilityRole="alert" style={styles.error}>
-                  {errorMessage(complete.error)}
-                </ThemedText>
+                <Notice tone="danger">{errorMessage(complete.error)}</Notice>
               ) : null}
 
               <View style={styles.actions}>
@@ -308,8 +315,8 @@ const styles = StyleSheet.create({
   },
   scroll: {
     flexGrow: 1,
-    justifyContent: 'center',
     padding: Spacing.four,
+    paddingTop: Spacing.five,
   },
   card: {
     width: '100%',
@@ -321,7 +328,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  error: {
-    color: '#C62828',
-  },
+  progress: { flexDirection: 'row', gap: 7 },
+  dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 3 },
 });

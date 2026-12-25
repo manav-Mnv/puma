@@ -1,19 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from './icon';
 import { ThemedText } from './themed-text';
 
-import { Spacing } from '@/constants/theme';
+import { Radius } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
 // Shape + text, never colour alone (NFR-3).
 export function VerifiedBadge() {
+  const theme = useTheme();
   return (
     <View
-      style={styles.badge}
+      style={[styles.badge, { backgroundColor: theme.successSoft }]}
       accessible
       accessibilityLabel={`${strings.events.verified}. ${strings.events.verifiedHint}`}>
-      <ThemedText type="smallBold" style={styles.text}>
-        ✓ {strings.events.verified}
+      <Icon name="shield" size={15} themeColor="success" />
+      <ThemedText type="smallBold" themeColor="success" style={styles.text}>
+        {strings.events.verified}
       </ThemedText>
     </View>
   );
@@ -21,12 +25,13 @@ export function VerifiedBadge() {
 
 const styles = StyleSheet.create({
   badge: {
-    backgroundColor: '#E3F1E7',
-    borderRadius: Spacing.three,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: Radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
   },
-  text: {
-    color: '#1B5E20',
-  },
+  text: { fontSize: 14, lineHeight: 18 },
 });
