@@ -32,8 +32,9 @@ function outline(shape: Shape): string {
   if (shape === 'block') return 'M-44 -86H44A42 42 0 0 1 86 -44V44A42 42 0 0 1 44 86H-44A42 42 0 0 1 -86 44V-44A42 42 0 0 1 -44 -86z';
   const [count, depth] = WAVES[shape];
   const points: string[] = [];
-  for (let i = 0; i < 144; i++) {
-    const a = (i / 144) * Math.PI * 2;
+  const steps = count * 20;
+  for (let i = 0; i < steps; i++) {
+    const a = (i / steps) * Math.PI * 2;
     const r = 100 * (1 - depth + depth * Math.cos(a * count));
     points.push(`${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`);
   }
