@@ -57,7 +57,8 @@ describe('ScanScreen', () => {
     expect(mockCheckIn).toHaveBeenCalledWith('abc123', expect.anything());
     expect(screen.getByText('✓ Checked in')).toBeTruthy();
     expect(screen.getByText('Ravi Shah')).toBeTruthy();
-    expect(screen.getByText('25UG030303 · Unverified')).toBeTruthy();
+    expect(screen.getByText('25UG030303')).toBeTruthy();
+    expect(screen.getByText('Unverified')).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Scan next' }));
     expect(screen.getByLabelText('Or type the ticket code')).toBeTruthy();

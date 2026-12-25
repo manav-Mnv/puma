@@ -1,8 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from './icon';
 import { ThemedText } from './themed-text';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void };
@@ -18,11 +19,8 @@ export function Checkbox({ label, checked, onChange }: CheckboxProps) {
       onPress={() => onChange(!checked)}
       style={styles.row}>
       <View
-        style={[
-          styles.box,
-          { borderColor: theme.text, backgroundColor: checked ? theme.text : 'transparent' },
-        ]}>
-        {checked ? <ThemedText style={{ color: theme.background }}>✓</ThemedText> : null}
+        style={[styles.box, { borderColor: theme.text, backgroundColor: checked ? theme.text : 'transparent' }]}>
+        {checked ? <Icon name="check" size={18} color={theme.onPrimary} strokeWidth={3} /> : null}
       </View>
       <ThemedText type="small" style={styles.label}>
         {label}
@@ -32,21 +30,14 @@ export function Checkbox({ label, checked, onChange }: CheckboxProps) {
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, minHeight: 44 },
   box: {
-    width: 24,
-    height: 24,
-    borderRadius: Spacing.one,
+    width: 28,
+    height: 28,
+    borderRadius: Radius.small,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  label: {
-    flex: 1,
-  },
+  label: { flex: 1 },
 });

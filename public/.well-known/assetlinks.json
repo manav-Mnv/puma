@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.edgeparul.app",
+      "sha256_cert_fingerprints": [
+        "A2:F7:CF:5F:51:FF:DF:1E:5A:53:87:00:FD:D7:EA:0F:E7:92:68:70:C3:35:5B:B0:2B:E2:F4:7C:14:85:F1:45"
+      ]
+    }
+  }
+]

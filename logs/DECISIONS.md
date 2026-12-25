@@ -31,7 +31,18 @@
 - Store accounts (Play Console, Apple) are **deferred**. Testing now goes through: website (Cloudflare Workers), Android **APK** built by EAS (`mobile-build` workflow), iPhone through **Expo Go** on a real device. An iOS *simulator* needs macOS, which the team doesn't have.
 - Website hosting is a Cloudflare **Worker with static assets** (`wrangler.jsonc`), not Pages. Same free tier, URL `edge-parul.manavbarad978.workers.dev`.
 
-> ADR-010 and ADR-011 are in the open branch `feat/T20-edge-design`.
+## ADR-010 (2026-12-24): EDGE's own visual identity
+- **Context:** the first screens were plain and could have been any app. The brief: simple like Luma, but not a copy, with "our own edge".
+- **Decision:** every event, person and certificate gets a woven pattern generated from its ID, in the spirit of Patan patola. One typeface (Anek Latin). Everything around the cloth stays quiet. Replaces the look from ADR-002, keeps its rule: plain `StyleSheet`, tokens in `src/constants/theme.ts`, no UI library.
+- **Consequences:** no cover images to upload, store or moderate. The pattern must never change for an existing ID, because printed certificates carry it: `src/lib/design/weave.ts` is frozen by tests.
+- **Status:** Accepted
+
+## ADR-011 (2026-12-24): QR links open the app
+- **Context:** the projector QR is a web link, so phones opened the website.
+- **Decision:** keep one `https` link for everyone, and let Android hand it to the app (App Links: `public/.well-known/assetlinks.json` + `intentFilters`). Add an in-app scanner and an "Open in the EDGE app" button as fallbacks. A custom `edgepu://` QR was rejected: it does nothing on a phone without the app.
+- **Consequences:** if the Android signing key or the website address changes, `assetlinks.json` and `app.json` must change with it. Google Play re-signs apps, so its fingerprint must be added before the Play release. iPhone needs a paid Apple account.
+
+> ADR-010 was replaced by ADR-015. ADR-011 is part of the T26 pull request.
 
 ## ADR-012 (2026-12-25): simpler user levels
 - **Context:** six roles and three staff screens confused people. Clubs had one lead and no way to hand over.
@@ -50,3 +61,12 @@
 - **Decision:** notifications are written in one statement, and the trigger sends one request per 100 phones, the most Expo accepts in one request. Notifications older than 90 days are deleted every night.
 - **Consequences:** the same event now needs 10 requests. Still no queue and no paid service. Students lose inbox messages older than 90 days; tickets and certificates are not affected.
 - **Status:** Accepted
+
+## ADR-015 (2026-12-26): the Pile look, and only one theme
+**Status:** Accepted by Party A. Replaces ADR-010. ADR-011 (QR links open the app) stays.
+**Decision:** every event has a badge. You win it by checking in. Your badges fall into a pile on your own page.
+- The badge is drawn by code from the event title (`src/lib/design/badge.ts`). No image upload, no storage, no cost. The same badge is on the certificate and on its verify page, so old titles must keep their badge. A test checks this.
+- Yellow page, black buttons, white fields, Rubik font. All colours are in `src/constants/theme.ts`.
+- One light theme. Dark mode is removed: every screen had to be designed and tested twice.
+- Also left out: badge maker, party mode, event categories, tilting pass, woven pattern.
+- The pile stops when it is still, so it does not use battery. It does not move when the phone asks for less motion.

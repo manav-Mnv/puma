@@ -1,126 +1,55 @@
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { RefreshControl } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { ticketQrValue, useMyTickets, type Ticket } from '@/lib/api/tickets';
-import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { Button } from '@/components/button';
+import { ChipGroup } from '@/components/chip-group';
+import { EmptyState } from '@/components/empty-state';
+import { HangingTicket } from '@/components/hanging-ticket';
+import { Notice } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
+import { TabScreen } from '@/components/tab-screen';
+import { useMyTickets } from '@/lib/api/tickets';
 import { errorMessage, strings } from '@/lib/strings';
 
-function TicketCard({ ticket }: { ticket: Ticket }) {
-  const { event } = ticket;
-  return (
-    <ThemedView type="backgroundElement" style={styles.card}>
-      <ThemedText type="default" style={styles.title}>
-        {event.title}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {formatEventDate(event.starts_at!)} · {formatEventTimeRange(event.starts_at!, event.ends_at!)} ·{' '}
-        {event.venue}
-      </ThemedText>
-      {ticket.checkedInAt ? (
-        <ThemedText type="smallBold" accessibilityRole="text">
-          {strings.tickets.checkedIn}
-        </ThemedText>
-      ) : null}
-      {/* White quiet zone so scanners read it in dark mode too. */}
-      <View style={styles.qr} accessible accessibilityLabel={strings.tickets.qrLabel(event.title ?? '')}>
-        <QRCode value={ticketQrValue(ticket.ticketCode)} size={200} backgroundColor="#FFFFFF" color="#000000" />
-      </View>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        {strings.tickets.showAtEntry}
-      </ThemedText>
-      {/* Fallback when the organizer's camera can't scan: they type this code. */}
-      <ThemedText type="code" selectable accessibilityLabel={strings.tickets.codeLabel} testID="ticket-code">
-        {ticket.ticketCode}
-      </ThemedText>
-    </ThemedView>
-  );
-}
+const t = strings.tickets;
 
 export default function TicketsScreen() {
   const tickets = useMyTickets();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const list = tickets.data?.tickets;
+  // The next event's ticket, until another one is chosen (or that one is cancelled).
+  const ticket = list?.find((x) => x.registrationId === chosen) ?? list?.[0];
 
   return (
-    <ThemedView style={styles.flex}>
-      <SafeAreaView style={styles.flex} edges={['top']}>
-        <FlatList
-          data={tickets.data?.tickets ?? []}
-          keyExtractor={(t) => t.registrationId}
-          renderItem={({ item }) => <TicketCard ticket={item} />}
-          contentContainerStyle={styles.list}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          refreshing={tickets.isRefetching}
-          onRefresh={() => tickets.refetch()}
-          ListHeaderComponent={
-            <View style={styles.header}>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                {strings.tabs.tickets}
-              </ThemedText>
-              {tickets.data?.offline ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {strings.tickets.offline}
-                </ThemedText>
-              ) : null}
-            </View>
-          }
-          ListEmptyComponent={
-            tickets.isPending ? (
-              <ActivityIndicator style={styles.empty} />
-            ) : (
-              <ThemedText themeColor="textSecondary" style={styles.empty}>
-                {tickets.error ? errorMessage(tickets.error) : strings.tickets.empty}
-              </ThemedText>
-            )
-          }
+    <TabScreen
+      title={strings.tabs.tickets}
+      width={440}
+      refreshControl={<RefreshControl refreshing={tickets.isRefetching} onRefresh={() => tickets.refetch()} />}>
+      {tickets.data?.offline ? <Notice tone="warning">{t.offline}</Notice> : null}
+      {tickets.isPending ? <SkeletonList rows={2} cover /> : null}
+      {tickets.error ? <Notice tone="danger">{errorMessage(tickets.error)}</Notice> : null}
+      {list && list.length > 1 ? (
+        <ChipGroup
+          label={t.choose}
+          hideLabel
+          options={list.map((x) => ({ value: x.registrationId, label: x.event.title ?? '' }))}
+          value={ticket?.registrationId ?? null}
+          onChange={setChosen}
         />
-      </SafeAreaView>
-    </ThemedView>
+      ) : null}
+      {ticket ? <HangingTicket key={ticket.registrationId} ticket={ticket} /> : null}
+      {list && !ticket ? (
+        <EmptyState title={t.empty} body={t.emptyBody}>
+          <Button label={t.browse} onPress={() => router.push('/')} />
+        </EmptyState>
+      ) : null}
+      <Button
+        label={strings.studentScan.open}
+        icon="scan"
+        variant={ticket ? 'primary' : 'secondary'}
+        onPress={() => router.push('/checkin')}
+      />
+    </TabScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: {
-    flex: 1,
-  },
-  list: {
-    width: '100%',
-    maxWidth: MaxContentWidth / 1.5,
-    alignSelf: 'center',
-    padding: Spacing.three,
-    paddingTop: Spacing.six,
-    paddingBottom: BottomTabInset + Spacing.four,
-  },
-  header: {
-    gap: Spacing.two,
-    marginBottom: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-    alignItems: 'center',
-  },
-  title: {
-    fontWeight: 700,
-    fontSize: 18,
-    textAlign: 'center',
-  },
-  qr: {
-    padding: Spacing.three,
-    backgroundColor: '#FFFFFF',
-    borderRadius: Spacing.two,
-  },
-  center: {
-    textAlign: 'center',
-  },
-  separator: {
-    height: Spacing.three,
-  },
-  empty: {
-    marginTop: Spacing.five,
-    textAlign: 'center',
-  },
-});

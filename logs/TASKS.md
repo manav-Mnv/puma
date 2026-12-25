@@ -31,21 +31,21 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T14 | B | Push Edge Function + reminder cron + in-app inbox | R2 | Inbox done (#15); push pending | Android + web receive. Critical can't be muted. |
 | T15 | B | Play closed testing (Day 6) → production application (≈ Day 20) + PWA install guide | R2 | Backlog | 15–20 testers opted in, pilot installs from Play. Production applied for after 14 days. |
 | T17 | A | Link Parul email → Verified | R2 | Done (#15) | Same account, history kept. Duplicate Parul email refused. |
-| T20 | A | Own visual identity on every screen + QR opens the app + in-app scanner | R2 | On hold (look rejected, QR fix wanted) | Every screen checked light/dark, phone/desktop. Golden path green. App link opens on a real phone. |
-| T21 | A | Database hardening: FK indexes, batched push, notification clean-up | R2 | Review | pgTAP green. 1,000-person cancel sends 10 requests, not 1,000. |
-| T22 | A | Shared rule file for both AI tools, merge waiting database work, db-deploy | Pilot | Ready | Claude Code and Antigravity read the same rules |
+| T20 | A | Own visual identity on every screen + QR opens the app + in-app scanner | R2 | Replaced by T26 (look dropped, QR fix kept) | Every screen checked light/dark, phone/desktop. Golden path green. App link opens on a real phone. |
+| T21 | A | Database hardening: FK indexes, batched push, notification clean-up | R2 | Merged (#25), waiting for db-deploy | pgTAP green. 1,000-person cancel sends 10 requests, not 1,000. |
+| T22 | A | Shared rule file for both AI tools, merge waiting database work, db-deploy | Pilot | Rule file done (#28). db-deploy waits for Party A | Claude Code and Antigravity read the same rules |
 | T23 | B | Laptop setup + practice PR | Pilot | Ready | PR merged, app runs locally |
 | T24 | A | User levels, club teams, change log (ADR-012) | Pilot | Backlog | Approver sees own department only. Every change logged. |
-| T25 | A | Shorter sign-up, official institute list (ADR-013) | Pilot | Backlog | Old accounts still work |
-| T26 | B | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Backlog | Sample screen on web + Android |
+| T25 | B (proposed) | Shorter sign-up, official institute list (ADR-013) | Pilot | Backlog | Old accounts still work |
+| T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Review | Sample screen on web + Android |
 | T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Backlog | Test crash arrives, no student details in it |
 | T28 | A | Changing projector code, cancel and re-approval rules | Pilot | Backlog | Old code refused |
-| T29 | A | Helpers who scan one event | Pilot | Backlog | Helper cannot open another event |
-| T30 | B | Student screens in the new design | Pilot | Backlog | Golden path green |
+| T29 | B (proposed) | Helpers who scan one event | Pilot | Backlog | Helper cannot open another event |
+| T30 | A | Student screens in the new design | Pilot | Review (same PR as T26) | Golden path green |
 | T31 | B | Seat limit + waiting list | Pilot | Backlog | 100 requests for 50 seats gives 50 |
 | T32 | A | Admin tools + delete my account | Pilot | Backlog | Works in the app and on the web |
 | T33 | A | Terms, Privacy, restore drill | Pilot | Backlog | Restore works in an empty project |
-| T34 | B | One staff area in the new design | Pilot | Backlog | Each level sees only its own tools |
+| T34 | A | One staff area in the new design | Pilot | Colours and buttons in Review. One area waits for T24 | Each level sees only its own tools |
 | T35 | B | Journey tests per level + 500-student load test | Pilot | Backlog | All green on a local copy |
 | T36 | A+B | Hackathon teams | Feb | Backlog | Join by code |
 | T37 | A | Activity record + iPhone build | Feb | Backlog | Record can be checked by link |
@@ -57,9 +57,9 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | Phase | Dates | Party A (Manav) | Party B (Hemanta) |
 |---|---|---|---|
 | 0 Get ready | 25 to 27 Dec | T22 | T23 |
-| 1 Foundations | 28 Dec to 3 Jan | T24, T25 | T26, T27 |
-| 2 Trust and student journey | 4 to 10 Jan | T28, T29 | T30, T31 |
-| 3 Complete it | 11 to 17 Jan | T32, T33 | T34, T35 |
+| 1 Foundations | 28 Dec to 3 Jan | T26, T30, T24 | Review T26, T27, T25 (proposed) |
+| 2 Trust and student journey | 4 to 10 Jan | T28 | T31, T29 (proposed) |
+| 3 Complete it | 11 to 17 Jan | T32, T33, rest of T34 | T35 |
 | 4 Test each other's work | 18 to 24 Jan | Security, staff journey | Real phones, slow internet |
 | 5 First event | Last week of Jan | With the host | At the door |
 | 6 Grow | February | T36, T37 | T36, T38 |

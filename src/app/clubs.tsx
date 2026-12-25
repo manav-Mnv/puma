@@ -1,11 +1,16 @@
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { Card, Screen, SectionTitle } from '@/components/screen';
+import { Notice, Screen, SectionTitle } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
+import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
 import { useClubs, useRequestClub, useToggleMembership } from '@/lib/api/portal';
+import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.clubs;
@@ -19,39 +24,40 @@ export default function ClubsScreen() {
 
   return (
     <Screen title={t.title}>
-      {clubs.isPending ? <ActivityIndicator /> : null}
-      {clubs.error ? <ThemedText>{errorMessage(clubs.error)}</ThemedText> : null}
-      {clubs.data && !clubs.data.length ? <ThemedText themeColor="textSecondary">{t.empty}</ThemedText> : null}
+      {clubs.isPending ? <SkeletonList cover /> : null}
+      {clubs.error ? <Notice tone="danger">{errorMessage(clubs.error)}</Notice> : null}
+      {toggle.error ? <Notice tone="danger">{errorMessage(toggle.error)}</Notice> : null}
+      {clubs.data && !clubs.data.length ? <Notice>{t.empty}</Notice> : null}
       {clubs.data?.map((club) => (
-        <Card key={club.id}>
-          <ThemedText type="smallBold">
-            {club.status === 'approved' ? '✓ ' : ''}
-            {club.name}
-          </ThemedText>
-          {club.description ? <ThemedText type="small">{club.description}</ThemedText> : null}
-          {club.status === 'pending' ? <ThemedText type="small" themeColor="textSecondary">{t.statusPending}</ThemedText> : null}
-          {club.status === 'rejected' ? (
-            <ThemedText type="small">{t.statusRejected(club.remarks ?? '')}</ThemedText>
-          ) : null}
-          {club.isMine && club.status === 'approved' ? (
-            <ThemedText type="small" themeColor="textSecondary">{t.youLead}</ThemedText>
-          ) : null}
+        <View key={club.id} style={styles.club}>
+          <Badge badge={badgeFor(club.name)} size={64} />
+          <View style={styles.text}>
+            <ThemedText type="heading">{club.name}</ThemedText>
+            {club.description ? <ThemedText type="small">{club.description}</ThemedText> : null}
+            {club.status === 'pending' ? <Tag label={t.statusPending} tone="warning" /> : null}
+            {club.status === 'rejected' ? <Notice tone="danger">{t.statusRejected(club.remarks ?? '')}</Notice> : null}
+            {club.isMine && club.status === 'approved' ? <Tag label={t.youLead} tone="success" /> : null}
+          </View>
           {club.status === 'approved' && !club.isMine ? (
             <Button
               label={club.joined ? t.leave : t.join}
+              accessibilityLabel={`${club.joined ? t.leave : t.join} ${club.name}`}
               variant={club.joined ? 'secondary' : 'primary'}
               loading={toggle.isPending && toggle.variables?.clubId === club.id}
               onPress={() => toggle.mutate({ clubId: club.id, join: !club.joined })}
             />
           ) : null}
-        </Card>
+        </View>
       ))}
 
       <SectionTitle>{t.requestTitle}</SectionTitle>
+      <ThemedText type="small" themeColor="textSecondary">
+        {t.requestHint}
+      </ThemedText>
       <TextField label={t.name} value={name} onChangeText={setName} maxLength={80} />
       <TextField label={t.description} value={description} onChangeText={setDescription} multiline maxLength={2000} />
-      {request.isSuccess ? <ThemedText accessibilityRole="alert">{t.sent}</ThemedText> : null}
-      {request.error ? <ThemedText accessibilityRole="alert">{errorMessage(request.error)}</ThemedText> : null}
+      {request.isSuccess ? <Notice tone="success">{t.sent}</Notice> : null}
+      {request.error ? <Notice tone="danger">{errorMessage(request.error)}</Notice> : null}
       <Button
         label={t.submit}
         disabled={name.trim().length < 3}
@@ -71,3 +77,8 @@ export default function ClubsScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  club: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  text: { flex: 1, gap: Spacing.one },
+});

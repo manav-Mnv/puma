@@ -1,14 +1,17 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Badge } from './badge';
 import { Button } from './button';
+import { Motion } from './motion';
+import { EdgeLoader } from './pile';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { Spacing } from '@/constants/theme';
+import { Paint, Spacing } from '@/constants/theme';
 
 type StatusScreenProps = {
   message: string;
-  /** Shows the message as an error with actions instead of a spinner. */
+  /** Shows the message as an error with actions instead of the falling letters. */
   actions?: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' }[];
 };
 
@@ -17,8 +20,19 @@ export function StatusScreen({ message, actions }: StatusScreenProps) {
   return (
     <ThemedView style={styles.container}>
       <View style={styles.content} accessibilityLiveRegion="polite">
-        {actions ? null : <ActivityIndicator size="large" />}
-        <ThemedText themeColor={actions ? 'text' : 'textSecondary'} style={styles.center} accessibilityRole={actions ? 'alert' : undefined}>
+        <View style={styles.mark}>
+          {actions ? (
+            <Motion kind="rock">
+              <Badge badge={{ shape: 'block', fill: Paint.ink, ink: Paint.pink, glyph: 'sad' }} size={124} />
+            </Motion>
+          ) : (
+            <EdgeLoader />
+          )}
+        </View>
+        <ThemedText
+          type={actions ? 'heading' : 'default'}
+          style={styles.center}
+          accessibilityRole={actions ? 'alert' : undefined}>
           {message}
         </ThemedText>
         {actions?.map((a) => (
@@ -30,19 +44,8 @@ export function StatusScreen({ message, actions }: StatusScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
-  content: {
-    width: '100%',
-    maxWidth: 360,
-    gap: Spacing.three,
-    alignItems: 'stretch',
-  },
-  center: {
-    textAlign: 'center',
-  },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.four },
+  content: { width: '100%', maxWidth: 360, gap: Spacing.three, alignItems: 'stretch' },
+  mark: { alignItems: 'center', marginBottom: Spacing.two },
+  center: { textAlign: 'center' },
 });

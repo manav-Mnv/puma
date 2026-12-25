@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import CreateScreen from '@/app/(tabs)/create';
 import EventDetailScreen from '@/app/event/[id]/index';
@@ -51,6 +51,7 @@ jest.mock('@/lib/api/certificates', () => ({
 }));
 
 beforeEach(() => {
+  jest.restoreAllMocks();
   mockComplete.mockClear();
   mockIsOrganizer = false;
   mockCreate.mockClear();
@@ -58,6 +59,14 @@ beforeEach(() => {
   mockCanCreate = true;
   mockRegistration = null;
 });
+
+/** Opens a time field, taps the hour (pm by default) and closes it again. */
+async function pickHour(field: string, hour: string) {
+  const button = () => screen.getByRole('button', { name: new RegExp(`^${field}: `) });
+  await fireEvent.press(button());
+  await fireEvent.press(within(screen.getByLabelText(`${field}: hour`)).getByRole('radio', { name: hour }));
+  await fireEvent.press(button());
+}
 
 describe('CreateScreen', () => {
   it('explains the rule to students instead of showing the form', async () => {
@@ -68,15 +77,18 @@ describe('CreateScreen', () => {
   });
 
   it('publishes with IST times converted to UTC', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-03T06:00:00Z'));
     await render(<CreateScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Title'), 'Swift Workshop');
-    await fireEvent.changeText(screen.getByLabelText('Venue'), 'Seminar Hall 2');
-    await fireEvent.changeText(screen.getByLabelText('Date (YYYY-MM-DD)'), '2026-11-05');
-    await fireEvent.changeText(screen.getByLabelText('Starts (HH:MM, 24h)'), '17:00');
-    await fireEvent.changeText(screen.getByLabelText('Ends (HH:MM, 24h)'), '16:00');
+    await fireEvent.changeText(screen.getByLabelText('What’s it called?'), 'Swift Workshop');
+    await fireEvent.changeText(screen.getByLabelText('Where?'), 'Seminar Hall 2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Date: Choose a day' }));
+    expect(screen.getByRole('button', { name: 'Sun, 1 November 2026' })).toBeDisabled(); // past
+    await fireEvent.press(screen.getByRole('button', { name: 'Thu, 5 November 2026' }));
+    await pickHour('Starts', '5');
+    await pickHour('Ends', '4'); // 5 pm to 4 pm is a mistake, not a 23-hour event
     expect(screen.getByRole('button', { name: 'Publish event' })).toBeDisabled();
 
-    await fireEvent.changeText(screen.getByLabelText('Ends (HH:MM, 24h)'), '19:00');
+    await pickHour('Ends', '7');
     await fireEvent.press(screen.getByRole('button', { name: 'Publish event' }));
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -95,7 +107,7 @@ describe('EventDetailScreen', () => {
     expect(screen.getByText('Swift Workshop')).toBeTruthy();
     expect(screen.getByLabelText(/Verified/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Register' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
     expect(mockRegister).toHaveBeenCalledWith('evt-1');
   });
 
@@ -120,7 +132,7 @@ describe('EventDetailScreen', () => {
   it('shows the registered state instead of the register button', async () => {
     mockRegistration = { status: 'registered' };
     await render(<EventDetailScreen />);
-    expect(screen.getByText('✓ You’re registered')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Register' })).toBeNull();
+    expect(screen.getByText('✓ You’re going')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull();
   });
 });

@@ -2,27 +2,26 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from './themed-text';
 
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Option<T> = { value: T; label: string };
 
 type ChipGroupProps<T> = {
   label: string;
+  hideLabel?: boolean;
   options: readonly Option<T>[];
   value: T | null;
   onChange: (value: T) => void;
 };
 
-/** Single-select list of pills. Works the same on web and native, no extra deps. */
-export function ChipGroup<T extends string | number>({ label, options, value, onChange }: ChipGroupProps<T>) {
+/** Single-select list. The chosen chip is filled, so state never relies on hue alone. */
+export function ChipGroup<T extends string | number>({ label, hideLabel, options, value, onChange }: ChipGroupProps<T>) {
   const theme = useTheme();
 
   return (
     <View style={styles.container} accessibilityRole="radiogroup" accessibilityLabel={label}>
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+      {hideLabel ? null : <ThemedText type="smallBold">{label}</ThemedText>}
       <View style={styles.row}>
         {options.map((option) => {
           const selected = option.value === value;
@@ -30,18 +29,16 @@ export function ChipGroup<T extends string | number>({ label, options, value, on
             <Pressable
               key={String(option.value)}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, checked: selected }}
               accessibilityLabel={option.label}
               onPress={() => onChange(option.value)}
-              style={[
+              style={({ pressed }) => [
                 styles.chip,
-                {
-                  backgroundColor: selected ? theme.text : theme.backgroundElement,
-                  borderColor: selected ? theme.text : theme.backgroundSelected,
-                },
+                { backgroundColor: selected ? theme.primary : theme.backgroundElement },
+                pressed && styles.pressed,
               ]}>
-              <ThemedText type="small" style={{ color: selected ? theme.background : theme.text }}>
-                {selected ? `✓ ${option.label}` : option.label}
+              <ThemedText type="small" style={{ fontWeight: 500, color: selected ? theme.onPrimary : theme.text }}>
+                {option.label}
               </ThemedText>
             </Pressable>
           );
@@ -52,19 +49,15 @@ export function ChipGroup<T extends string | number>({ label, options, value, on
 }
 
 const styles = StyleSheet.create({
-  container: {
-    gap: Spacing.one,
-  },
-  row: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
+  container: { gap: Spacing.two },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
-    minHeight: 40,
+    minHeight: 44,
+    minWidth: 44,
+    alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.five,
-    borderWidth: 1,
+    borderRadius: Radius.pill,
   },
+  pressed: { opacity: 0.7 },
 });
