@@ -1,27 +1,25 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2026-12-24 · **By:** Claude (Manager) · **Phase:** redesign + QR fix + database hardening, waiting for Party A to merge
+**Updated:** 2026-12-25 · **By:** Claude (Manager) · **Phase:** build plan to the first club event
 
-## Open pull requests, none merged
-- `feat/T20-edge-design`: new look for every screen, QR opens the app, five bug fixes, research report (docs/12).
-- `feat/T21-db-hardening`: 10 missing indexes, push alerts sent in batches, old notifications cleaned up. Needs **db-deploy** after merging.
-- [#21](https://github.com/manav-Mnv/puma/pull/21) shorter ticket code and [#23](https://github.com/manav-Mnv/puma/pull/23) Expo Observe: older, on hold. Both touch files the redesign changed, so expect conflicts if they merge second.
+## Start here
+- Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`, ADR-012 (user levels) and ADR-013 (sign-up). Neither is built yet.
+- Next: Party A does T22, Party B does T23.
+- Scope for now: technical and science events only.
+- Institute list: `docs/15_INSTITUTES.json`, 39 institutes, from the official 2023 list and the university website. Not in the app yet (T25). PIAR is the short name of two institutes, so never use it as a key. Ask the university for the current list.
+- The woven look in `feat/T20-edge-design` was rejected. Do not merge that branch. Its QR fix (links open the app) is still wanted. The new look is "Pile"; colours are not final.
+- Open pull requests: #21 (short ticket code), #23 (Expo Observe), #25 (database hardening). #21 and #25 need **db-deploy** after merging.
 
-## Party A, in this order
-1. Merge T20. The website deploys by itself.
-2. Check that https://edge-parul.manavbarad978.workers.dev/.well-known/assetlinks.json shows JSON, not the home page.
-3. Merge T21, then run **db-deploy**. The push migration from T14 is also still waiting for it.
-4. Run **mobile-build** and install the new APK. The old APK keeps opening the website.
-5. On a real phone: scan the projector QR, and check that a push arrives.
+## State (main)
+- **Students:** sign up (Parul email → Verified; enrollment no. or temp ID → Unverified), 3-step profile, Explore/register, Tickets (offline QR + code), self check-in from the projector QR (survives sign-in), certificates (PDF + public verify), Clubs, Inbox (+ 2h reminders), Get verified (Parul email link → temp ID becomes enrollment no.).
+- **Staff:** "Faculty / Staff" onboarding (MIS ID + designation). Manage portal: create/edit/cancel events, scanner, projector QR, mark complete, CSV attendance, approval queue (AD/Admin), roles. Super Admin console.
+- **Web** (PWA) auto-deploys from main: https://edge-parul.manavbarad978.workers.dev. **APK**: Actions → mobile-build (latest: expo.dev build 00728134…).
+- **CI on every PR:** app (tsc, lint, Jest 36), db (pgTAP 001–009), e2e (Playwright golden path).
+
+## Party A must do
+1. Decide on #21, #23 and #25. Run **db-deploy** after #21 or #25.
+2. Pick the final colours and dark look by 28 December.
+3. Choose the first club and its approver by 10 January.
 
 ## Not checked yet
-- Nothing has run on a real phone or emulator since the redesign.
-- Native push delivery, iPhone.
-
-## Next (see docs/12 §7)
-Terms and Privacy pages, Sentry, restore drill, real institute list, seat limits, change log for roles and approvals.
-
-## Local testing notes
-- `E2E_DB_CONTAINER=supabase_db_edge E2E_CHANNEL=msedge npx playwright test` runs the journey against local Supabase, without psql installed.
-- React Compiler reads `x!.y` during render even inside a callback. Never use `!` on a value that can be null there; Jest does not catch it, only a real build does.
-- `Link asChild` drops function styles on web. Give the child a plain style.
+Real phones, push delivery on a real phone, iPhone, backup restore.
