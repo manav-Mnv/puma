@@ -71,3 +71,11 @@
 - One light theme. Dark mode is removed: every screen had to be designed and tested twice.
 - Also left out: badge maker, party mode, event categories, tilting pass, woven pattern.
 - The pile stops when it is still, so it does not use battery. It does not move when the phone asks for less motion.
+
+## ADR-016 (2026-12-26): staff add clubs, students do not request them
+- **Status:** Accepted by Party A. Replaces the club request form (SRS section 6.1, PRD S10 and section 8).
+- **Decision:** a student who wants a club meets the approver (AD/HOD) in person. The approver or an Admin then adds the club in EDGE and names the first person on its team. The club is live at once.
+- An approver adds clubs to their own department only. An Admin chooses the department.
+- The database refuses requests from students too: `request_club` is gone, `add_club` replaces it. The change log says who added a club.
+- Requests sent before this change can still be decided in the approval queue. Club events still wait for approval.
+- Every club has its own page: next events, past events with the number of people who came, and Join. Names of the team are not shown until they can agree to it.

@@ -50,6 +50,8 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T36 | A+B | Hackathon teams | Feb | Backlog | Join by code |
 | T37 | A | Activity record + iPhone build | Feb | Backlog | Record can be checked by link |
 | T38 | B | Google Play closed test, event types, feedback | Feb | Backlog | 12 testers for 14 days |
+| T39 | A | Event photo or poster: how a host adds their own on the event page | Later | Backlog (to discuss with Party A first, do not build yet) | Way of adding it agreed. Local sample only: `design-lab/posters` |
+| T40 | A | Clubs tab, a page for each club, and Add a club for staff (ADR-016) | Pilot | In review (merge after T24, then one db-deploy for both) | Host name on an event opens the club. No "Start a club" form: a student meets the AD in person, then staff add the club. Team names (with their consent) and photo come later. |
 | R3-iOS | B (A in solo) | iPhone: Apple enrollment → EAS iOS → TestFlight → App Store | R3 | Backlog | App approved |
 
 ## Dates (first event: last week of January 2027)

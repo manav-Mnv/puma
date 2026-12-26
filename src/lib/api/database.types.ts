@@ -344,7 +344,14 @@ export type Database = {
       }
       register_push_token: { Args: { p_token: string }; Returns: undefined }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
-      request_club: { Args: { p_name: string; p_description: string; p_department_id?: number }; Returns: Database["public"]["Tables"]["clubs"]["Row"] }
+      add_club: {
+        Args: { p_name: string; p_description: string; p_lead: string; p_department_id?: number }
+        Returns: Database["public"]["Tables"]["clubs"]["Row"]
+      }
+      club_past_events: {
+        Args: { p_club_id: string }
+        Returns: { id: string; title: string; starts_at: string; came: number }[]
+      }
       join_club: { Args: { p_club_id: string }; Returns: undefined }
       leave_club: { Args: { p_club_id: string }; Returns: undefined }
       club_people: {

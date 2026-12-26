@@ -1,19 +1,15 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Link, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
-import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ListRow } from '@/components/list-row';
-import { Motion } from '@/components/motion';
-import { BackButton, Notice, SectionTitle } from '@/components/screen';
+import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
+import { StagePage, StageTitle } from '@/components/stage-page';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
-import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ReadingWidth, Spacing } from '@/constants/theme';
 import { useWide } from '@/hooks/use-wide';
 import { useCompleteEvent } from '@/lib/api/certificates';
 import {
@@ -26,7 +22,6 @@ import {
 } from '@/lib/api/events';
 import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
-import { badgeFor, panelFor } from '@/lib/design/badge';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -95,20 +90,25 @@ function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; starts
   );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+/** `clubId` makes the value a link to that club's page. */
+function Fact({ label, value, clubId }: { label: string; value: string; clubId?: string | null }) {
   return (
     <View style={styles.fact}>
       <ThemedText style={styles.factLabel}>{label}</ThemedText>
-      <ThemedText style={styles.factValue}>{value}</ThemedText>
+      {clubId ? (
+        <Link href={{ pathname: '/club/[id]', params: { id: clubId } }} style={styles.factLink}>
+          <ThemedText style={[styles.factValue, styles.underlined]}>{value}</ThemedText>
+        </Link>
+      ) : (
+        <ThemedText style={styles.factValue}>{value}</ThemedText>
+      )}
     </View>
   );
 }
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const theme = useTheme();
   const wide = useWide();
-  const insets = useSafeAreaInsets();
   const event = useEvent(id);
   const registration = useMyRegistration(id);
   const register = useRegister();
@@ -122,19 +122,6 @@ export default function EventDetailScreen() {
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
-  const stage = (
-    <View
-      style={[
-        wide ? styles.stageWide : [styles.stage, { height: 246 + insets.top }],
-        { backgroundColor: data ? panelFor(title) : theme.backgroundElement },
-      ]}>
-      {data ? (
-        <Motion kind="roll" style={wide ? null : styles.badge}>
-          <Badge badge={badgeFor(title)} size={wide ? 380 : 256} />
-        </Motion>
-      ) : null}
-    </View>
-  );
   const action =
     data && (isRegistered || !closed) ? (
       <View style={styles.actionInner}>
@@ -163,105 +150,67 @@ export default function EventDetailScreen() {
     ) : null;
 
   return (
-    <ThemedView style={styles.flex}>
-      <ScrollView contentContainerStyle={wide ? [styles.split, { paddingTop: insets.top + Spacing.four }] : styles.scroll}>
-        {wide ? null : stage}
-        {wide ? null : (
-          <View style={[styles.back, { top: insets.top + Spacing.three }]}>
-            <BackButton />
+    <StagePage title={title} action={action}>
+      {event.isPending ? <SkeletonList rows={2} /> : null}
+      {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
+
+      {data?.starts_at && data.ends_at ? (
+        <>
+          <StageTitle>{title}</StageTitle>
+          {data.is_verified ? <VerifiedBadge /> : null}
+          {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
+          {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
+
+          <View style={styles.facts}>
+            <Fact
+              label={t.whenLabel}
+              value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
+            />
+            <Fact label={t.whereLabel} value={data.venue ?? ''} />
+            {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} clubId={data.club_id} /> : null}
           </View>
-        )}
 
-        <View style={[styles.content, wide && styles.contentWide]}>
-          {wide ? <BackButton /> : null}
-          {event.isPending ? <SkeletonList rows={2} /> : null}
-          {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
+          {data.description ? <ThemedText>{data.description}</ThemedText> : null}
+          <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
+          {wide ? action : null}
 
-          {data?.starts_at && data.ends_at ? (
-            <>
-              <ThemedText type="title" accessibilityRole="header" style={wide ? styles.titleWide : null}>
-                {title}
-              </ThemedText>
-              {data.is_verified ? <VerifiedBadge /> : null}
-              {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
-              {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
-
-              <View style={styles.facts}>
-                <Fact
-                  label={t.whenLabel}
-                  value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
-                />
-                <Fact label={t.whereLabel} value={data.venue ?? ''} />
-                {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} /> : null}
-              </View>
-
-              {data.description ? <ThemedText>{data.description}</ThemedText> : null}
-              <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
-              {wide ? action : null}
-
-              <Button
-                label={t.share}
-                icon="share"
-                variant="secondary"
-                onPress={() =>
-                  shareEvent(data.id!, title)
-                    .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
-                    .catch(() => setShareNote(null))
-                }
-              />
-              {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
-              {isRegistered && !closed ? (
-                <Button
-                  label={t.cancel}
-                  variant="plain"
-                  loading={cancel.isPending}
-                  onPress={() => cancel.mutate(data.id!)}
-                />
-              ) : null}
-              {isOrganizer ? (
-                <OrganizerPanel eventId={data.id!} startsAt={data.starts_at} status={data.status ?? ''} />
-              ) : null}
-            </>
+          <Button
+            label={t.share}
+            icon="share"
+            variant="secondary"
+            onPress={() =>
+              shareEvent(data.id!, title)
+                .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
+                .catch(() => setShareNote(null))
+            }
+          />
+          {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
+          {isRegistered && !closed ? (
+            <Button
+              label={t.cancel}
+              variant="plain"
+              loading={cancel.isPending}
+              onPress={() => cancel.mutate(data.id!)}
+            />
           ) : null}
-        </View>
-        {wide ? stage : null}
-      </ScrollView>
-
-      {!wide && action ? (
-        <View style={[styles.footer, { backgroundColor: theme.background, paddingBottom: Spacing.three + insets.bottom }]}>
-          {action}
-        </View>
+          {isOrganizer ? (
+            <OrganizerPanel eventId={data.id!} startsAt={data.starts_at} status={data.status ?? ''} />
+          ) : null}
+        </>
       ) : null}
-    </ThemedView>
+    </StagePage>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { paddingBottom: Spacing.four },
-  split: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 48,
-    paddingHorizontal: 20,
-    paddingBottom: Spacing.five,
-  },
-  stage: { width: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
-  stageWide: { flex: 1, height: 560, borderRadius: 44, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  badge: { marginBottom: -34, marginLeft: 72 },
-  back: { position: 'absolute', left: 20 },
-  content: { width: '100%', maxWidth: ReadingWidth + 40, alignSelf: 'center', padding: 20, gap: Spacing.three },
-  contentWide: { flex: 1, alignSelf: 'flex-start', padding: 0, maxWidth: undefined },
-  titleWide: { fontSize: 72, lineHeight: 68, letterSpacing: -3.6 },
   facts: { gap: 6, marginVertical: Spacing.one },
   fact: { flexDirection: 'row' },
   factLabel: { width: 70, fontWeight: 500 },
   factValue: { flex: 1, fontWeight: 700 },
+  factLink: { flex: 1 },
+  underlined: { textDecorationLine: 'underline' },
   panel: { gap: Spacing.two },
-  footer: { paddingTop: Spacing.three, paddingHorizontal: 20, alignItems: 'center' },
   actionInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
   action: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
 });

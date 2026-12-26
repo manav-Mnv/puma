@@ -27,5 +27,6 @@ it.each([
   mockStaff = staff;
   await render(<AppTabs />);
   expect(screen.getByText('Tickets')).toBeTruthy();
+  expect(screen.getByText('Clubs')).toBeTruthy();
   expect(screen.queryAllByText('Create')).toHaveLength(count);
 });

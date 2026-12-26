@@ -1,4 +1,4 @@
-import { Redirect, router } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { Button } from '@/components/button';
@@ -21,7 +21,11 @@ export default function CreateScreen() {
   const canCreateDirect = useCanCreateEvents();
   const ledClubs = useMyApprovedClubs();
   const canCreate = canCreateDirect || ledClubs.length > 0;
-  const [clubId, setClubId] = useState('');
+  // A club's page opens this one with itself chosen. A choice made here counts until the next such visit.
+  const { club: fromClub = '' } = useLocalSearchParams<{ club?: string }>();
+  const [picked, setPicked] = useState<{ id: string; from: string } | null>(null);
+  const suggested = ledClubs.some((c) => c.id === fromClub) ? fromClub : '';
+  const clubId = picked?.from === fromClub ? picked.id : suggested;
   // Club Leads must host as one of their clubs; staff may also host as themselves.
   const hostClub = clubId || (!canCreateDirect ? (ledClubs[0]?.id ?? '') : '');
   const create = useCreateEvent();
@@ -38,7 +42,7 @@ export default function CreateScreen() {
       ) : !canCreate ? (
         <>
           <Notice>{t.notAllowed}</Notice>
-          <Button label={t.startClub} icon="users" onPress={() => router.push('/clubs')} />
+          <Button label={t.seeClubs} icon="users" onPress={() => router.push('/clubs')} />
         </>
       ) : (
         <EventForm
@@ -65,7 +69,7 @@ export default function CreateScreen() {
                 ...ledClubs.map((c) => ({ value: c.id, label: c.name })),
               ]}
               value={hostClub}
-              onChange={setClubId}
+              onChange={(id) => setPicked({ id, from: fromClub })}
             />
           ) : null}
           {hostClub ? <Notice>{strings.clubs.pendingNote}</Notice> : null}

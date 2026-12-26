@@ -162,3 +162,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **How:** the website version is only HTML and CSS (`loading-page.web.tsx`, `global.css`), so it moves before any app code arrives. The phone version is `loading-page.tsx`. Texts are in `strings.common`.
 - **Evidence:** in Edge at 390, 768, 844, 1366 and 1920 px: all letters on the screen, text never touches them, 0 page errors. Works without JavaScript and stands still with reduced motion.
 - **Not checked:** a real phone. It needs a new APK.
+
+### [2026-12-26] Manager (Claude) · T40 · Clubs tab, a page for each club, Add a club
+- **Status:** DONE locally (branch `feat/T40-club-pages`, on top of T24). Needs the same db-deploy as T24, with `20261228000001_club_pages.sql`.
+- **Did:** Clubs is a tab. Each club has a page (next events, past events with turnout, members, Join; its team gets Create event and Manage the team). The host name on an event opens the club. "Start a club" is gone; approvers and Admins get "Add a club" (ADR-016). Event and club pages share `components/stage-page.tsx`.
+- **Evidence:** tsc 0, lint 0, Jest 103/103, 211 database checks on PGlite (24 new). The built website clicked through in Edge with sample data on phone and laptop, 17/17.
+- **Not checked:** the real Supabase database, the end-to-end test (CI does it), a real phone. The Android app needs a new build to show any of this.

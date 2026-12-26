@@ -8,7 +8,8 @@
 - Live since #30: placeholders in lists, website saved in the browser.
 - Loading screen (falling letters): `loading-page.web.tsx` + `global.css` for the website, `loading-page.tsx` for phones. New words on it need the small font cut again, see the note in `global.css`.
 - T24 is in review (branch `feat/T24-user-levels`). The website needs the new database: after merging, run **db-deploy** straight away, or Clubs, Manage and roles show errors.
-- A student becomes a host by being on the team of an approved club: My pile, Clubs, Team. A club needs 2 people on the team before it can host.
+- T40 is in review on top of T24 (branch `feat/T40-club-pages`, ADR-016): Clubs tab, club pages, Add a club for staff. Merge T24, then T40, then run **db-deploy** once for both.
+- A student becomes a host by being on the team of a club: Clubs, the club, Manage the team. A club needs 2 people on the team before it can host.
 - After db-deploy: add the departments and give every AD a department (Manage roles). An AD without one gets no requests; Admins see them all.
 - Database tests also run without Docker on PGlite, but CI is the real check.
 - Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
@@ -26,7 +27,7 @@
 - New icons: `node scripts/make-icons.mjs`.
 
 ## Party A must do
-1. Run **db-deploy** (dry run first; it should list `20261224000001_hardening.sql`, and `20261227000001_user_levels.sql` once T24 is merged).
+1. Run **db-deploy** (dry run first; it should list `20261224000001_hardening.sql`, `20261227000001_user_levels.sql` once T24 is merged, and `20261228000001_club_pages.sql` once T40 is merged).
 2. Run **mobile-build** and test the APK on a real phone. The icon, the splash screen and QR links need a new build.
 3. Choose the first club and its approver by 10 January.
 

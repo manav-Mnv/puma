@@ -121,7 +121,6 @@ export default function ProfileScreen() {
                   ) : null}
                   <ListRow icon="award" label={strings.certificate.myCertificates} href="/certificates" />
                   <ListRow icon="bell" label={strings.inbox.title} count={unread} href="/inbox" />
-                  <ListRow icon="users" label={strings.clubs.open} detail={strings.clubs.detail} href="/clubs" />
                 </View>
                 {unverified ? <LinkParulEmail /> : null}
                 {Platform.OS === 'web' ? (

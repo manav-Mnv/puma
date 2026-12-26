@@ -16,6 +16,7 @@ const t = strings.team;
 /** Who runs a club. The team changes itself; an Admin can hand the club to new people. */
 export default function ClubTeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const back = { pathname: '/club/[id]', params: { id } } as const;
   const clubs = useClubs();
   const club = clubs.data?.find((c) => c.id === id);
   const { isAdmin } = usePortalAccess();
@@ -29,7 +30,7 @@ export default function ClubTeamScreen() {
 
   if (!allowed) {
     return (
-      <Screen title={t.title} backTo="/clubs">
+      <Screen title={t.title} backTo={back}>
         {clubs.isPending ? <SkeletonList /> : <Notice>{strings.errors.not_club_team}</Notice>}
       </Screen>
     );
@@ -60,7 +61,7 @@ export default function ClubTeamScreen() {
   };
 
   return (
-    <Screen title={club.name} backTo="/clubs">
+    <Screen title={club.name} backTo={back}>
       <ThemedText themeColor="textSecondary">{t.rule}</ThemedText>
       {people.isPending ? <SkeletonList /> : null}
       {people.error ? <Notice tone="danger">{errorMessage(people.error)}</Notice> : null}

@@ -7,6 +7,8 @@ const mockCreate = jest.fn();
 const mockRegister = jest.fn();
 let mockCanCreate = true;
 let mockRole = 'faculty';
+let mockFromClub: string | undefined;
+let mockClubId: string | null = null;
 let mockCheckingRole = false;
 let mockClubs: { id: string; name: string }[] = [];
 let mockRegistration: { status: string } | null = null;
@@ -16,8 +18,12 @@ jest.mock('expo-router', () => ({
     const { Text } = jest.requireActual('react-native');
     return <Text>{`Sent to ${href}`}</Text>;
   },
+  Link: ({ href, children }: { href: { params: { id: string } }; children: React.ReactNode }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text accessibilityRole="link" accessibilityLabel={`club ${href.params.id}`}>{children}</Text>;
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
-  useLocalSearchParams: () => ({ id: 'evt-1' }),
+  useLocalSearchParams: () => ({ id: 'evt-1', club: mockFromClub }),
 }));
 
 jest.mock('@/lib/api/events', () => ({
@@ -31,6 +37,7 @@ jest.mock('@/lib/api/events', () => ({
       venue: 'Seminar Hall 2',
       description: 'Intro to SwiftUI',
       organizer_name: 'Prof. Mehta',
+      club_id: mockClubId,
       is_verified: true,
       registered_count: 3,
       // Already started, so the organizer can complete it.
@@ -86,6 +93,7 @@ describe('CreateScreen', () => {
     mockRole = 'faculty';
     mockCheckingRole = false;
     mockClubs = [];
+    mockFromClub = undefined;
   });
 
   it('sends students back to Explore', async () => {
@@ -113,11 +121,21 @@ describe('CreateScreen', () => {
     expect(screen.getByRole('button', { name: 'Send for approval' })).toBeTruthy();
   });
 
+  it('opens from a club’s page with that club chosen, and the host can still change it', async () => {
+    mockFromClub = 'c2';
+    mockClubs = [{ id: 'c1', name: 'Robotics Club' }, { id: 'c2', name: 'AI Club' }];
+    await render(<CreateScreen />);
+    expect(screen.getByRole('radio', { name: 'AI Club' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Myself' }));
+    expect(screen.getByRole('radio', { name: 'Myself' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Publish event' })).toBeTruthy();
+  });
+
   it('tells a club lead without an approved club what is missing', async () => {
     mockCanCreate = false;
     mockRole = 'club_lead';
     await render(<CreateScreen />);
-    expect(screen.getByText(/once your club is approved/)).toBeTruthy();
+    expect(screen.getByText(/once you’re on a club’s team/)).toBeTruthy();
     expect(screen.queryByLabelText('What’s it called?')).toBeNull();
   });
 
@@ -147,6 +165,15 @@ describe('CreateScreen', () => {
 });
 
 describe('EventDetailScreen', () => {
+  it('links the host to the club’s page only when a club runs the event', async () => {
+    await render(<EventDetailScreen />);
+    expect(screen.queryByRole('link', { name: /^club / })).toBeNull();
+    mockClubId = 'c1';
+    await render(<EventDetailScreen />);
+    expect(screen.getByRole('link', { name: 'club c1' })).toBeTruthy();
+    mockClubId = null;
+  });
+
   it('shows a verified event and registers in one tap', async () => {
     await render(<EventDetailScreen />);
     expect(screen.getByText('Swift Workshop')).toBeTruthy();

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import ChangeLogScreen from '@/app/admin/log';
 import AdminRolesScreen from '@/app/admin/roles';
-import ClubTeamScreen from '@/app/club/[id]';
+import ClubTeamScreen from '@/app/club/[id]/team';
 
 const mockSetRole = jest.fn();
 const mockSetTeam = jest.fn();

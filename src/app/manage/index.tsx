@@ -85,9 +85,7 @@ export default function ManagePortal() {
       </ThemedText>
       <Button label={t.createEvent} icon="plus" onPress={() => router.push('/create')} />
       <View>
-        {access.isClubLead || access.isReviewer ? (
-          <ListRow icon="users" label={strings.clubs.open} href="/clubs" />
-        ) : null}
+        {access.isReviewer ? <ListRow icon="users" label={strings.clubs.add} href="/manage/add-club" /> : null}
         {access.isAdmin ? <ListRow icon="shield" label={t.roles} href="/admin/roles" /> : null}
         {access.isSuperAdmin ? <ListRow icon="gear" label={t.superConsole} href="/super" /> : null}
       </View>

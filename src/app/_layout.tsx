@@ -104,8 +104,9 @@ function RootNavigator({ restored }: { restored: boolean }) {
           <Stack.Screen name="certificates/[serial]" />
           <Stack.Screen name="manage/index" />
           <Stack.Screen name="super" />
-          <Stack.Screen name="clubs" />
-          <Stack.Screen name="club/[id]" />
+          <Stack.Screen name="manage/add-club" />
+          <Stack.Screen name="club/[id]/index" />
+          <Stack.Screen name="club/[id]/team" />
           <Stack.Screen name="inbox" />
           <Stack.Screen name="event/[id]/display" />
           <Stack.Screen name="checkin/index" />
