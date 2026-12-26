@@ -101,6 +101,7 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   // 2. Faculty creates an event that is live now → published + Verified.
   const when = liveNow();
   await organizer.goto('/create');
+  await expect(organizer.getByText('Create', { exact: true })).toBeVisible();
   await organizer.getByLabel('What’s it called?').fill(title);
   await organizer.getByLabel('Tell people more').fill('Intro to SwiftUI');
   await organizer.getByLabel('Where?').fill('Seminar Hall 2');
@@ -117,6 +118,11 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   const student = await newPage(browser);
   await signUp(student, studentEmail);
   await completeProfile(student, { name: 'Ravi Shah', studentId });
+  // Students cannot create events: no tab, and the address leads back to Explore.
+  await expect(student.getByText('Tickets', { exact: true })).toBeVisible();
+  await expect(student.getByText('Create', { exact: true })).toHaveCount(0);
+  await student.goto('/create');
+  await expect(student.getByRole('heading', { name: 'What’s on' })).toBeVisible();
   await student.getByText(title).click();
   await student.getByRole('button', { name: 'I’m going' }).click();
   await expect(student.getByText(/You’re going/)).toBeVisible();
