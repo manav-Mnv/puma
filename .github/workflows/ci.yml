@@ -28,9 +28,24 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      - name: Audit dependencies (warning only)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
       - name: Web build
         if: env.EXPO_PUBLIC_SUPABASE_URL != ''
         run: npm run build:web
+
+  secrets:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   db:
     name: db (migrations + RLS/RPC tests)
