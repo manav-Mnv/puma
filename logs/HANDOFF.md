@@ -5,7 +5,9 @@
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`. ADR-015 is the new look. ADR-012 (user levels) and ADR-013 (sign-up) are not built yet.
 - The new look is live (#29: T26, T30, colours of T34, and the QR fixes from T20). Party B can still ask for changes: design is shared 50-50.
-- `feat/T26-fast-open`: page shape while loading, website saved in the browser. Files saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
+- Live since #30: page shape while loading, website saved in the browser.
+- Only hosts and staff see Create (first part of T24). A student becomes a host when a club is approved: My pile, then Clubs.
+- Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
 - Do not merge `feat/T20-edge-design`. Its useful parts are in main.
 - Party A did T26, T30 and most of T34, which were Party B's. Proposed in return: Party B takes T25 and T29. Party B has not answered yet.
 - Scope for now: technical and science events only.

@@ -6,10 +6,12 @@ import { ThemedText } from './themed-text';
 
 import { MaxContentWidth, Paint, Radius, Spacing } from '@/constants/theme';
 import { useWide } from '@/hooks/use-wide';
+import { usePortalAccess } from '@/lib/api/portal';
 import { strings } from '@/lib/strings';
 
 export default function AppTabs() {
   const wide = useWide();
+  const { isStaff } = usePortalAccess();
   const list = (
     <TabList asChild>
       <TabBar wide={wide}>
@@ -24,7 +26,8 @@ export default function AppTabs() {
           </TabButton>
         </TabTrigger>
         <TabTrigger name="create" href="/create" asChild>
-          <TabButton icon="plus" wide={wide}>
+          {/* The tab stays, so the address still works: the screen sends students back itself. */}
+          <TabButton icon="plus" wide={wide} hidden={!isStaff}>
             {strings.tabs.create}
           </TabButton>
         </TabTrigger>
@@ -51,8 +54,10 @@ function TabButton({
   isFocused,
   icon,
   wide,
+  hidden,
   ...props
-}: TabTriggerSlotProps & { icon: IconName; wide: boolean }) {
+}: TabTriggerSlotProps & { icon: IconName; wide: boolean; hidden?: boolean }) {
+  if (hidden) return null;
   const color = isFocused ? (wide ? Paint.white : Paint.ink) : wide ? Paint.ink : Paint.white;
   return (
     <Pressable

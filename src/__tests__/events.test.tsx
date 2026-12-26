@@ -6,9 +6,16 @@ import EventDetailScreen from '@/app/event/[id]/index';
 const mockCreate = jest.fn();
 const mockRegister = jest.fn();
 let mockCanCreate = true;
+let mockRole = 'faculty';
+let mockCheckingRole = false;
+let mockClubs: { id: string; name: string }[] = [];
 let mockRegistration: { status: string } | null = null;
 
 jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text>{`Sent to ${href}`}</Text>;
+  },
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => ({ id: 'evt-1' }),
 }));
@@ -43,7 +50,12 @@ jest.mock('@/lib/api/tickets', () => ({
   useIsEventOrganizer: () => ({ data: mockIsOrganizer }),
 }));
 
-jest.mock('@/lib/api/portal', () => ({ useMyApprovedClubs: () => [] }));
+jest.mock('@/lib/api/portal', () => ({
+  useMyApprovedClubs: () => mockClubs,
+  useClubs: () => ({ isPending: false }),
+  usePortalAccess: () => ({ isStaff: mockRole !== 'student' }),
+}));
+jest.mock('@/lib/api/profile', () => ({ useMyProfile: () => ({ isFetching: mockCheckingRole }) }));
 
 const mockComplete = jest.fn();
 jest.mock('@/lib/api/certificates', () => ({
@@ -69,11 +81,44 @@ async function pickHour(field: string, hour: string) {
 }
 
 describe('CreateScreen', () => {
-  it('explains the rule to students instead of showing the form', async () => {
+  afterEach(() => {
+    mockCanCreate = true;
+    mockRole = 'faculty';
+    mockCheckingRole = false;
+    mockClubs = [];
+  });
+
+  it('sends students back to Explore', async () => {
     mockCanCreate = false;
+    mockRole = 'student';
     await render(<CreateScreen />);
-    expect(screen.getByText(/only Faculty and ADs can create events/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Publish event' })).toBeNull();
+    expect(screen.getByText('Sent to /')).toBeTruthy();
+    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
+  });
+
+  it('waits for the fresh role before it sends anyone back', async () => {
+    mockCanCreate = false;
+    mockRole = 'student';
+    mockCheckingRole = true;
+    await render(<CreateScreen />);
+    expect(screen.queryByText('Sent to /')).toBeNull();
+    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
+  });
+
+  it('lets a club lead send an event for approval', async () => {
+    mockCanCreate = false;
+    mockRole = 'club_lead';
+    mockClubs = [{ id: 'c1', name: 'Robotics Club' }];
+    await render(<CreateScreen />);
+    expect(screen.getByRole('button', { name: 'Send for approval' })).toBeTruthy();
+  });
+
+  it('tells a club lead without an approved club what is missing', async () => {
+    mockCanCreate = false;
+    mockRole = 'club_lead';
+    await render(<CreateScreen />);
+    expect(screen.getByText(/once your club is approved/)).toBeTruthy();
+    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
   });
 
   it('publishes with IST times converted to UTC', async () => {

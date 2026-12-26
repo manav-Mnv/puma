@@ -143,3 +143,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** DONE locally (branch `feat/T26-fast-open`). #29 is merged and live.
 - **Did:** the "Opening EDGE…" screen is replaced by the shape of the page with moving placeholders. The browser keeps the website (`public/sw.js`), and the device keeps the last data (`src/lib/saved-data.ts`), so it opens without internet too. Tickets are fetched as soon as the app opens. Signing out now also deletes saved tickets.
 - **Evidence:** Edge, sample data: second visit downloads 55 KB instead of 7,521 KB. Events and ticket open with no internet. Nothing left on the device after signing out.
+
+### [2026-12-26] Manager (Claude) · T24 (first part) · only hosts and staff see Create
+- **Status:** branch `feat/T24-create-hosts-only`. #30 (fast opening) is merged and live.
+- **Did:** students no longer see the Create tab, and `/create` sends them back to Explore. Faculty, club leads, AD/HOD and Admins still see it. The database already refused events from students (`create_event`), so no migration.
+- **Left for T24:** the new levels, club teams and the change log (ADR-012).

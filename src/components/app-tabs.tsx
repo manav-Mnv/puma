@@ -1,10 +1,12 @@
 import { NativeTabs } from 'expo-router/unstable-native-tabs';
 
 import { FontFamily, Paint } from '@/constants/theme';
+import { usePortalAccess } from '@/lib/api/portal';
 import { strings } from '@/lib/strings';
 
 // The system's own tab bar and symbols: Liquid Glass on iPhone, Material on Android.
 export default function AppTabs() {
+  const { isStaff } = usePortalAccess();
   return (
     <NativeTabs
       backgroundColor={Paint.ink}
@@ -23,7 +25,7 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>{strings.tabs.tickets}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'ticket', selected: 'ticket.fill' }} md="confirmation_number" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="create">
+      <NativeTabs.Trigger name="create" hidden={!isStaff}>
         <NativeTabs.Trigger.Label>{strings.tabs.create}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="plus" md="add" />
       </NativeTabs.Trigger>

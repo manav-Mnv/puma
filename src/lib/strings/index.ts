@@ -307,7 +307,7 @@ export const strings = {
     title: 'Make an event',
     badge: 'This is the badge',
     badgeHint: 'It’s drawn from the title. People win it by turning up.',
-    notAllowed: 'For now, only Faculty and ADs can create events. Students can host through a club.',
+    notAllowed: 'You can create events once your club is approved.',
     startClub: 'Join or start a club',
     hostMyself: 'Myself',
     submitForApproval: 'Send for approval',
