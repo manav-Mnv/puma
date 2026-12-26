@@ -14,13 +14,16 @@ const STAFF: Role[] = ['faculty', 'club_lead', 'ad', 'admin', 'super_admin'];
 
 /** What the current user may see in the Manage portal. */
 export function usePortalAccess() {
-  const role = useMyProfile().data?.role;
+  const profile = useMyProfile().data;
+  const role = profile?.role;
   return {
     role,
     isStaff: !!role && STAFF.includes(role),
     canCreateDirect: !!role && ['faculty', 'ad', 'admin', 'super_admin'].includes(role),
     isClubLead: role === 'club_lead',
     isReviewer: !!role && ['ad', 'admin', 'super_admin'].includes(role),
+    /** An approver without a department gets no requests. */
+    needsDepartment: role === 'ad' && !profile?.department_id,
     isAdmin: role === 'admin' || role === 'super_admin',
     isSuperAdmin: role === 'super_admin',
   };
@@ -30,18 +33,19 @@ function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-/** Events I created, in every status (pending / rejected included). */
+/** Events I created or my club teams run, in every status (pending / rejected included). */
 export function useMyEvents() {
   const { session } = useSession();
   const userId = session?.user.id;
+  const clubIds = useMyApprovedClubs().map((c) => c.id);
   return useQuery({
-    queryKey: ['my-events', userId],
+    queryKey: ['my-events', userId, ...clubIds],
     enabled: !!userId,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('event_feed')
         .select('*')
-        .eq('creator_id', userId!)
+        .or(`creator_id.eq.${userId}${clubIds.length ? `,club_id.in.(${clubIds.join(',')})` : ''}`)
         .order('starts_at', { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -59,26 +63,32 @@ export function useClubs() {
     queryFn: async () => {
       const [clubs, memberships] = await Promise.all([
         supabase.from('clubs').select('*').order('name'),
-        supabase.from('club_members').select('club_id'),
+        supabase.from('club_members').select('club_id, is_team'),
       ]);
       if (clubs.error) throw clubs.error;
       if (memberships.error) throw memberships.error;
       const joined = new Set(memberships.data.map((m) => m.club_id));
-      return clubs.data.map((club) => ({ ...club, joined: joined.has(club.id), isMine: club.lead_id === userId }));
+      const team = new Set(memberships.data.filter((m) => m.is_team).map((m) => m.club_id));
+      return clubs.data.map((club) => ({ ...club, joined: joined.has(club.id), onTeam: team.has(club.id) }));
     },
   });
 }
 
+/** Clubs I can host for: I'm on the team and the club is approved. */
 export function useMyApprovedClubs() {
   const clubs = useClubs();
-  return (clubs.data ?? []).filter((c) => c.isMine && c.status === 'approved');
+  return (clubs.data ?? []).filter((c) => c.onTeam && c.status === 'approved');
 }
 
 export function useRequestClub() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ name, description }: { name: string; description: string }) => {
-      const { data, error } = await supabase.rpc('request_club', { p_name: name, p_description: description });
+    mutationFn: async (input: { name: string; description: string; departmentId?: number }) => {
+      const { data, error } = await supabase.rpc('request_club', {
+        p_name: input.name,
+        p_description: input.description,
+        p_department_id: input.departmentId,
+      });
       rpcError(error);
       return data!;
     },
@@ -96,6 +106,49 @@ export function useToggleMembership() {
       rpcError(error);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['clubs'] }),
+  });
+}
+
+/** Everyone in a club, team first. For the team itself and for Admins. */
+export function useClubPeople(clubId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['club-people', clubId],
+    enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('club_people', { p_club_id: clubId });
+      rpcError(error);
+      return data ?? [];
+    },
+  });
+}
+
+export function useSetClubTeam(clubId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ userId, onTeam }: { userId: string; onTeam: boolean }) => {
+      const { error } = await supabase.rpc('set_club_team', { p_club_id: clubId, p_user_id: userId, p_on_team: onTeam });
+      rpcError(error);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['club-people', clubId] });
+      // Taking yourself off the team changes what you may see.
+      queryClient.invalidateQueries({ queryKey: ['clubs'] });
+      queryClient.invalidateQueries({ queryKey: ['profile'] });
+    },
+  });
+}
+
+export function useSetClubDepartment(clubId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (departmentId: number) => {
+      const { error } = await supabase.rpc('set_club_department', { p_club_id: clubId, p_department_id: departmentId });
+      rpcError(error);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['clubs'] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+    },
   });
 }
 

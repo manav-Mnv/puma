@@ -21,6 +21,8 @@ const ICONS: Record<string, IconName> = {
   decision: 'check',
   event_changed: 'calendar',
   reminder: 'clock',
+  request: 'shield',
+  club_team: 'users',
 };
 
 export default function InboxScreen() {

@@ -99,11 +99,13 @@ function RootNavigator({ restored }: { restored: boolean }) {
           <Stack.Screen name="event/[id]/index" />
           <Stack.Screen name="event/[id]/scan" />
           <Stack.Screen name="admin/roles" />
+          <Stack.Screen name="admin/log" />
           <Stack.Screen name="certificates/index" />
           <Stack.Screen name="certificates/[serial]" />
           <Stack.Screen name="manage/index" />
           <Stack.Screen name="super" />
           <Stack.Screen name="clubs" />
+          <Stack.Screen name="club/[id]" />
           <Stack.Screen name="inbox" />
           <Stack.Screen name="event/[id]/display" />
           <Stack.Screen name="checkin/index" />

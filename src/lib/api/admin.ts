@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
 import { useMyProfile } from '@/lib/api/profile';
@@ -28,11 +28,60 @@ export function useAdminFindProfiles(query: string) {
 export function useSetRole() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ userId, role }: { userId: string; role: AppRole }) => {
-      const { data, error } = await supabase.rpc('set_role', { p_user_id: userId, p_role: role });
+    mutationFn: async ({ userId, role, departmentId }: { userId: string; role: AppRole; departmentId?: number }) => {
+      const { data, error } = await supabase.rpc('set_role', {
+        p_user_id: userId,
+        p_role: role,
+        p_department_id: departmentId,
+      });
       if (error) throw new Error(error.message);
       return data;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-profiles'] }),
+  });
+}
+
+/** Every department, with its institute when two departments share a name. */
+export function useDepartments() {
+  return useQuery({
+    queryKey: ['departments'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('departments').select('*, institutes(name)').order('name');
+      if (error) throw error;
+      return data.map((d) => ({
+        id: d.id,
+        label: data.filter((o) => o.name === d.name).length > 1 ? `${d.name}, ${d.institutes?.name ?? ''}` : d.name,
+      }));
+    },
+  });
+}
+
+export function useAddDepartment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ instituteId, name }: { instituteId: number; name: string }) => {
+      const { data, error } = await supabase.rpc('add_department', { p_institute_id: instituteId, p_name: name });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['departments'] }),
+  });
+}
+
+export type LogEntry = Database['public']['Functions']['read_change_log']['Returns'][number];
+const LOG_PAGE = 50;
+
+/** Super Admin only: who changed what, newest first. */
+export function useChangeLog(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: ['change-log'],
+    enabled,
+    initialPageParam: undefined as number | undefined,
+    queryFn: async ({ pageParam }) => {
+      const { data, error } = await supabase.rpc('read_change_log', { p_before: pageParam, p_limit: LOG_PAGE });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    getNextPageParam: (page) => (page.length === LOG_PAGE ? page[page.length - 1].id : undefined),
   });
 }

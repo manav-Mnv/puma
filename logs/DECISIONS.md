@@ -47,7 +47,8 @@
 ## ADR-012 (2026-12-25): simpler user levels
 - **Context:** six roles and three staff screens confused people. Clubs had one lead and no way to hand over.
 - **Decision:** Student, Host (faculty, or a club team of 2 to 5), Approver (AD or HOD, own department only), Admin (2 to 3 people). Super Admin is one account, held by Party A, for emergencies and for reading every log. Helper is a scan permission for one event, not a level. Every approval, role change and event edit is logged, the Super Admin's included.
-- **Consequences:** needs a migration, new policies and tests (T24, T29). Not built yet.
+- **Consequences:** needs a migration, new policies and tests (T24, T29).
+- **Built in T24 (2026-12-26):** `20261227000001_user_levels.sql`. The database role `club_lead` stays, but it follows the club team and nobody assigns it. A club needs 2 people on its team before it can host. Club events always wait for approval, even when a faculty member sends them. Nobody approves their own request, except the Super Admin in an emergency, and that is logged. Admins see every request. At most 3 Admins. Helpers are T29.
 - **Status:** Accepted
 
 ## ADR-013 (2026-12-25): shorter sign-up

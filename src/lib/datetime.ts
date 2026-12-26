@@ -26,6 +26,17 @@ export function formatEventDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** "5 Nov, 5:00 pm" in IST. */
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: IST,
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
 export function formatEventTimeRange(startIso: string, endIso: string): string {
   const time = new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' });
   return `${time.format(new Date(startIso))} – ${time.format(new Date(endIso))}`;
