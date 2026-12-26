@@ -22,8 +22,10 @@ import { usePendingLink } from '@/lib/pending-link';
 import { usePushNotifications } from '@/lib/push';
 import { useSavedData } from '@/lib/saved-data';
 import { saveSite } from '@/lib/saved-site';
+import { initSentry, Sentry } from '@/lib/sentry';
 import { errorMessage, strings } from '@/lib/strings';
 
+initSentry();
 SplashScreen.preventAutoHideAsync();
 
 /** Keep what was seen today: it is also what gets saved on the device. */
@@ -127,7 +129,10 @@ function RootNavigator({ restored }: { restored: boolean }) {
 }
 
 /** Any crash lands here instead of on a blank page. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
   return (
     <StatusScreen
       message={strings.common.crashed}
