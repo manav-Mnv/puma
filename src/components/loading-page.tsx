@@ -25,6 +25,9 @@ const TILT = [-8, 7, -6, 5];
 /** After this long, say that it is the internet and not the app. */
 const LONG_MS = 6000;
 
+/** How long the letters take to fall and stack before leaving. */
+export const INTRO_MS = 1400;
+
 /** How long the letters take to fall away once the page is ready. */
 export const LEAVING_MS = 420;
 
@@ -125,7 +128,7 @@ export function LoadingPage({ leaving = false }: { leaving?: boolean }) {
 
   return (
     <View
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, styles.overlay]}
       pointerEvents={leaving ? 'none' : 'auto'}
       accessible={!leaving}
       accessibilityLabel={t.loading}
@@ -144,6 +147,7 @@ export function LoadingPage({ leaving = false }: { leaving?: boolean }) {
 }
 
 const styles = StyleSheet.create({
+  overlay: { zIndex: 100, elevation: 100 },
   letter: { position: 'absolute' },
   line: { position: 'absolute', top: '6%', fontWeight: 900, letterSpacing: -1.5 },
 });

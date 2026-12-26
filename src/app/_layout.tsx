@@ -10,8 +10,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 
-import { LEAVING_MS, LoadingPage } from '@/components/loading-page';
+import { INTRO_MS, LEAVING_MS, LoadingPage } from '@/components/loading-page';
 import { StatusScreen } from '@/components/status-screen';
 import { Themes } from '@/constants/theme';
 import { useSignOut } from '@/lib/api/auth';
@@ -34,11 +35,17 @@ const navigationTheme = {
   colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
 };
 
-/** Without children EDGE is still loading. With them, the letters fall away and the page is already there. */
+/** Without children EDGE is still loading. Holds briefly so the falling EDGE intro finishes, then falls away. */
 function WithLoadingPage({ children }: { children?: ReactNode }) {
-  const ready = !!children;
+  const reduced = useReducedMotion();
+  const [introDone, setIntroDone] = useState(false);
+  const ready = !!children && introDone;
   const [covered, setCovered] = useState(true);
   if (!ready && !covered) setCovered(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setIntroDone(true), reduced ? 0 : INTRO_MS);
+    return () => clearTimeout(timer);
+  }, [reduced]);
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => setCovered(false), LEAVING_MS);
