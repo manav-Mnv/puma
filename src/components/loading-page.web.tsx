@@ -5,6 +5,9 @@ const t = strings.common;
 const [g, e1, e2, d] = WORDMARK;
 const NAME: Badge[] = [e1, d, g, e2];
 
+/** How long the letters take to fall and stack before leaving. */
+export const INTRO_MS = 1400;
+
 /** How long the letters take to fall away once the page is ready. */
 export const LEAVING_MS = 420;
 

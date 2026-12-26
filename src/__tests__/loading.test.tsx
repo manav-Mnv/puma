@@ -1,8 +1,8 @@
 import { act, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
-import { LoadingPage, layoutFor } from '@/components/loading-page';
-import { LoadingPage as WebLoadingPage } from '@/components/loading-page.web';
+import { INTRO_MS, LoadingPage, layoutFor } from '@/components/loading-page';
+import { INTRO_MS as WEB_INTRO_MS, LoadingPage as WebLoadingPage } from '@/components/loading-page.web';
 import { strings } from '@/lib/strings';
 
 const t = strings.common;
@@ -59,4 +59,9 @@ test('the website page holds every line and picks none itself: its HTML is made 
   for (const line of [...t.waiting, t.waitingProjector, t.waitingLong]) expect(html).toContain(line);
   expect(random).not.toHaveBeenCalled();
   expect(renderToStaticMarkup(<WebLoadingPage leaving />)).toContain('class="loading leaving"');
+});
+
+test('intro hold lets all four letters finish dropping before leaving', () => {
+  expect(INTRO_MS).toBeGreaterThanOrEqual(1290);
+  expect(WEB_INTRO_MS).toBe(INTRO_MS);
 });
