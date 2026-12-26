@@ -7,11 +7,11 @@ import { DefaultTheme, router, Stack, ThemeProvider, type ErrorBoundaryProps } f
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { LoadingPage } from '@/components/loading-page';
+import { LEAVING_MS, LoadingPage } from '@/components/loading-page';
 import { StatusScreen } from '@/components/status-screen';
 import { Themes } from '@/constants/theme';
 import { useSignOut } from '@/lib/api/auth';
@@ -34,6 +34,24 @@ const navigationTheme = {
   colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
 };
 
+/** Without children EDGE is still loading. With them, the letters fall away and the page is already there. */
+function WithLoadingPage({ children }: { children?: ReactNode }) {
+  const ready = !!children;
+  const [covered, setCovered] = useState(true);
+  if (!ready && !covered) setCovered(true);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => setCovered(false), LEAVING_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  return (
+    <>
+      {children}
+      {covered ? <LoadingPage key="loading" leaving={ready} /> : null}
+    </>
+  );
+}
+
 function RootNavigator({ restored }: { restored: boolean }) {
   const { session, isLoading } = useSession();
   const profile = useMyProfile();
@@ -45,51 +63,56 @@ function RootNavigator({ restored }: { restored: boolean }) {
   usePendingLink(!isLoading && !profileLoading && !!session && onboarded, !isLoading && !session);
   usePushNotifications(!!session && onboarded);
 
+  // The letters are ready to fall: they take over from the splash picture.
   useEffect(() => {
-    if (!isLoading && !profileLoading) SplashScreen.hideAsync();
-  }, [isLoading, profileLoading]);
+    SplashScreen.hideAsync();
+  }, []);
 
-  if (isLoading || profileLoading) return <LoadingPage />;
+  if (isLoading || profileLoading) return <WithLoadingPage />;
   // With a saved profile the app opens without internet too.
   if (session && profile.error && !profile.data) {
     return (
-      <StatusScreen
-        message={errorMessage(profile.error)}
-        actions={[
-          { label: strings.common.retry, onPress: () => profile.refetch() },
-          { label: strings.profile.signOut, variant: 'secondary', onPress: () => signOut.mutate() },
-        ]}
-      />
+      <WithLoadingPage>
+        <StatusScreen
+          message={errorMessage(profile.error)}
+          actions={[
+            { label: strings.common.retry, onPress: () => profile.refetch() },
+            { label: strings.profile.signOut, variant: 'secondary', onPress: () => signOut.mutate() },
+          ]}
+        />
+      </WithLoadingPage>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!!session && onboarded}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="event/[id]/index" />
-        <Stack.Screen name="event/[id]/scan" />
-        <Stack.Screen name="admin/roles" />
-        <Stack.Screen name="certificates/index" />
-        <Stack.Screen name="certificates/[serial]" />
-        <Stack.Screen name="manage/index" />
-        <Stack.Screen name="super" />
-        <Stack.Screen name="clubs" />
-        <Stack.Screen name="inbox" />
-        <Stack.Screen name="event/[id]/display" />
-        <Stack.Screen name="checkin/index" />
-        <Stack.Screen name="checkin/[id]" />
-        <Stack.Screen name="event/[id]/edit" />
-      </Stack.Protected>
-      <Stack.Protected guard={!!session && !onboarded}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
-      <Stack.Protected guard={!session}>
-        <Stack.Screen name="sign-in" />
-      </Stack.Protected>
-      {/* Public: anyone can verify a certificate from its QR, signed in or not. */}
-      <Stack.Screen name="verify/[serial]" />
-    </Stack>
+    <WithLoadingPage>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={!!session && onboarded}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="event/[id]/index" />
+          <Stack.Screen name="event/[id]/scan" />
+          <Stack.Screen name="admin/roles" />
+          <Stack.Screen name="certificates/index" />
+          <Stack.Screen name="certificates/[serial]" />
+          <Stack.Screen name="manage/index" />
+          <Stack.Screen name="super" />
+          <Stack.Screen name="clubs" />
+          <Stack.Screen name="inbox" />
+          <Stack.Screen name="event/[id]/display" />
+          <Stack.Screen name="checkin/index" />
+          <Stack.Screen name="checkin/[id]" />
+          <Stack.Screen name="event/[id]/edit" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!session && !onboarded}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={!session}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        {/* Public: anyone can verify a certificate from its QR, signed in or not. */}
+        <Stack.Screen name="verify/[serial]" />
+      </Stack>
+    </WithLoadingPage>
   );
 }
 

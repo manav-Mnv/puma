@@ -5,7 +5,8 @@
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`. ADR-015 is the new look. ADR-012 (user levels) and ADR-013 (sign-up) are not built yet.
 - The new look is live (#29: T26, T30, colours of T34, and the QR fixes from T20). Party B can still ask for changes: design is shared 50-50.
-- Live since #30: page shape while loading, website saved in the browser.
+- Live since #30: placeholders in lists, website saved in the browser.
+- Loading screen (falling letters): `loading-page.web.tsx` + `global.css` for the website, `loading-page.tsx` for phones. New words on it need the small font cut again, see the note in `global.css`.
 - Only hosts and staff see Create (first part of T24). A student becomes a host when a club is approved: My pile, then Clubs.
 - Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
 - Do not merge `feat/T20-edge-design`. Its useful parts are in main.
