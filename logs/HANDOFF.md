@@ -10,6 +10,7 @@
 - T24 is in review (branch `feat/T24-user-levels`). The website needs the new database: after merging, run **db-deploy** straight away, or Clubs, Manage and roles show errors.
 - T40 is in review on top of T24 (branch `feat/T40-club-pages`, ADR-016): Clubs tab, club pages, Add a club for staff. Merge T24, then T40, then run **db-deploy** once for both.
 - A student becomes a host by being on the team of a club: Clubs, the club, Manage the team. A club needs 2 people on the team before it can host.
+- T41 (branch `feat/T41-web-address`, on top of T40) moves the website to `edge.atparul.workers.dev`. Follow the order in ADR-017; merging it before the Cloudflare change makes the deploy check fail.
 - After db-deploy: add the departments and give every AD a department (Manage roles). An AD without one gets no requests; Admins see them all.
 - Database tests also run without Docker on PGlite, but CI is the real check.
 - Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.

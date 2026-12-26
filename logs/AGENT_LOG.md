@@ -168,3 +168,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** Clubs is a tab. Each club has a page (next events, past events with turnout, members, Join; its team gets Create event and Manage the team). The host name on an event opens the club. "Start a club" is gone; approvers and Admins get "Add a club" (ADR-016). Event and club pages share `components/stage-page.tsx`.
 - **Evidence:** tsc 0, lint 0, Jest 103/103, 211 database checks on PGlite (24 new). The built website clicked through in Edge with sample data on phone and laptop, 17/17.
 - **Not checked:** the real Supabase database, the end-to-end test (CI does it), a real phone. The Android app needs a new build to show any of this.
+
+### [2026-12-26] Manager (Claude) · T41 · new website address
+- **Status:** code ready (branch `feat/T41-web-address`, on top of T40). Do not merge before the address is changed in Cloudflare (ADR-017).
+- **Did:** `edge.atparul.workers.dev` in the app links, Android app links, deploy check and Worker name.
+- **Evidence:** tsc 0, Jest 103/103.
+- **Not checked:** that Cloudflare accepts the name `atparul` (only its change screen can tell), and sign-in on the new address.
