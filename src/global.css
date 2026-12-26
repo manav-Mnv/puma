@@ -30,3 +30,231 @@ textarea:focus-visible {
     animation: none;
   }
 }
+
+/* Only the letters of the loading page, cut from Rubik 900 (OFL), so its text is there with the page.
+   New words on that page: cut it again with fonttools (pyftsubset --text). */
+@font-face {
+  font-family: 'EDGE Loading';
+  font-weight: 900;
+  src: url(data:font/woff2;base64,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) format('woff2');
+}
+
+/* The loading page (loading-page.web.tsx). Sizes follow the screen: vw and vh, no JavaScript. */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+  background: #ffd60a;
+}
+/* Phones: a zigzag, each letter resting on the one below. --n is the order of falling. */
+.loading-word {
+  --size: min(56vw, 27vh);
+  --hop: -9%;
+  display: grid;
+  width: calc(var(--size) * 1.64);
+  padding-bottom: 3vh;
+}
+.loading-word span {
+  width: var(--size);
+  height: var(--size);
+  margin-top: calc(var(--size) * -0.23);
+  animation: loading-drop 0.95s calc(var(--n) * 0.17s) both;
+}
+.loading-word b {
+  display: block;
+  height: 100%;
+  transform-origin: 50% 100%;
+  animation: loading-hop 1.7s calc(1.75s + var(--n) * 0.13s) infinite;
+}
+.loading-word svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--tilt));
+}
+.loading-word text {
+  font-family: 'EDGE Loading', Rubik_900Black, sans-serif;
+}
+.loading-word span:first-child {
+  margin-top: 0;
+}
+.loading-word span:nth-child(even) {
+  justify-self: end;
+}
+.loading-word span:nth-child(1) {
+  --n: 3;
+  --tilt: -8deg;
+}
+.loading-word span:nth-child(2) {
+  --n: 2;
+  --tilt: 7deg;
+}
+.loading-word span:nth-child(3) {
+  --n: 1;
+  --tilt: -6deg;
+}
+.loading-word span:nth-child(4) {
+  --n: 0;
+  --tilt: 5deg;
+}
+.loading-lines {
+  display: none;
+}
+/* Tablets: two rows. */
+@media (min-aspect-ratio: 3/5) {
+  .loading-word {
+    --size: min(46vw, 42vh);
+    width: auto;
+    grid-template-columns: repeat(2, var(--size));
+  }
+  .loading-word span:nth-child(n) {
+    margin-top: 0;
+    justify-self: auto;
+  }
+  .loading-word span:nth-child(1) {
+    --n: 2;
+  }
+  .loading-word span:nth-child(2) {
+    --n: 3;
+  }
+  .loading-word span:nth-child(3) {
+    --n: 0;
+  }
+  .loading-word span:nth-child(4) {
+    --n: 1;
+  }
+}
+/* Laptops: one line of letters on the bottom, and a line of text above. */
+@media (min-aspect-ratio: 1/1) {
+  .loading-word {
+    --size: min(19vw, 60vh);
+    --hop: -24%;
+    grid-template-columns: repeat(4, var(--size));
+    column-gap: 0.6vw;
+  }
+  .loading-word span:nth-child(1) {
+    --n: 0;
+  }
+  .loading-word span:nth-child(2) {
+    --n: 1;
+  }
+  .loading-word span:nth-child(3) {
+    --n: 2;
+  }
+  .loading-word span:nth-child(4) {
+    --n: 3;
+  }
+  .loading-lines {
+    display: block;
+    position: absolute;
+    inset: 3.4vw 4vw auto;
+  }
+  /* Projectors and very wide screens: edge to edge. */
+  [data-line='projector'] .loading-word {
+    --size: min(24.6vw, 60vh);
+    column-gap: 0;
+  }
+}
+@media (min-aspect-ratio: 1/1) and (min-width: 1700px) {
+  .loading-word {
+    --size: min(24.6vw, 60vh);
+    column-gap: 0;
+  }
+}
+.loading-lines p {
+  display: none;
+  margin: 0;
+  font: 900 min(7.6vw, 13.5vh) / 0.98 'EDGE Loading', Rubik_900Black, sans-serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  color: #101010;
+  animation: loading-hide 0s 6s forwards;
+}
+.loading-lines .short {
+  font-size: min(12vw, 22vh);
+}
+[data-line='0'] .loading-lines [data-for='0'],
+[data-line='1'] .loading-lines [data-for='1'],
+[data-line='projector'] .loading-lines [data-for='projector'] {
+  display: block;
+}
+/* After 6 seconds it is the internet, not the app. */
+.loading-lines .long {
+  display: block;
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  animation: loading-show 0s 6s forwards;
+}
+@keyframes loading-hide {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes loading-show {
+  to {
+    visibility: visible;
+  }
+}
+@keyframes loading-drop {
+  0% {
+    transform: translateY(-110vh) rotate(-70deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  48% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.1, 0.6, 0.4, 1);
+  }
+  66% {
+    transform: translateY(-13%) rotate(5deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes loading-hop {
+  0%,
+  44%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: scale(1.05, 0.92);
+  }
+  20% {
+    transform: translateY(var(--hop)) rotate(8deg);
+  }
+  34% {
+    transform: scale(1.04, 0.94);
+  }
+}
+/* The page is ready and already underneath: the letters fall away and never block a tap. */
+.leaving {
+  background: none;
+  pointer-events: none;
+}
+.leaving .loading-lines {
+  display: none;
+}
+.leaving .loading-word {
+  animation: loading-leave 0.42s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+@keyframes loading-leave {
+  to {
+    transform: translateY(115vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-word span,
+  .loading-word b {
+    animation: none;
+  }
+  .leaving {
+    display: none;
+  }
+}
