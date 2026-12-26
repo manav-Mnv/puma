@@ -5,8 +5,9 @@
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`. ADR-015 is the new look. ADR-012 (user levels) is built in T24. ADR-013 (sign-up) is not built yet.
 - The new look is live (#29: T26, T30, colours of T34, and the QR fixes from T20). Party B can still ask for changes: design is shared 50-50.
-- Live since #30: page shape while loading, website saved in the browser.
-- T24 is on `feat/T24-user-levels`, not merged. The website needs the new database: after merging, run **db-deploy** straight away, or Clubs, Manage and roles show errors.
+- Live since #30: placeholders in lists, website saved in the browser.
+- Loading screen (falling letters): `loading-page.web.tsx` + `global.css` for the website, `loading-page.tsx` for phones. New words on it need the small font cut again, see the note in `global.css`.
+- T24 is in review (branch `feat/T24-user-levels`). The website needs the new database: after merging, run **db-deploy** straight away, or Clubs, Manage and roles show errors.
 - A student becomes a host by being on the team of an approved club: My pile, Clubs, Team. A club needs 2 people on the team before it can host.
 - After db-deploy: add the departments and give every AD a department (Manage roles). An AD without one gets no requests; Admins see them all.
 - Database tests also run without Docker on PGlite, but CI is the real check.

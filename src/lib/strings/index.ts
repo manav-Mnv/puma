@@ -7,6 +7,10 @@ export const strings = {
   common: {
     retry: 'Try again',
     loading: 'Loading',
+    /** On wide screens, above the falling letters. One of `waiting`, at random. */
+    waiting: ['Patience, nerd.', 'Your 75% attendance can wait a second.'],
+    waitingProjector: 'Phones out. QR\u00a0code\u00a0coming.',
+    waitingLong: 'Slow internet. Still trying.',
     crashed: 'Something broke on this screen. Your tickets and registrations are safe.',
     home: 'See what’s on',
     notNow: 'Not now',

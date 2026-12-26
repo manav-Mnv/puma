@@ -155,3 +155,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Closed on the way:** any AD could read the attendance sheet of any event. Now only their own department's.
 - **Evidence:** tsc 0, lint 0, Jest 84/84, 187 database checks on PGlite (54 new), upgrade tested on a filled old database. New screens photographed in Edge with sample data.
 - **Not checked:** the real Supabase database and the end-to-end test (CI does both), a real phone.
+
+### [2026-12-26] Manager (Claude) · T26 · the new loading screen
+- **Status:** DONE, merged (#32). Design approved by Party A.
+- **Did:** the first opening screen is now the four letters of EDGE: they drop, stack and hop until the page is ready, then fall away with the page already underneath. No waiting time is added. Phones get a zigzag, tablets two rows, laptops one line with a text, the projector page its own text. After 6 seconds the text says the internet is slow. Lists inside the app keep their placeholders. No database change.
+- **How:** the website version is only HTML and CSS (`loading-page.web.tsx`, `global.css`), so it moves before any app code arrives. The phone version is `loading-page.tsx`. Texts are in `strings.common`.
+- **Evidence:** in Edge at 390, 768, 844, 1366 and 1920 px: all letters on the screen, text never touches them, 0 page errors. Works without JavaScript and stands still with reduced motion.
+- **Not checked:** a real phone. It needs a new APK.
