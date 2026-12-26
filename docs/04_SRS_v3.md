@@ -103,7 +103,7 @@ Confirmed Parul domain: **`paruluniversity.ac.in`**, stored in `allowed_email_do
 | registrations | CRUD own | R for own events | R own events | R dept | all |
 | attendance | R own | write only via RPC | via RPC | via RPC | all |
 | certificates | R own · public verify via RPC by serial | ✗ | ✗ | R dept | all |
-| clubs | R approved | CRUD own pending | R | approve dept | all |
+| clubs | R approved | R approved | R | add in own dept (`add_club`, ADR-016) | all |
 
 Field-level privacy (no phone, gender or personal email for Club Lead) is done with **security-definer views** (`event_roster_basic` vs `event_roster_full`) rather than column RLS.
 

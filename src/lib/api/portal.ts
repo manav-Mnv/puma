@@ -20,7 +20,6 @@ export function usePortalAccess() {
     role,
     isStaff: !!role && STAFF.includes(role),
     canCreateDirect: !!role && ['faculty', 'ad', 'admin', 'super_admin'].includes(role),
-    isClubLead: role === 'club_lead',
     isReviewer: !!role && ['ad', 'admin', 'super_admin'].includes(role),
     /** An approver without a department gets no requests. */
     needsDepartment: role === 'ad' && !profile?.department_id,
@@ -80,13 +79,57 @@ export function useMyApprovedClubs() {
   return (clubs.data ?? []).filter((c) => c.onTeam && c.status === 'approved');
 }
 
-export function useRequestClub() {
+/** Coming events of every club, soonest first. The Clubs list and each club's page share it. */
+export function useClubEvents() {
+  return useQuery({
+    queryKey: ['events', '', 'clubs'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('event_feed')
+        .select('*')
+        .eq('status', 'published')
+        .not('club_id', 'is', null)
+        .gte('ends_at', new Date().toISOString())
+        .order('starts_at')
+        .limit(200);
+      if (error) throw error;
+      return data as FeedEvent[];
+    },
+  });
+}
+
+export function useClubMemberCount(clubId: string) {
+  return useQuery({
+    queryKey: ['clubs', 'members', clubId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('club_member_count', { p_club_id: clubId });
+      rpcError(error);
+      return data ?? 0;
+    },
+  });
+}
+
+/** What the club already ran, newest first, with how many people came. */
+export function useClubPastEvents(clubId: string) {
+  return useQuery({
+    queryKey: ['clubs', 'past', clubId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('club_past_events', { p_club_id: clubId });
+      rpcError(error);
+      return data ?? [];
+    },
+  });
+}
+
+/** Approvers and Admins add clubs. The first person is found by student ID, MIS ID or Parul email. */
+export function useAddClub() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { name: string; description: string; departmentId?: number }) => {
-      const { data, error } = await supabase.rpc('request_club', {
+    mutationFn: async (input: { name: string; description: string; lead: string; departmentId?: number }) => {
+      const { data, error } = await supabase.rpc('add_club', {
         p_name: input.name,
         p_description: input.description,
+        p_lead: input.lead,
         p_department_id: input.departmentId,
       });
       rpcError(error);

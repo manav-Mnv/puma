@@ -31,6 +31,11 @@ export default function AppTabs() {
             {strings.tabs.create}
           </TabButton>
         </TabTrigger>
+        <TabTrigger name="clubs" href="/clubs" asChild>
+          <TabButton icon="users" wide={wide}>
+            {strings.tabs.clubs}
+          </TabButton>
+        </TabTrigger>
         <TabTrigger name="profile" href="/profile" asChild>
           <TabButton icon="pile" wide={wide}>
             {strings.tabs.profile}

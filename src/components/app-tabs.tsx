@@ -29,6 +29,10 @@ export default function AppTabs() {
         <NativeTabs.Trigger.Label>{strings.tabs.create}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="plus" md="add" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="clubs">
+        <NativeTabs.Trigger.Label>{strings.tabs.clubs}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'person.2', selected: 'person.2.fill' }} md="groups" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="profile">
         <NativeTabs.Trigger.Label>{strings.tabs.profile}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'circle.grid.2x1', selected: 'circle.grid.2x1.fill' }} md="workspaces" />

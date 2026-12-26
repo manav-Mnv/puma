@@ -32,6 +32,10 @@ create function pg_temp.new_event(t text, c text) returns text language sql as $
     'ends_at', now() + interval '1 day 2 hours', 'club_id', pg_temp.club(c),
     'department_id', pg_temp.dept('Mechanical')))).status::text;
 $$;
+-- The app has no request form since T40, but requests sent before it still have to be decided.
+create function pg_temp.request_club(n text, d text, dept smallint default null) returns void language sql security definer as $$
+  insert into public.clubs (name, description, lead_id, department_id) values (n, d, auth.uid(), dept);
+$$;
 set local role authenticated;
 
 -- Roles -----------------------------------------------------------------
@@ -55,8 +59,8 @@ select is((select id from public.add_department(1::smallint, 'cse')), pg_temp.de
 
 -- Approvers see only their department ----------------------------------
 select pg_temp.act_as('01');
-select lives_ok($$ select public.request_club('Code Club', 'Coding', pg_temp.dept('CSE')) $$, 'Student asks for a CSE club');
-select lives_ok($$ select public.request_club('No Home Club', 'No department') $$, 'A club can be asked for without a department');
+select lives_ok($$ select pg_temp.request_club('Code Club', 'Coding', pg_temp.dept('CSE')) $$, 'Student asks for a CSE club');
+select lives_ok($$ select pg_temp.request_club('No Home Club', 'No department') $$, 'A club can be asked for without a department');
 select pg_temp.act_as('c1');
 select results_eq($$ select title, department from public.review_queue() $$, $$ values ('Code Club', 'CSE') $$, 'CSE approver sees only the CSE request');
 select is((select count(*)::int from public.clubs), 1, 'CSE approver cannot read the other waiting club');

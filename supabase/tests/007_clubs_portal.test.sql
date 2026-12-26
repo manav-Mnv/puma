@@ -27,12 +27,16 @@ where id = '00000000-0000-0000-0000-0000000000b1';
 select is((select student_id || '/' || verification_status from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'),
   '2503031461402/verified', 'Linking the Parul email swaps temporary ID for enrollment and verifies');
 
+-- The app has no request form since T40, but requests sent before it still have to be decided.
+create function pg_temp.request_club(n text, d text, dept smallint default null) returns void language sql security definer as $$
+  insert into public.clubs (name, description, lead_id, department_id) values (n, d, auth.uid(), dept);
+$$;
 set local role authenticated;
 
 -- Student requests a club; not a reviewer
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select lives_ok($$ select public.request_club('Swift Coding Club', 'iOS dev at Parul', (select id from public.departments where name = 'CSE')) $$, 'Student can request a club');
-select throws_ok($$ select public.request_club('Swift Coding Club', 'dup') $$, '23505', 'club_name_taken', 'Club names are unique');
+select lives_ok($$ select pg_temp.request_club('Swift Coding Club', 'iOS dev at Parul', (select id from public.departments where name = 'CSE')) $$, 'Student can request a club');
+select throws_ok($$ select pg_temp.request_club('Swift Coding Club', 'dup') $$, '23505', null, 'Club names are unique');
 select throws_ok($$ select * from public.review_queue() $$, '42501', 'not_reviewer', 'Students cannot see the review queue');
 select throws_ok($$ select public.create_event(jsonb_build_object('title','Meetup','venue','Lab 1',
   'starts_at', now() + interval '1 day', 'ends_at', now() + interval '1 day 2 hours',
