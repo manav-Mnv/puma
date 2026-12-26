@@ -1,21 +1,40 @@
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
+import type * as NotificationsT from 'expo-notifications';
 import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
-if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: true,
-      shouldSetBadge: false,
-    }),
-  });
+type NotificationsModule = typeof NotificationsT;
+
+let cachedNotifications: NotificationsModule | null = null;
+
+/**
+ * Loads `expo-notifications` only on native builds outside Expo Go.
+ * Expo Go v57 lacks `ExpoTopicSubscriptionModule`, which throws on static import.
+ */
+function getNotifications(): NotificationsModule | null {
+  if (Platform.OS === 'web' || isRunningInExpoGo()) return null;
+  if (cachedNotifications) return cachedNotifications;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expo-notifications') as NotificationsModule;
+    mod.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: false,
+      }),
+    });
+    cachedNotifications = mod;
+    return mod;
+  } catch {
+    return null;
+  }
 }
 
 /** What this phone registered, so signing out can take it back. */
@@ -25,6 +44,9 @@ async function registerDevice() {
   if (Platform.OS === 'web' || !Device.isDevice) return;
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
   if (!projectId) return;
+
+  const Notifications = getNotifications();
+  if (!Notifications) return;
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -60,7 +82,8 @@ export function usePushNotifications(enabled: boolean) {
   }, [enabled]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
+    const Notifications = getNotifications();
+    if (!Notifications) return;
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const link = response.notification.request.content.data?.link;
       if (typeof link === 'string' && link.startsWith('/')) router.push(link as Href);

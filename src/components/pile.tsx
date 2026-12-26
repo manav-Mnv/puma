@@ -13,7 +13,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { Badge } from './badge';
 
 import { WORDMARK, type Badge as BadgeLook } from '@/lib/design/badge';
-import { drop, hit, step, type Body, type Grab, type World } from '@/lib/design/pile';
+import { copy, drop, hit, step, type Body, type Grab, type World } from '@/lib/design/pile';
 
 export type PileItem = { badge: BadgeLook; size: number };
 
@@ -107,7 +107,7 @@ function PileWorld({
         const b = drop(from + i, s / 2, width, upright);
         return restart ? b : { ...b, at: w.clock + 0.4 + i * 0.12 };
       });
-      bodies.set(restart ? fresh : [...bodies.get().map((b) => ({ ...b })), ...fresh]);
+      bodies.set(restart ? fresh : [...bodies.get().map(copy), ...fresh]);
       if (restart) world.set({ ...w, clock: 0 });
       calm.set(0);
     }
@@ -118,7 +118,7 @@ function PileWorld({
     // Same speed on 60 and 120 Hz screens, and no leap after the tab was asleep.
     behind.set(Math.min(behind.get() + (timeSincePreviousFrame ?? 16) / 1000, 0.05));
     if (behind.get() < 1 / 60) return;
-    const next = bodies.get().map((b) => ({ ...b }));
+    const next = bodies.get().map(copy);
     const nextWorld = { ...world.get() };
     let fastest = 0;
     while (behind.get() >= 1 / 60) {
