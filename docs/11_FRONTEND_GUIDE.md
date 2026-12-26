@@ -22,10 +22,10 @@ Read it once top to bottom. It takes about 10 minutes.
 ```bash
 git clone https://github.com/manav-Mnv/puma.git
 cd puma
-git checkout -b feat/ui-<area> origin/main     # e.g. feat/ui-tickets
-npm ci                                          # installs exact package versions
+git checkout -b feat/<TaskID>-<name> origin/main     # e.g. feat/T31-waiting-list
+npm ci                                                # installs exact package versions
 ```
-Branch names: `feat/ui-<area>` for new UI, `fix/ui-<thing>` for fixes. **Never commit to `main` directly.** It's protected anyway.
+Branch names: `feat/<TaskID>-<name>` (for example `feat/T31-waiting-list`). **Never commit to `main` directly.** It's protected anyway.
 
 ## 3. The `.env` file (what you need, and what you must never have)
 Create a file named `.env` in the project root (it's git-ignored):
@@ -104,7 +104,7 @@ const padding = Platform.select({ web: 32, android: 16, ios: 20 });
 1. **Data only through hooks** in `src/lib/api/*` (e.g. `useEvents`, `useMyTickets`). Never call Supabase from a screen.
 2. **All text in `src/lib/strings`**. No hard-coded English in screens.
 3. **Keep these button/field labels exactly**, or update `e2e/golden-path.spec.ts` in the same PR. The automated test clicks them by name:
-   `New here? Create an account` · `Create account` · `Email` · `Password` · `Next` · `Finish` · `Full name` · `Enrollment / student ID` · `Course / program` · `Mobile number` · `Title` · `Venue` · `Date (YYYY-MM-DD)` · `Starts (HH:MM, 24h)` · `Ends (HH:MM, 24h)` · `Publish event` · `Register` · `Scan tickets` · `Or type the entry code` · `Check in` · `Scan next` · `Mark event complete` · `Yes, complete and issue certificates`, plus the `ticket-code` testID and the `Explore` heading.
+   `New here? Create an account` · `Create account` · `Sign in` · `Email` · `Password` · `Next` · `Finish` · `Full name` · `Enrollment / student ID` · `Course / program` · `Mobile number` · `Personal email` · `What’s it called?` · `Tell people more` · `Where?` · `Date: Choose a day` · `Starts` · `Ends` · `Publish event` · `I’m going` · `Scan tickets` · `Or type the ticket code` · `Check in` · `Scan next` · `Mark event complete` · `Yes, complete and issue certificates`, plus the `ticket-code` testID and the `What’s on` heading.
 4. **Accessibility:** every touchable keeps `accessibilityRole` + `accessibilityLabel`. Text contrast ≥ 4.5:1. Never show status by color alone (keep ✓ / ⚠ / text).
 5. **Every screen** handles loading, empty, error and offline states.
 6. **Web + phone both work** after your change. Check `w` and `a` before you push.
@@ -121,7 +121,7 @@ npx expo export --platform web   # website must build
 ```
 Then check manually:
 - [ ] Website (`w`) and Android emulator (`a`) both look right
-- [ ] Dark mode and light mode both readable
+- [ ] One light theme is readable everywhere (no dark mode)
 - [ ] Small phone width (≈360px) has no cut-off text or buttons
 - [ ] Loading / empty / error states still show
 - [ ] No labels from rule 3 changed (or the E2E is updated)
@@ -130,8 +130,8 @@ Then check manually:
 ## 9. Open the PR
 ```bash
 git add -A
-git commit -m "feat(ui): tickets redesign"       # conventional commits
-git push -u origin feat/ui-tickets
+git commit -m "feat(T31): waiting list"          # conventional commits with task ID
+git push -u origin feat/T31-waiting-list
 ```
 On GitHub, click **Compare & pull request**, base `main`, and fill in the template:
 - What changed (and which platforms)
