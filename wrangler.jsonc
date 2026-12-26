@@ -1,7 +1,7 @@
 // Cloudflare Worker that serves the static Expo web export (dist/).
-// Deployed by .github/workflows/deploy.yml -> https://edge-parul.<account>.workers.dev
+// Deployed by .github/workflows/deploy.yml -> https://edge.atparul.workers.dev
 {
-  "name": "edge-parul",
+  "name": "edge",
   "compatibility_date": "2026-10-01",
   // Only the production workers.dev URL; no per-version preview URLs.
   "preview_urls": false,

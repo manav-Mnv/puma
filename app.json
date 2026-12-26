@@ -26,17 +26,17 @@
           "data": [
             {
               "scheme": "https",
-              "host": "edge-parul.manavbarad978.workers.dev",
+              "host": "edge.atparul.workers.dev",
               "pathPrefix": "/checkin"
             },
             {
               "scheme": "https",
-              "host": "edge-parul.manavbarad978.workers.dev",
+              "host": "edge.atparul.workers.dev",
               "pathPrefix": "/event"
             },
             {
               "scheme": "https",
-              "host": "edge-parul.manavbarad978.workers.dev",
+              "host": "edge.atparul.workers.dev",
               "pathPrefix": "/verify"
             }
           ],

@@ -79,3 +79,9 @@
 - The database refuses requests from students too: `request_club` is gone, `add_club` replaces it. The change log says who added a club.
 - Requests sent before this change can still be decided in the approval queue. Club events still wait for approval.
 - Every club has its own page: next events, past events with the number of people who came, and Join. Names of the team are not shown until they can agree to it.
+
+## ADR-017 (2026-12-26): the website address is edge.atparul.workers.dev
+- **Status:** Accepted by Party A. Changes the address in the Cloudflare hosting decision; the hosting itself stays the same and free.
+- **Decision:** the account part `manavbarad978` becomes `atparul` and the Worker `edge-parul` becomes `edge`. No domain is bought.
+- **Consequences:** the old address stops working when the account part changes, because a Cloudflare account has only one. QR codes and links made before that stop working on the web, everyone signs in once more, and the Android app needs a new build.
+- **Order:** add the new address to Supabase Auth, change the account part in Cloudflare, merge at once, check sign-in, then run mobile-build.

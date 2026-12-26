@@ -36,6 +36,6 @@ jobs:
           command: deploy
       - name: Smoke test
         run: |
-          code=$(curl -s -o /dev/null -w '%{http_code}' https://edge-parul.manavbarad978.workers.dev/sign-in)
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://edge.atparul.workers.dev/sign-in)
           echo "GET /sign-in -> $code"
           test "$code" = "200"
