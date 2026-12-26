@@ -148,3 +148,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** branch `feat/T24-create-hosts-only`. #30 (fast opening) is merged and live.
 - **Did:** students no longer see the Create tab, and `/create` sends them back to Explore. Faculty, club leads, AD/HOD and Admins still see it. The database already refused events from students (`create_event`), so no migration.
 - **Left for T24:** the new levels, club teams and the change log (ADR-012).
+
+### [2026-12-26] Manager (Claude) · T24 (rest) · user levels, club teams, change log
+- **Status:** DONE locally (branch `feat/T24-user-levels`). Needs db-deploy right after merging.
+- **Did:** club teams of 2 to 5 equal people, approvers limited to their own department, at most 3 Admins, a change log for the Super Admin, alerts for new and overdue requests. New screens: Club team, Change log. Manage roles asks for a department for an approver.
+- **Closed on the way:** any AD could read the attendance sheet of any event. Now only their own department's.
+- **Evidence:** tsc 0, lint 0, Jest 84/84, 187 database checks on PGlite (54 new), upgrade tested on a filled old database. New screens photographed in Edge with sample data.
+- **Not checked:** the real Supabase database and the end-to-end test (CI does both), a real phone.

@@ -35,6 +35,7 @@ function QueueCard({ item }: { item: QueueItem }) {
         {item.overdue ? <Tag label={t.overdue} tone="warning" /> : null}
       </View>
       <ThemedText type="heading">{item.title}</ThemedText>
+      <ThemedText type="small">{item.department ?? t.noDepartment}</ThemedText>
       {item.requester_name ? (
         <ThemedText type="small" themeColor="textSecondary">
           {t.from(item.requester_name)}
@@ -96,7 +97,11 @@ export default function ManagePortal() {
           <SectionTitle>{t.queue}</SectionTitle>
           {queue.isPending ? <SkeletonList rows={2} /> : null}
           {queue.error ? <Notice tone="danger">{errorMessage(queue.error)}</Notice> : null}
-          {queue.data && !queue.data.length ? <Notice>{t.queueEmpty}</Notice> : null}
+          {access.needsDepartment ? (
+            <Notice tone="warning">{t.approverNoDepartment}</Notice>
+          ) : queue.data && !queue.data.length ? (
+            <Notice>{t.queueEmpty}</Notice>
+          ) : null}
           {queue.data?.map((item) => <QueueCard key={`${item.kind}-${item.id}`} item={item} />)}
         </>
       ) : null}

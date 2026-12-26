@@ -9,7 +9,8 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
   ('00000000-0000-0000-0000-0000000000a1', 'admin@paruluniversity.ac.in', now(), '{"name":"Admin"}'),
   ('00000000-0000-0000-0000-0000000000a2', 'admin2@paruluniversity.ac.in', now(), '{"name":"Admin Two"}'),
   ('00000000-0000-0000-0000-0000000000e9', '2503031461401@paruluniversity.ac.in', now(), '{"name":"Enrolled"}');
-update public.profiles set role = 'ad' where id = '00000000-0000-0000-0000-0000000000ad';
+insert into public.departments (institute_id, name) values (1, 'CSE');
+update public.profiles set role = 'ad', department_id = (select id from public.departments where name = 'CSE') where id = '00000000-0000-0000-0000-0000000000ad';
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a1';
 update public.profiles
 set student_id = '25UG024310', institute_id = 1, course = 'B.Tech', year = 1, semester = 1,
@@ -30,12 +31,12 @@ set local role authenticated;
 
 -- Student requests a club; not a reviewer
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
-select lives_ok($$ select public.request_club('Swift Coding Club', 'iOS dev at Parul') $$, 'Student can request a club');
+select lives_ok($$ select public.request_club('Swift Coding Club', 'iOS dev at Parul', (select id from public.departments where name = 'CSE')) $$, 'Student can request a club');
 select throws_ok($$ select public.request_club('Swift Coding Club', 'dup') $$, '23505', 'club_name_taken', 'Club names are unique');
 select throws_ok($$ select * from public.review_queue() $$, '42501', 'not_reviewer', 'Students cannot see the review queue');
 select throws_ok($$ select public.create_event(jsonb_build_object('title','Meetup','venue','Lab 1',
   'starts_at', now() + interval '1 day', 'ends_at', now() + interval '1 day 2 hours',
-  'club_id', (select id from public.clubs limit 1))) $$, '42501', 'not_club_lead', 'Pending club cannot host events');
+  'club_id', (select id from public.clubs limit 1))) $$, '42501', 'not_club_team', 'Pending club cannot host events');
 
 -- AD reviews: rejection needs remarks; approval makes the requester Club Lead
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
@@ -43,6 +44,12 @@ select is((select count(*)::int from public.review_queue()), 1, 'AD sees the pen
 select throws_ok($$ select public.decide_request('club', (select id from public.clubs limit 1), false, '') $$,
   '22023', 'remarks_required', 'Rejecting needs remarks');
 select lives_ok($$ select public.decide_request('club', (select id from public.clubs limit 1), true) $$, 'AD approves the club');
+
+-- A club needs two people on its team before it can host
+reset role;
+insert into public.club_members (club_id, user_id, is_team)
+select id, '00000000-0000-0000-0000-0000000000e9', true from public.clubs;
+set local role authenticated;
 
 -- Club Lead submits an event → pending, unverified
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';

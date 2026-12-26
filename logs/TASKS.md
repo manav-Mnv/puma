@@ -35,7 +35,7 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T21 | A | Database hardening: FK indexes, batched push, notification clean-up | R2 | Merged (#25), waiting for db-deploy | pgTAP green. 1,000-person cancel sends 10 requests, not 1,000. |
 | T22 | A | Shared rule file for both AI tools, merge waiting database work, db-deploy | Pilot | Rule file done (#28). db-deploy waits for Party A | Claude Code and Antigravity read the same rules |
 | T23 | B | Laptop setup + practice PR | Pilot | Ready | PR merged, app runs locally |
-| T24 | A | User levels, club teams, change log (ADR-012) | Pilot | Backlog | Approver sees own department only. Every change logged. |
+| T24 | A | User levels, club teams, change log (ADR-012) | Pilot | In review (Create for hosts only: #31) | Approver sees own department only. Every change logged. |
 | T25 | B (proposed) | Shorter sign-up, official institute list (ADR-013) | Pilot | Backlog | Old accounts still work |
 | T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Done (#29) | Sample screen on web + Android |
 | T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Backlog | Test crash arrives, no student details in it |

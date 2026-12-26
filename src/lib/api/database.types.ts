@@ -257,7 +257,7 @@ export type Database = {
         Relationships: []
       }
       club_members: {
-        Row: { club_id: string; joined_at: string; user_id: string }
+        Row: { club_id: string; is_team: boolean; joined_at: string; user_id: string }
         Insert: never
         Update: never
         Relationships: []
@@ -344,9 +344,31 @@ export type Database = {
       }
       register_push_token: { Args: { p_token: string }; Returns: undefined }
       unregister_push_token: { Args: { p_token: string }; Returns: undefined }
-      request_club: { Args: { p_name: string; p_description: string }; Returns: Database["public"]["Tables"]["clubs"]["Row"] }
+      request_club: { Args: { p_name: string; p_description: string; p_department_id?: number }; Returns: Database["public"]["Tables"]["clubs"]["Row"] }
       join_club: { Args: { p_club_id: string }; Returns: undefined }
       leave_club: { Args: { p_club_id: string }; Returns: undefined }
+      club_people: {
+        Args: { p_club_id: string }
+        Returns: { user_id: string; full_name: string | null; id_ending: string | null; on_team: boolean; joined_at: string }[]
+      }
+      set_club_team: { Args: { p_club_id: string; p_user_id: string; p_on_team: boolean }; Returns: undefined }
+      set_club_department: { Args: { p_club_id: string; p_department_id: number }; Returns: undefined }
+      add_department: {
+        Args: { p_institute_id: number; p_name: string }
+        Returns: Database["public"]["Tables"]["departments"]["Row"]
+      }
+      read_change_log: {
+        Args: { p_before?: number; p_limit?: number }
+        Returns: {
+          id: number
+          created_at: string
+          actor_name: string | null
+          action: string
+          subject: string | null
+          person_name: string | null
+          details: Json
+        }[]
+      }
       club_member_count: { Args: { p_club_id: string }; Returns: number }
       is_reviewer: { Args: never; Returns: boolean }
       review_queue: {
@@ -359,6 +381,7 @@ export type Database = {
           requester_name: string | null
           created_at: string
           overdue: boolean
+          department: string | null
         }[]
       }
       decide_request: {
@@ -369,6 +392,7 @@ export type Database = {
       admin_find_profiles: {
         Args: { p_query: string }
         Returns: {
+          department_id: number | null
           full_name: string | null
           id: string
           parul_email: string | null
@@ -405,6 +429,7 @@ export type Database = {
       }
       set_role: {
         Args: {
+          p_department_id?: number
           p_role: Database["public"]["Enums"]["app_role"]
           p_user_id: string
         }

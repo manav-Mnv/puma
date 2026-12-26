@@ -39,6 +39,7 @@ export default function SuperAdminConsole() {
           ) : null}
           <View>
             <ListRow icon="users" label={strings.portal.roles} href="/admin/roles" />
+            <ListRow icon="clock" label={strings.portal.changeLog} href="/admin/log" />
             <ListRow icon="check" label={strings.portal.queue} count={stats.data?.pending} href="/manage" />
           </View>
           <ThemedText type="small" themeColor="textSecondary">

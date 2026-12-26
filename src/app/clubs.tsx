@@ -1,15 +1,18 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { ChipGroup } from '@/components/chip-group';
 import { Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useClubs, useRequestClub, useToggleMembership } from '@/lib/api/portal';
+import { useDepartments } from '@/lib/api/admin';
+import { useClubs, usePortalAccess, useRequestClub, useToggleMembership } from '@/lib/api/portal';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -21,6 +24,9 @@ export default function ClubsScreen() {
   const request = useRequestClub();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [departmentId, setDepartmentId] = useState<number | null>(null);
+  const departments = useDepartments();
+  const { isAdmin } = usePortalAccess();
 
   return (
     <Screen title={t.title}>
@@ -36,9 +42,16 @@ export default function ClubsScreen() {
             {club.description ? <ThemedText type="small">{club.description}</ThemedText> : null}
             {club.status === 'pending' ? <Tag label={t.statusPending} tone="warning" /> : null}
             {club.status === 'rejected' ? <Notice tone="danger">{t.statusRejected(club.remarks ?? '')}</Notice> : null}
-            {club.isMine && club.status === 'approved' ? <Tag label={t.youLead} tone="success" /> : null}
+            {club.onTeam ? <Tag label={t.onTeam} tone="success" /> : null}
           </View>
-          {club.status === 'approved' && !club.isMine ? (
+          {club.status === 'approved' && (club.onTeam || isAdmin) ? (
+            <Button
+              label={t.team}
+              accessibilityLabel={t.teamOf(club.name)}
+              onPress={() => router.push({ pathname: '/club/[id]', params: { id: club.id } })}
+            />
+          ) : null}
+          {club.status === 'approved' && !club.onTeam ? (
             <Button
               label={club.joined ? t.leave : t.join}
               accessibilityLabel={`${club.joined ? t.leave : t.join} ${club.name}`}
@@ -56,6 +69,19 @@ export default function ClubsScreen() {
       </ThemedText>
       <TextField label={t.name} value={name} onChangeText={setName} maxLength={80} />
       <TextField label={t.description} value={description} onChangeText={setDescription} multiline maxLength={2000} />
+      {departments.data?.length ? (
+        <>
+          <ChipGroup
+            label={t.department}
+            options={departments.data.map((d) => ({ value: d.id, label: d.label }))}
+            value={departmentId}
+            onChange={setDepartmentId}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {t.departmentHint}
+          </ThemedText>
+        </>
+      ) : null}
       {request.isSuccess ? <Notice tone="success">{t.sent}</Notice> : null}
       {request.error ? <Notice tone="danger">{errorMessage(request.error)}</Notice> : null}
       <Button
@@ -64,11 +90,12 @@ export default function ClubsScreen() {
         loading={request.isPending}
         onPress={() =>
           request.mutate(
-            { name, description },
+            { name, description, departmentId: departmentId ?? undefined },
             {
               onSuccess: () => {
                 setName('');
                 setDescription('');
+                setDepartmentId(null);
               },
             }
           )

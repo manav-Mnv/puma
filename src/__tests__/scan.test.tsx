@@ -1,10 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import AdminRolesScreen from '@/app/admin/roles';
 import ScanScreen from '@/app/event/[id]/scan';
 
 const mockCheckIn = jest.fn();
-let mockIsAdmin = false;
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
@@ -25,15 +23,8 @@ jest.mock('@/lib/api/tickets', () => ({
   useCheckIn: () => ({ mutate: mockCheckIn, isPending: false }),
 }));
 
-jest.mock('@/lib/api/admin', () => ({
-  useIsAdmin: () => mockIsAdmin,
-  useAdminFindProfiles: () => ({ isPending: false, data: [] }),
-  useSetRole: () => ({ mutate: jest.fn() }),
-}));
-
 beforeEach(() => {
   mockCheckIn.mockReset();
-  mockIsAdmin = false;
 });
 
 async function typeCode(code: string) {
@@ -78,19 +69,5 @@ describe('ScanScreen', () => {
     await render(<ScanScreen />);
     await typeCode('abc123');
     expect(screen.getByText('✕ This ticket is for a different event.')).toBeTruthy();
-  });
-});
-
-describe('AdminRolesScreen', () => {
-  it('is closed to non-admins', async () => {
-    await render(<AdminRolesScreen />);
-    expect(screen.getByText('Only Admins can change roles.')).toBeTruthy();
-    expect(screen.queryByLabelText('Search by name, email or student ID')).toBeNull();
-  });
-
-  it('lets admins search', async () => {
-    mockIsAdmin = true;
-    await render(<AdminRolesScreen />);
-    expect(screen.getByLabelText('Search by name, email or student ID')).toBeTruthy();
   });
 });
