@@ -38,6 +38,15 @@ const clamp = (v: number, by: number) => {
   return Math.max(-by, Math.min(by, v));
 };
 
+/**
+ * A copy that may be changed. It has a name on purpose: React Compiler moves a nameless
+ * `(b) => ({ ...b })` out of its worklet, and Android then closes the app.
+ */
+export function copy(body: Body): Body {
+  'worklet';
+  return { ...body };
+}
+
 /** Moves everything on by 1/60 second. Changes `bodies` and `world` in place; returns the fastest speed. */
 export function step(bodies: Body[], world: World, grab: Grab): number {
   'worklet';
