@@ -6,7 +6,7 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 |---|---|---|---|---|---|
 | D0-1 | A | Confirm faculty domain + pricing re-check | Setup | Ready | Student domain ✅ paruluniversity.ac.in. Faculty domain recorded. |
 | D0-2 | B | Accounts + secrets (Supabase, CF Pages, Expo, Sentry) | Setup | Done | `.env.example` committed, 9 secrets in GitHub, Cloudflare + Expo + Supabase set up |
-| D0-3 | A | Add Party B + apply for the Student Developer Pack (GitHub Pro) or make the repo public + branch protection | Setup | Partly done (repo public, `protect-main` active with status checks; Party B not added) | B opens a test PR. Protection on once Pro is active. |
+| D0-3 | A | Add Party B + apply for the Student Developer Pack (GitHub Pro) or make the repo public + branch protection | Setup | Done (repo public, `protect-main` active, Party B active: PR #58) | B opens a test PR. Protection on once Pro is active. |
 | D0-4 | B | Figma check + ADR-002 UI library | Setup | Ready | ADR-002 Accepted |
 | D0-5 | A+B | Load system prompts | Setup | Ready | Kick-off prompt answers correctly |
 | D0-6 | A | Google Play: sponsor pays, account created + ID verified, 15–20 tester emails | Setup | Ready | Account verified by Day 5 |
@@ -23,8 +23,8 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T09 | B | Certificate view/PDF + /verify page | R1 | Done (#9) | PDF on web + Android. Verify page shows minimal data. |
 | T10 | B | CSV export Edge Function + button | R1 | Backlog | Organizer/AD only. Verified/Unverified column. |
 | T16 | B | Keep-alive + weekly backup Actions | R1 | Done (merged via #7) | Both workflows green. Restore drill done (Day 9). |
-| T18 | B | Seed institutes / courses / departments | R1 | In progress (placeholder list in PR #1, real list = D3) | Dropdowns populated, plus "Other" |
-| T19 | B | Release R1: website prod + Android APK + Sentry | R1 | Web + PWA live, E2E green, APK building; tag v0.9.0 | Prod URL + APK link live |
+| T18 | B | Seed institutes / courses / departments | R1 | Done (#70 / T25: 39 official institutes) | Dropdowns populated, plus "Other" |
+| T19 | B | Release R1: website prod + Android APK + Sentry | R1 | Done (web live at edge.atparul.workers.dev, preview APK 52165364557) | Prod URL + APK link live |
 | T11 | A+B | Clubs + Club Lead event requests | R2 | Done (#15) | Request → pending with status chip |
 | T12 | A+B | AD approval queue | R2 | Done (#15) | Approve/reject with remarks. Event becomes verified. |
 | T13 | A+B | Mode B self check-in (RPC A, UI B) + k6 (B) | R2 | Done except k6 (#15) | p95 < 1.5 s @ 1,000/60 s, 0 duplicates |
@@ -33,26 +33,26 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T17 | A | Link Parul email → Verified | R2 | Done (#15) | Same account, history kept. Duplicate Parul email refused. |
 | T20 | A | Own visual identity on every screen + QR opens the app + in-app scanner | R2 | Replaced by T26 (look dropped, QR fix kept) | Every screen checked light/dark, phone/desktop. Golden path green. App link opens on a real phone. |
 | T21 | A | Database hardening: FK indexes, batched push, notification clean-up | R2 | Merged (#25), waiting for db-deploy | pgTAP green. 1,000-person cancel sends 10 requests, not 1,000. |
-| T22 | A | Shared rule file for both AI tools, merge waiting database work, db-deploy | Pilot | Rule file done (#28). db-deploy waits for Party A | Claude Code and Antigravity read the same rules |
-| T23 | B | Laptop setup + practice PR | Pilot | Ready | PR merged, app runs locally |
-| T24 | A | User levels, club teams, change log (ADR-012) | Pilot | In review (Create for hosts only: #31) | Approver sees own department only. Every change logged. |
-| T25 | B (proposed) | Shorter sign-up, official institute list (ADR-013) | Pilot | Backlog | Old accounts still work |
+| T22 | A | Shared rule file for both AI tools, merge waiting database work, db-deploy | Pilot | Done (#28, db-deploy 52011905540) | Claude Code and Antigravity read the same rules |
+| T23 | B | Laptop setup + practice PR | Pilot | Done (#58) | PR merged, app runs locally |
+| T24 | A | User levels, club teams, change log (ADR-012) | Pilot | Done (#31, #33, db-deploy 52011905540) | Approver sees own department only. Every change logged. |
+| T25 | B (proposed) | Shorter sign-up, official institute list (ADR-013) | Pilot | Done (#70, db-deploy) | Old accounts still work |
 | T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Done (#29) | Sample screen on web + Android |
-| T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Backlog | Test crash arrives, no student details in it |
-| T28 | A | Changing projector code, cancel and re-approval rules | Pilot | Backlog | Old code refused |
-| T29 | B (proposed) | Helpers who scan one event | Pilot | Backlog | Helper cannot open another event |
+| T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Done (#59, EAS Sentry DSN + CI checks) | Test crash arrives, no student details in it |
+| T28 | A | Changing projector code, cancel and re-approval rules | Pilot | Done (#73, db-deploy) | Old code refused |
+| T29 | B (proposed) | Helpers who scan one event | Pilot | Ready (#39 — DB lane open for Party B) | Helper cannot open another event |
 | T30 | A | Student screens in the new design | Pilot | Done (#29) | Golden path green |
-| T31 | B | Seat limit + waiting list | Pilot | Backlog | 100 requests for 50 seats gives 50 |
-| T32 | A | Admin tools + delete my account | Pilot | Backlog | Works in the app and on the web |
-| T33 | A | Terms, Privacy, restore drill | Pilot | Backlog | Restore works in an empty project |
-| T34 | A | One staff area in the new design | Pilot | Colours and buttons done (#29). One area waits for T24 | Each level sees only its own tools |
+| T31 | B | Seat limit + waiting list | Pilot | Done (#71, db-deploy 52145590942) | 100 requests for 50 seats gives 50 |
+| T32 | A | Admin tools + delete my account | Pilot | Ready (#49 — waits for #39 T29 merge) | Works in the app and on the web |
+| T33 | A | Terms, Privacy, restore drill | Pilot | Partly done (#88 live, #90 restore drill 2.92 s; awaiting Umang Sir review on #48) | Restore works in an empty project |
+| T34 | A | One staff area in the new design | Pilot | Done (#29, #89 `/ad` portal) | Each level sees only its own tools |
 | T35 | B | Journey tests per level + 500-student load test | Pilot | Backlog | All green on a local copy |
 | T36 | A+B | Hackathon teams | Feb | Backlog | Join by code |
 | T37 | A | Activity record + iPhone build | Feb | Backlog | Record can be checked by link |
 | T38 | B | Google Play closed test, event types, feedback | Feb | Backlog | 12 testers for 14 days |
 | T39 | A | Event photo or poster: how a host adds their own on the event page | Later | Backlog (to discuss with Party A first, do not build yet) | Way of adding it agreed. Local sample only: `design-lab/posters` |
-| T40 | A | Clubs tab, a page for each club, and Add a club for staff (ADR-016) | Pilot | In review (merge after T24, then one db-deploy for both) | Host name on an event opens the club. No "Start a club" form: a student meets the AD in person, then staff add the club. Team names (with their consent) and photo come later. |
-| T41 | A | New website address: edge.atparul.workers.dev (ADR-017) | Pilot | In review (change the address in Cloudflare first, then merge) | Website opens and sign-in works on the new address. New APK opens the QR links. |
+| T40 | A | Clubs tab, a page for each club, and Add a club for staff (ADR-016) | Pilot | Done (#34, db-deploy 52011905540) | Host name on an event opens the club. No "Start a club" form: a student meets the AD in person, then staff add the club. Team names (with their consent) and photo come later. |
+| T41 | A | New website address: edge.atparul.workers.dev (ADR-017) | Pilot | Done (#43, live at edge.atparul.workers.dev) | Website opens and sign-in works on the new address. New APK opens the QR links. |
 | R3-iOS | B (A in solo) | iPhone: Apple enrollment → EAS iOS → TestFlight → App Store | R3 | Backlog | App approved |
 
 ## Dates (first event: last week of January 2027)

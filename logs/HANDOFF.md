@@ -1,24 +1,23 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2026-12-26 · **By:** Claude (Manager) · **Phase:** new design is live
+**Updated:** 2026-12-28 · **By:** Antigravity (Manager) · **Phase:** Pre-pilot feature freeze prep (`#39` DB lane open)
 
 ## Start here
-- Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`. ADR-015 is the new look. ADR-012 (user levels) is built in T24. ADR-013 (sign-up) is not built yet.
-- The new look is live (#29: T26, T30, colours of T34, and the QR fixes from T20). Party B can still ask for changes: design is shared 50-50.
-- Live since #30: placeholders in lists, website saved in the browser.
-- Loading screen (falling letters): `loading-page.web.tsx` + `global.css` for the website, `loading-page.tsx` for phones. New words on it need the small font cut again, see the note in `global.css`.
-- T24 is in review (branch `feat/T24-user-levels`). The website needs the new database: after merging, run **db-deploy** straight away, or Clubs, Manage and roles show errors.
-- T40 is in review on top of T24 (branch `feat/T40-club-pages`, ADR-016): Clubs tab, club pages, Add a club for staff. Merge T24, then T40, then run **db-deploy** once for both.
-- A student becomes a host by being on the team of a club: Clubs, the club, Manage the team. A club needs 2 people on the team before it can host.
-- T41 (branch `feat/T41-web-address`, on top of T40) moves the website to `edge.atparul.workers.dev`. Follow the order in ADR-017; merging it before the Cloudflare change makes the deploy check fail.
-- After db-deploy: add the departments and give every AD a department (Manage roles). An AD without one gets no requests; Admins see them all.
-- Database tests also run without Docker on PGlite, but CI is the real check.
+- Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
+- **Live web:** `https://edge.atparul.workers.dev` (includes T24, T25, T26, T27, T28, T30, T31, T33 legal pages, T34 `/ad`, T40, T41).
+- **Live database (`edge-prod`):** Up to date through T31 (`db-deploy` run `52145590942` on `c95386b`; `#88`, `#89`, `#90`, and `#85` added no migrations).
+- **Latest Android preview APK:** `mobile-build` run `52165364557` from `ef069aa` (`https://expo.dev/accounts/mnvdev/projects/edge-parul/builds/808a477f-c551-4c4e-96bd-83453c4bfcad`).
+- **Database lane lock:** Clear and reserved for **Party B (`#39` / T29: event helpers)**. Do **not** open another DB-changing PR (`#49` T32 or `#21`) until `#39` is merged and deployed.
+- **Done on main since 2026-12-26:**
+  - `T23` (`#58` frontend guide), `T24` (`#33` user levels & change log), `T40` (`#34` Clubs tab & club pages), `T41` (`#43` `edge.atparul.workers.dev`), `T27` (`#59` Sentry DSN + security checks).
+  - `T25` (`#70` shorter sign-up + 39 institutes), `T28` (`#73` rotating projector check-in code + cancel/re-approval), `T31` (`#71` seat limit & FIFO waiting list).
+  - `T33` (`#88` public `/privacy` and `/terms`, `#90` isolated backup restore drill verified in 2.92 s with matching counts and documented in `docs/08_CICD_AND_REPO.md`).
+  - `T34` (`#89` `/ad` department portal, Manage cleaned up for Admin/AD clarity).
+  - CI & repo hygiene (`#72` README, `#74`–`#76` / `#82` Dependabot Expo SDK 57 guard + actions bumps, `#85` Supabase CLI bump; closed `#84`/`#86`/`#87`, requested rebase on `#83`).
 - Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
-- Do not merge `feat/T20-edge-design`. Its useful parts are in main.
-- Party A did T26, T30 and most of T34, which were Party B's. Proposed in return: Party B takes T25 and T29. Party B has not answered yet.
-- Scope for now: technical and science events only.
-- Institute list: `docs/15_INSTITUTES.json`, 39 institutes. Not in the app yet (T25). PIAR is the short name of two institutes, so never use it as a key.
-- Other open pull requests: #21 (short ticket code), #23 (Expo Observe). Both wait for Party A.
+- Database tests also run without Docker on PGlite, but CI is the real check.
+- Scope for now: technical and science events only. Institute list: `docs/15_INSTITUTES.json` (39 institutes; `PIAR` is the short name of two institutes, so never key by abbreviation).
+- Open decision PRs waiting on Party A: `#21` (short entry code `K7P-4QX`, changes DB, conflicting) and `#23` (EAS Observe performance metrics, app-only, conflicting).
 
 ## How the design works
 - Colours, corners, fonts: `src/constants/theme.ts`. One light theme, no dark mode.
@@ -27,10 +26,10 @@
 - `<ThemeScope value={Themes.yes}>` recolours a part of a screen (green yes, red no, black camera).
 - New icons: `node scripts/make-icons.mjs`.
 
-## Party A must do
-1. Run **db-deploy** (dry run first; it should list `20261224000001_hardening.sql`, `20261227000001_user_levels.sql` once T24 is merged, and `20261228000001_club_pages.sql` once T40 is merged).
-2. Run **mobile-build** and test the APK on a real phone. The icon, the splash screen and QR links need a new build.
-3. Choose the first club and its approver by 10 January.
+## Next up
+1. **Party A (`#46`, `#48`):** Share `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` privately with Hemanta, enable 2FA on Google/GitHub/Supabase/Cloudflare, meet Umang Sir with the demo + `/terms` + `/privacy` (to close `#48`) + pilot club/AD/room/5-phone Wi-Fi check, decide `#21` & `#23`.
+2. **Party B (`#39` T29, then `#40` T35):** Implement `feat/T29-helpers` -> review/merge -> `db-deploy`.
+3. **Party A (`#49` T32):** Admin student-ID tools + delete account (only after `#39` merges) -> `db-deploy` -> new `mobile-build`.
 
 ## Not checked yet
-The new design on a real phone (only browser checks so far), push delivery on a real phone, iPhone, backup restore.
+Fresh preview APK (`52165364557`) on a real phone + 5-phone room Wi-Fi check, push delivery on a real phone, iPhone build (`T37`), and `#40` load test (`T35`).
