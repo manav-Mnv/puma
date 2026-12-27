@@ -69,10 +69,11 @@ select throws_ok(
 
 -- 5. Direct register_for_event fails with registration_details_missing until second part is saved.
 reset role;
-insert into public.events (id, created_by, title, venue, starts_at, ends_at, status)
+insert into public.events (id, creator_id, creator_role, title, venue, starts_at, ends_at, status)
 values (
   '00000000-0000-0000-0000-00000000e251',
   '00000000-0000-0000-0000-000000000251',
+  'faculty',
   'T25 Test Event', 'Hall 1', now() + interval '1 day', now() + interval '1 day 2 hours', 'published'
 );
 
