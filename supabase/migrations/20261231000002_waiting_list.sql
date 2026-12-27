@@ -13,11 +13,14 @@
 alter table public.events
   add column seat_limit integer check (seat_limit is null or seat_limit > 0);
 
+create sequence public.registrations_waiting_seq;
+
 alter table public.registrations
-  add column waiting_since timestamptz;
+  add column waiting_since timestamptz,
+  add column waiting_seq bigint;
 
 create index registrations_waiting_idx
-  on public.registrations (event_id, waiting_since, created_at, id)
+  on public.registrations (event_id, waiting_seq, waiting_since, created_at, id)
   where status = 'waiting';
 
 -- ---------------------------------------------------------------------------
@@ -45,7 +48,7 @@ as $$
   select pos::int
   from (
     select user_id,
-           row_number() over (order by coalesce(waiting_since, created_at), created_at, id) as pos
+           row_number() over (order by waiting_seq nulls last, coalesce(waiting_since, created_at), created_at, id) as pos
     from public.registrations
     where event_id = p_event_id and status = 'waiting'
   ) q
@@ -124,14 +127,14 @@ begin
     select id into v_next_id
     from public.registrations
     where event_id = p_event_id and status = 'waiting'
-    order by coalesce(waiting_since, created_at), created_at, id
+    order by waiting_seq nulls last, coalesce(waiting_since, created_at), created_at, id
     limit 1
     for update;
 
     exit when v_next_id is null;
 
     update public.registrations
-    set status = 'registered', waiting_since = null
+    set status = 'registered', waiting_since = null, waiting_seq = null
     where id = v_next_id;
 
     v_promoted := v_promoted + 1;
@@ -372,16 +375,18 @@ begin
     v_target := 'registered';
   end if;
 
-  insert into public.registrations (event_id, user_id, status, waiting_since)
+  insert into public.registrations (event_id, user_id, status, waiting_since, waiting_seq)
   values (
     p_event_id,
     v_uid,
     v_target,
-    case when v_target = 'waiting' then now() else null end
+    case when v_target = 'waiting' then now() else null end,
+    case when v_target = 'waiting' then nextval('public.registrations_waiting_seq') else null end
   )
   on conflict (event_id, user_id) do update
     set status = excluded.status,
-        waiting_since = excluded.waiting_since
+        waiting_since = excluded.waiting_since,
+        waiting_seq = excluded.waiting_seq
     where public.registrations.status = 'cancelled'
   returning * into v_registration;
 
@@ -427,7 +432,7 @@ begin
   end if;
 
   update public.registrations
-  set status = 'cancelled', waiting_since = null
+  set status = 'cancelled', waiting_since = null, waiting_seq = null
   where id = v_existing.id
   returning * into v_registration;
 
@@ -584,6 +589,7 @@ create policy "registered students see their events"
 -- ---------------------------------------------------------------------------
 -- 8. Grants & Revokes
 -- ---------------------------------------------------------------------------
+revoke all on sequence public.registrations_waiting_seq from public, anon, authenticated;
 grant select (seat_limit) on public.events to anon, authenticated;
 grant select on public.event_feed to anon, authenticated;
 

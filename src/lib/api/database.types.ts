@@ -282,6 +282,7 @@ export type Database = {
           ticket_code: string
           updated_at: string
           user_id: string
+          waiting_seq: number | null
           waiting_since: string | null
         }
         Insert: never
