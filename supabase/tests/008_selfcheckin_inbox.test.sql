@@ -17,24 +17,35 @@ values ('00000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000
 select is((select count(*)::int from public.notifications where user_id = '00000000-0000-0000-0000-0000000000b1'
              and kind = 'registered'), 1, 'Registering creates a notification');
 
+create temp table code_box (code text);
+create function pg_temp.save_code(c text) returns text language sql security definer as $$
+  insert into code_box values (c) returning code;
+$$;
+create function pg_temp.code() returns text language sql security definer as $$
+  select code from code_box limit 1;
+$$;
+
 set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
+select pg_temp.save_code(public.get_checkin_code('00000000-0000-0000-0000-0000000000e1'));
+
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 select throws_ok($$ select public.get_checkin_code('00000000-0000-0000-0000-0000000000e1') $$,
   '42501', 'not_event_organizer', 'Students cannot read the screen code');
 select throws_ok($$ select public.self_check_in('00000000-0000-0000-0000-0000000000e1', 'wrong') $$,
   '22023', 'invalid_checkin_code', 'Wrong code is rejected');
-select is(public.self_check_in('00000000-0000-0000-0000-0000000000e1', 'SCREENCODE') ->> 'status', 'ok',
+select is(public.self_check_in('00000000-0000-0000-0000-0000000000e1', upper(pg_temp.code())) ->> 'status', 'ok',
   'Registered student checks in by scanning the screen');
-select is(public.self_check_in('00000000-0000-0000-0000-0000000000e1', 'screencode') ->> 'status', 'already',
+select is(public.self_check_in('00000000-0000-0000-0000-0000000000e1', pg_temp.code()) ->> 'status', 'already',
   'Second scan is harmless');
 select is((select count(*)::int from public.notifications), 1, 'Student sees only their own notifications');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
-select throws_ok($$ select public.self_check_in('00000000-0000-0000-0000-0000000000e1', 'screencode') $$,
+select throws_ok($$ select public.self_check_in('00000000-0000-0000-0000-0000000000e1', pg_temp.code()) $$,
   'P0002', 'not_registered', 'Unregistered students cannot self check in');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
-select isnt(public.get_checkin_code('00000000-0000-0000-0000-0000000000e1', true), 'screencode',
+select isnt(public.get_checkin_code('00000000-0000-0000-0000-0000000000e1', true), pg_temp.code(),
   'Organizer can rotate the code');
 select lives_ok($$ select public.complete_event('00000000-0000-0000-0000-0000000000e1') $$, 'Complete issues certificates');
 

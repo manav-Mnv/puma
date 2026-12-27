@@ -83,6 +83,9 @@ export default function SelfCheckIn() {
 
   // The event page is where someone who hasn't registered yet can fix that.
   const canRegister = error instanceof Error && error.message === 'not_registered';
+  const needsRescan =
+    error instanceof Error &&
+    (error.message === 'checkin_code_expired' || error.message === 'invalid_checkin_code');
 
   return (
     <Screen title={t.title} backTo="/tickets">
@@ -94,6 +97,7 @@ export default function SelfCheckIn() {
       ) : null}
       {error ? <Notice tone="danger">{errorMessage(error)}</Notice> : null}
       {!c ? <Notice tone="danger">{strings.errors.invalid_checkin_code}</Notice> : null}
+      {needsRescan ? <Button label={strings.studentScan.again} onPress={() => router.replace('/checkin')} /> : null}
       {canRegister ? (
         <Button
           label={t.openEvent}
