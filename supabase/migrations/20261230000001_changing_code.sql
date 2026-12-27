@@ -214,7 +214,7 @@ create policy "registered students see their events"
   on public.events for select to authenticated
   using (exists (
     select 1 from public.registrations r
-    where r.event_id = id and r.user_id = (select auth.uid()) and r.status = 'registered'
+    where r.event_id = events.id and r.user_id = (select auth.uid()) and r.status = 'registered'
   ));
 
 -- ---------------------------------------------------------------------------
