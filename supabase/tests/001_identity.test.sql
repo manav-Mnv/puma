@@ -53,7 +53,7 @@ select lives_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Ravi Shah', 'student_id', ' 25ug030303 ', 'institute_id', 1,
     'course', 'B.Tech CSE', 'year', 1, 'semester', 1, 'phone', '+91 98765 43210',
-    'gender', 'male', 'residence', 'hosteller', 'consent', true))
+    'residence', 'hosteller', 'consent', true))
 $$, 'Valid onboarding succeeds (personal email reused from sign-up)');
 
 select is(
@@ -82,7 +82,7 @@ select throws_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Ravi Shah', 'student_id', '25PG000001', 'institute_id', 1,
     'course', 'MBA', 'year', 1, 'semester', 1, 'phone', '9876543210',
-    'gender', 'male', 'residence', 'hosteller', 'consent', false))
+    'residence', 'hosteller', 'consent', false))
 $$, '22023', 'consent_required', 'Consent is required');
 
 -- RLS: B cannot see A, and cannot write profiles directly
@@ -96,7 +96,7 @@ select throws_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Asha Patel', 'student_id', '25UG030303', 'institute_id', 1,
     'course', 'B.Tech CSE', 'year', 1, 'semester', 1, 'phone', '9876543210',
-    'personal_email', 'asha@gmail.com', 'gender', 'female', 'residence', 'day_scholar',
+    'personal_email', 'asha@gmail.com', 'residence', 'day_scholar',
     'consent', true))
 $$, '23505', 'student_id_taken', 'Duplicate student ID rejected');
 

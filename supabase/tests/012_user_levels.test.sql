@@ -10,7 +10,7 @@ from unnest(array['01','02','03','04','05','06','07','c1','c2','a1','a2','a3','5
 insert into public.departments (institute_id, name) values (1, 'CSE'), (1, 'Mechanical');
 update public.profiles
 set student_id = '25UG0000' || right(id::text, 2), institute_id = 1, course = 'B.Tech', year = 1, semester = 1,
-    phone = '9876543210', personal_email = 'x' || right(id::text, 2) || '@gmail.com', gender = 'male',
+    phone = '9876543210', personal_email = 'x' || right(id::text, 2) || '@gmail.com',
     residence = 'hosteller', consent_at = now(), onboarded_at = now()
 where right(id::text, 2) ~ '^0[1-7]$';
 update public.profiles set role = 'super_admin' where right(id::text, 2) = '50';

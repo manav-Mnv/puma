@@ -103,7 +103,6 @@ export type Database = {
           created_at: string
           department_id: number | null
           full_name: string | null
-          gender: Database["public"]["Enums"]["gender"] | null
           id: string
           institute_id: number | null
           institute_other: string | null
@@ -130,7 +129,6 @@ export type Database = {
           created_at?: string
           department_id?: number | null
           full_name?: string | null
-          gender?: Database["public"]["Enums"]["gender"] | null
           id: string
           institute_id?: number | null
           institute_other?: string | null
@@ -154,7 +152,6 @@ export type Database = {
           created_at?: string
           department_id?: number | null
           full_name?: string | null
-          gender?: Database["public"]["Enums"]["gender"] | null
           id?: string
           institute_id?: number | null
           institute_other?: string | null
@@ -451,7 +448,6 @@ export type Database = {
           created_at: string
           department_id: number | null
           full_name: string | null
-          gender: Database["public"]["Enums"]["gender"] | null
           id: string
           institute_id: number | null
           institute_other: string | null
@@ -475,6 +471,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      save_registration_details: {
+        Args: { p: Json }
+        Returns: Database["public"]["Tables"]["profiles"]["Row"]
+      }
       is_parul_email: { Args: { p_email: string }; Returns: boolean }
     }
     Enums: {
@@ -495,7 +495,6 @@ export type Database = {
         | "completed"
         | "cancelled"
       registration_status: "registered" | "cancelled"
-      gender: "female" | "male" | "non_binary" | "prefer_not_to_say"
       residence: "hosteller" | "day_scholar"
       verification_status: "verified" | "unverified"
     }
@@ -636,7 +635,6 @@ export const Constants = {
         "admin",
         "super_admin",
       ],
-      gender: ["female", "male", "non_binary", "prefer_not_to_say"],
       residence: ["hosteller", "day_scholar"],
       verification_status: ["verified", "unverified"],
     },

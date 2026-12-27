@@ -10,5 +10,5 @@ jest.mock('@/lib/api/profile', () => ({
 
 it('still renders the form when the profile row is missing', async () => {
   await render(<OnboardingScreen />);
-  expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+  expect(screen.getByText('Who are you?')).toBeTruthy();
 });

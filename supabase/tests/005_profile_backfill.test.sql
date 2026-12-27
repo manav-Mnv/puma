@@ -19,7 +19,7 @@ select lives_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Early Bird', 'student_id', '24UG000777', 'institute_id', 1,
     'course', 'B.Tech CSE', 'year', 2, 'semester', 3, 'phone', '9876543210',
-    'personal_email', 'early@gmail.com', 'gender', 'female', 'residence', 'day_scholar', 'consent', true))
+    'personal_email', 'early@gmail.com', 'residence', 'day_scholar', 'consent', true))
 $$, 'Onboarding recreates the missing profile and completes');
 
 select is((select verification_status::text from public.profiles), 'verified',

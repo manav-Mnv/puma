@@ -62,7 +62,13 @@ jest.mock('@/lib/api/portal', () => ({
   useClubs: () => ({ isPending: false }),
   usePortalAccess: () => ({ isStaff: mockRole !== 'student' }),
 }));
-jest.mock('@/lib/api/profile', () => ({ useMyProfile: () => ({ isFetching: mockCheckingRole }) }));
+const mockSaveDetails = jest.fn().mockResolvedValue({});
+let mockHasDetails = true;
+jest.mock('@/lib/api/profile', () => ({
+  useMyProfile: () => ({ isFetching: mockCheckingRole, data: { id: 'u1', is_staff: false } }),
+  hasRegistrationDetails: () => mockHasDetails,
+  useSaveRegistrationDetails: () => ({ mutateAsync: mockSaveDetails, isPending: false, error: null }),
+}));
 
 const mockComplete = jest.fn();
 jest.mock('@/lib/api/certificates', () => ({
@@ -75,6 +81,8 @@ beforeEach(() => {
   mockIsOrganizer = false;
   mockCreate.mockClear();
   mockRegister.mockClear();
+  mockSaveDetails.mockClear();
+  mockHasDetails = true;
   mockCanCreate = true;
   mockRegistration = null;
 });
@@ -180,6 +188,29 @@ describe('EventDetailScreen', () => {
     expect(screen.getByLabelText(/Verified/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).toHaveBeenCalledWith('evt-1', expect.anything());
+  });
+
+  it('asks for missing registration details once, then registers automatically', async () => {
+    mockHasDetails = false;
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Course / program'), 'B.Tech CSE');
+    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[0]);
+    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[1]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hosteller' }));
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '9876543210');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save and register' }));
+
+    expect(mockSaveDetails).toHaveBeenCalledWith({
+      course: 'B.Tech CSE',
+      year: 1,
+      semester: 1,
+      phone: '9876543210',
+      residence: 'hosteller',
+    });
     expect(mockRegister).toHaveBeenCalledWith('evt-1');
   });
 
