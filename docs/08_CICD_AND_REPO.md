@@ -40,3 +40,24 @@ The client gets only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_K
 3. Deploy, then run the smoke test on the prod URL.
 4. Tag, write release notes, and update HANDOFF + AGENT_LOG.
 5. Rollback: revert the commit → redeploy web + `eas update --republish` of the previous group. Roll the DB forward with a fix migration (never edit applied migrations).
+
+## Backup restore drill (verified 2026-12-28, T33)
+Monthly restore test against a **local, isolated** Supabase Postgres container (never live `edge-prod`):
+
+1. **Download & decrypt** the latest `edge-backup-<run_id>` artifact (unpacked to `backup/roles.sql`, `backup/schema.sql`, `backup/data.sql`). On Windows PowerShell, read the key via `Read-Host -AsSecureString` into `$env:KEY` (Git's `mingw64\bin\openssl.exe` interactive TTY ignores pasted input) and clear `$env:KEY` immediately:
+   ```powershell
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in edge-backup.tgz.enc -out backup.tgz -pass env:KEY
+   tar -xzf backup.tgz
+   ```
+2. **Start a clean, offline Postgres 17 instance** using a separate `project_id` (`edgerestoretest`) so local dev data stays untouched, initialized via `supabase db start --workdir restore-test` and then isolated with `--network none` and `-c listen_addresses=''` (Unix socket only, host port `54322` unreachable).
+3. **Restore in order** (`roles.sql` → `schema.sql` → `data.sql`):
+   ```powershell
+   docker cp backup supabase_db_edgerestoretest:/tmp/backup
+   docker exec supabase_db_edgerestoretest psql -U postgres -d postgres -f /tmp/backup/roles.sql
+   docker exec supabase_db_edgerestoretest psql -U postgres -d postgres -f /tmp/backup/schema.sql
+   docker exec supabase_db_edgerestoretest psql -U postgres -d postgres -f /tmp/backup/data.sql
+   ```
+   - **Time taken (`2026-12-28` drill):** **`2.92 s`** (`TotalSeconds: 2.916`) for all three files.
+   - **Expected harmless messages:** `roles.sql` warns on `supabase_admin` / `log_min_messages`; `data.sql` skips newer Supabase Cloud internal columns/tables in `auth.*` (`custom_oauth_providers`, `one_time_tokens`, `saml_providers`) and `storage.*` (`bucket_lifecycle_states`, `buckets_vectors`, `lifecycle_abandoned_artifacts`, `vector_indexes`). `public.*` and `auth.users` restored with zero errors.
+4. **Verify counts** across `auth.users`, `public.profiles`, `public.events`, `public.registrations`, and `public.certificates` against live `edge-prod` SQL Editor (all 5 matched 100%).
+5. **Clean up immediately** (`docker rm -f`, `docker volume rm`, `docker network rm`, delete all decrypted files and `.zip` because `data.sql` contains student phone numbers). Never share decrypted backups or rows with AI.
