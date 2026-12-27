@@ -1,13 +1,17 @@
 import { Link, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { ChipGroup } from '@/components/chip-group';
 import { ListRow } from '@/components/list-row';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { ReadingWidth, Spacing } from '@/constants/theme';
 import { useWide } from '@/hooks/use-wide';
@@ -20,12 +24,101 @@ import {
   useMyRegistration,
   useRegister,
 } from '@/lib/api/events';
+import {
+  hasRegistrationDetails,
+  useMyProfile,
+  useSaveRegistrationDetails,
+  type RegistrationDetailsInput,
+} from '@/lib/api/profile';
 import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
+import { isValidPhone } from '@/lib/validation/student-id';
 
 const t = strings.events;
+const o = strings.onboarding;
+const YEARS = [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }));
+const SEMESTERS = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
+const RESIDENCES = [
+  { value: 'hosteller', label: o.hosteller },
+  { value: 'day_scholar', label: o.dayScholar },
+] as const;
+
+function RegistrationDetailsModal({
+  visible,
+  onClose,
+  onSaved,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const saveDetails = useSaveRegistrationDetails();
+  const [course, setCourse] = useState('');
+  const [year, setYear] = useState<number | null>(null);
+  const [semester, setSemester] = useState<number | null>(null);
+  const [phone, setPhone] = useState('');
+  const [residence, setResidence] = useState<RegistrationDetailsInput['residence'] | null>(null);
+
+  const valid = !!course.trim() && !!year && !!semester && !!residence && isValidPhone(phone);
+
+  async function submit() {
+    if (!valid) return;
+    await saveDetails.mutateAsync({
+      course: course.trim(),
+      year: year!,
+      semester: semester!,
+      phone,
+      residence: residence!,
+    });
+    onSaved();
+  }
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <ThemedView style={styles.flex}>
+        <SafeAreaView style={styles.flex}>
+          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalInner}>
+              <ThemedText type="title" accessibilityRole="header">
+                {o.detailsTitle}
+              </ThemedText>
+              <ThemedText type="small">{o.detailsBody}</ThemedText>
+              <TextField
+                label={o.course}
+                placeholder={o.coursePlaceholder}
+                value={course}
+                onChangeText={setCourse}
+              />
+              <ChipGroup label={o.year} options={YEARS} value={year} onChange={setYear} />
+              <ChipGroup label={o.semester} options={SEMESTERS} value={semester} onChange={setSemester} />
+              <ChipGroup label={o.residence} options={RESIDENCES} value={residence} onChange={setResidence} />
+              <TextField
+                label={o.phone}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                inputMode="tel"
+                autoComplete="tel"
+              />
+              {saveDetails.error ? <Notice tone="danger">{errorMessage(saveDetails.error)}</Notice> : null}
+              <Button
+                label={o.detailsSave}
+                disabled={!valid}
+                loading={saveDetails.isPending}
+                onPress={() => {
+                  submit().catch(() => undefined);
+                }}
+              />
+              <Button label={strings.common.notNow} variant="plain" onPress={onClose} />
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </ThemedView>
+    </Modal>
+  );
+}
 
 function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; startsAt: string; status: string }) {
   const complete = useCompleteEvent(eventId);
@@ -109,18 +202,35 @@ function Fact({ label, value, clubId }: { label: string; value: string; clubId?:
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
+  const profile = useMyProfile();
   const event = useEvent(id);
   const registration = useMyRegistration(id);
   const register = useRegister();
   const cancel = useCancelRegistration();
   const isOrganizer = useIsEventOrganizer(id).data === true;
   const [shareNote, setShareNote] = useState<string | null>(null);
+  const [needsDetails, setNeedsDetails] = useState(false);
 
   const data = event.data;
   const title = data?.title ?? '';
   const isRegistered = registration.data?.status === 'registered';
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
+
+  function onRegisterPress() {
+    if (!data?.id) return;
+    if (!hasRegistrationDetails(profile.data)) {
+      setNeedsDetails(true);
+      return;
+    }
+    register.mutate(data.id, {
+      onError: (err) => {
+        if (err instanceof Error && err.message === 'registration_details_missing') {
+          setNeedsDetails(true);
+        }
+      },
+    });
+  }
 
   const action =
     data && (isRegistered || !closed) ? (
@@ -142,7 +252,7 @@ export default function EventDetailScreen() {
               label={register.isPending ? t.registering : t.register}
               loading={register.isPending}
               disabled={registration.isPending}
-              onPress={() => register.mutate(data.id!)}
+              onPress={onRegisterPress}
             />
           )}
         </View>
@@ -198,6 +308,15 @@ export default function EventDetailScreen() {
           ) : null}
         </>
       ) : null}
+
+      <RegistrationDetailsModal
+        visible={needsDetails}
+        onClose={() => setNeedsDetails(false)}
+        onSaved={() => {
+          setNeedsDetails(false);
+          if (data?.id) register.mutate(data.id);
+        }}
+      />
     </StagePage>
   );
 }
@@ -213,4 +332,6 @@ const styles = StyleSheet.create({
   panel: { gap: Spacing.two },
   actionInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
   action: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  modalScroll: { flexGrow: 1, padding: Spacing.four, paddingTop: Spacing.five },
+  modalInner: { width: '100%', maxWidth: ReadingWidth, alignSelf: 'center', gap: Spacing.three },
 });

@@ -14,7 +14,7 @@ update public.profiles set role = 'ad', department_id = (select id from public.d
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a1';
 update public.profiles
 set student_id = '25UG024310', institute_id = 1, course = 'B.Tech', year = 1, semester = 1,
-    phone = '9876543210', gender = 'male', residence = 'hosteller', consent_at = now(), onboarded_at = now()
+    phone = '9876543210', residence = 'hosteller', consent_at = now(), onboarded_at = now()
 where id = '00000000-0000-0000-0000-0000000000b1';
 
 -- Enrollment-number mailbox prefills the student ID at sign-up

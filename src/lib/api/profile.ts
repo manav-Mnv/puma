@@ -18,12 +18,31 @@ export type OnboardingInput = {
   course?: string;
   year?: number;
   semester?: number;
-  phone: string;
+  phone?: string;
   personal_email?: string;
-  gender: Database['public']['Enums']['gender'];
   residence?: Database['public']['Enums']['residence'];
   consent: boolean;
 };
+
+export type RegistrationDetailsInput = {
+  course: string;
+  year: number;
+  semester: number;
+  phone: string;
+  residence: Database['public']['Enums']['residence'];
+};
+
+export function hasRegistrationDetails(profile: Profile | null | undefined): boolean {
+  if (!profile) return false;
+  if (profile.is_staff) return true;
+  return Boolean(
+    profile.course &&
+      profile.year &&
+      profile.semester &&
+      profile.phone &&
+      profile.residence
+  );
+}
 
 export function useMyProfile() {
   const { session } = useSession();
@@ -59,6 +78,18 @@ export function useCompleteOnboarding() {
   return useMutation({
     mutationFn: async (input: OnboardingInput) => {
       const { data, error } = await supabase.rpc('complete_onboarding', { p: input });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: (profile) => queryClient.setQueryData(['profile', profile.id], profile),
+  });
+}
+
+export function useSaveRegistrationDetails() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: RegistrationDetailsInput) => {
+      const { data, error } = await supabase.rpc('save_registration_details', { p: input });
       if (error) throw new Error(error.message);
       return data;
     },

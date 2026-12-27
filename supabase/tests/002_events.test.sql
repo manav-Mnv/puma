@@ -12,7 +12,7 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
 update public.profiles set role = 'admin' where id = '00000000-0000-0000-0000-0000000000a1';
 update public.profiles
 set student_id = '25UG000001', institute_id = 1, course = 'B.Tech', year = 1, semester = 1,
-    phone = '9876543210', gender = 'female', residence = 'hosteller', personal_email = 'asha@gmail.com',
+    phone = '9876543210', residence = 'hosteller', personal_email = 'asha@gmail.com',
     consent_at = now(), onboarded_at = now()
 where id = '00000000-0000-0000-0000-0000000000b1';
 

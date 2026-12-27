@@ -12,7 +12,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d1","r
 select lives_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'One', 'student_id', '2503 0314 61401', 'institute_id', 1, 'course', 'B.Tech',
-    'year', 1, 'semester', 1, 'phone', '9876543210', 'gender', 'male', 'residence', 'hosteller', 'consent', true))
+    'year', 1, 'semester', 1, 'phone', '9876543210', 'residence', 'hosteller', 'consent', true))
 $$, 'Enrollment number accepted (spaces removed)');
 select is((select student_id from public.profiles), '2503031461401', 'Stored without spaces');
 
@@ -20,12 +20,12 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000d2","r
 select throws_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Two', 'student_id', '2503031461401', 'institute_id', 1, 'course', 'B.Tech',
-    'year', 1, 'semester', 1, 'phone', '9876543210', 'gender', 'male', 'residence', 'hosteller', 'consent', true))
+    'year', 1, 'semester', 1, 'phone', '9876543210', 'residence', 'hosteller', 'consent', true))
 $$, '23505', 'student_id_taken', 'Same enrollment number cannot be used twice');
 select throws_ok($$
   select public.complete_onboarding(jsonb_build_object(
     'full_name', 'Two', 'student_id', '250303146', 'institute_id', 1, 'course', 'B.Tech',
-    'year', 1, 'semester', 1, 'phone', '9876543210', 'gender', 'male', 'residence', 'hosteller', 'consent', true))
+    'year', 1, 'semester', 1, 'phone', '9876543210', 'residence', 'hosteller', 'consent', true))
 $$, '22023', 'invalid_student_id', 'Too-short number is rejected');
 
 reset role;

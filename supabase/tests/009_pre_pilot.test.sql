@@ -14,7 +14,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 select lives_ok($$ select public.complete_onboarding(jsonb_build_object(
   'kind','staff','full_name','Prof Mehta','staff_mis_id','pu-1234','designation','Assistant Professor',
-  'institute_id',1,'phone','9876543210','personal_email','mehta@gmail.com','gender','male','consent',true)) $$,
+  'institute_id',1,'phone','9876543210','personal_email','mehta@gmail.com','consent',true)) $$,
   'Faculty completes the staff form without a student ID');
 select is((select staff_mis_id || '/' || is_staff::text from public.profiles), 'PU-1234/true', 'MIS ID stored');
 
@@ -22,7 +22,7 @@ select is((select staff_mis_id || '/' || is_staff::text from public.profiles), '
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated"}';
 select throws_ok($$ select public.complete_onboarding(jsonb_build_object(
   'kind','staff','full_name','Ravi','staff_mis_id','X99','designation','Lab Assistant',
-  'institute_id',1,'phone','9876543210','gender','male','consent',true)) $$,
+  'institute_id',1,'phone','9876543210','consent',true)) $$,
   '22023', 'staff_requires_parul_email', 'Staff form needs a verified Parul email');
 
 reset role;
