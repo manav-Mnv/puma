@@ -20,6 +20,9 @@ export default function EditEventScreen() {
       {data?.starts_at && data.ends_at ? (
         <>
           <Notice>{strings.organizer.editNote}</Notice>
+          {data.club_id && data.status === 'published' ? (
+            <Notice tone="warning">{strings.organizer.editClubNote}</Notice>
+          ) : null}
           <EventForm
             initial={{
               title: data.title ?? '',

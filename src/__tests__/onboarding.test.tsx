@@ -11,65 +11,54 @@ jest.mock('@/lib/api/profile', () => ({
   useInstitutes: () => ({
     data: [
       { id: 1, name: 'Parul Institute of Technology', is_other: false },
+      { id: 2, name: 'Parul Institute of Design', is_other: false },
       { id: 6, name: 'Other', is_other: true },
     ],
   }),
   useCompleteOnboarding: () => ({ mutate: mockMutate, isPending: false, error: null }),
 }));
 
-async function next() {
-  await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-}
-
 describe('OnboardingScreen', () => {
   beforeEach(() => mockMutate.mockClear());
 
-  it('blocks step 1 until the student ID is valid', async () => {
+  it('keeps Finish disabled until student ID, institute, and consent are valid', async () => {
     await render(<OnboardingScreen />);
     await fireEvent.changeText(screen.getByLabelText('Enrollment / student ID'), 'UG25');
     expect(screen.getByText(/Enter your enrollment number/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
 
     await fireEvent.changeText(screen.getByLabelText('Enrollment / student ID'), '25ug030303');
-    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Parul Institute of Technology' }));
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('checkbox'));
+    expect(screen.getByRole('button', { name: 'Finish' })).toBeEnabled();
   });
 
-  it('submits a normalised profile after all three steps', async () => {
+  it('filters institutes with search and keeps Other visible', async () => {
+    await render(<OnboardingScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Search institutes'), 'Design');
+    expect(screen.getByRole('radio', { name: 'Parul Institute of Design' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'Parul Institute of Technology' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Other' })).toBeTruthy();
+  });
+
+  it('submits the short student profile without gender or academic fields', async () => {
     await render(<OnboardingScreen />);
     await fireEvent.changeText(screen.getByLabelText('Enrollment / student ID'), ' 25ug030303 ');
-    await next();
-
     await fireEvent.press(screen.getByRole('radio', { name: 'Parul Institute of Technology' }));
-    await fireEvent.changeText(screen.getByLabelText('Course / program'), 'B.Tech CSE');
-    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[0]); // year
-    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[1]); // semester
-    await fireEvent.press(screen.getByRole('radio', { name: 'Hosteller' }));
-    await next();
-
-    // Path B student: personal email already known, Unverified note shown, ID echoed back
-    expect(screen.queryByLabelText('Personal email')).toBeNull();
     expect(screen.getByText(/Unverified/)).toBeTruthy();
-    expect(screen.getByText(/25UG030303/)).toBeTruthy();
+    expect(screen.getByText(/Double-check your student ID: 25UG030303/)).toBeTruthy();
+    expect(screen.queryByText('Gender')).toBeNull();
 
-    await fireEvent.press(screen.getByRole('radio', { name: 'Prefer not to say' }));
-    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '+91 98765 43210');
-    const finish = screen.getByRole('button', { name: 'Finish' });
-    expect(finish).toBeDisabled(); // consent still missing
     await fireEvent.press(screen.getByRole('checkbox'));
-    await fireEvent.press(finish);
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
 
-    expect(mockMutate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        full_name: 'Ravi Shah',
-        student_id: '25UG030303',
-        institute_id: 1,
-        year: 1,
-        semester: 1,
-        residence: 'hosteller',
-        gender: 'prefer_not_to_say',
-        consent: true,
-        personal_email: undefined,
-      })
-    );
+    expect(mockMutate).toHaveBeenCalledWith({
+      full_name: 'Ravi Shah',
+      student_id: '25UG030303',
+      institute_id: 1,
+      institute_other: undefined,
+      consent: true,
+    });
   });
 });

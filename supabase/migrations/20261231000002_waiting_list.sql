@@ -215,8 +215,14 @@ set search_path = ''
 as $$
 declare
   v_event public.events;
+  v_title text := trim(p ->> 'title');
+  v_description text := coalesce(trim(p ->> 'description'), '');
+  v_venue text := trim(p ->> 'venue');
+  v_starts_at timestamptz := (p ->> 'starts_at')::timestamptz;
+  v_ends_at timestamptz := (p ->> 'ends_at')::timestamptz;
   v_seat_limit integer;
   v_registered integer;
+  v_reapprove boolean;
 begin
   if not public.is_event_organizer(p_event_id) then
     raise exception 'not_event_organizer' using errcode = '42501';
@@ -225,7 +231,7 @@ begin
   if not found or v_event.status in ('completed', 'cancelled') then
     raise exception 'event_not_editable' using errcode = '22023';
   end if;
-  if (p ->> 'starts_at')::timestamptz < now() - interval '1 hour' then
+  if v_starts_at < now() - interval '1 hour' then
     raise exception 'event_in_past' using errcode = '22023';
   end if;
 
@@ -247,14 +253,28 @@ begin
     end if;
   end if;
 
+  v_reapprove := v_event.club_id is not null
+    and v_event.status = 'published'
+    and (
+      v_title is distinct from v_event.title
+      or v_venue is distinct from v_event.venue
+      or v_starts_at is distinct from v_event.starts_at
+      or v_ends_at is distinct from v_event.ends_at
+    );
+
   begin
     update public.events
-    set title = trim(p ->> 'title'),
-        description = coalesce(trim(p ->> 'description'), ''),
-        venue = trim(p ->> 'venue'),
-        starts_at = (p ->> 'starts_at')::timestamptz,
-        ends_at = (p ->> 'ends_at')::timestamptz,
-        seat_limit = v_seat_limit
+    set title = v_title,
+        description = v_description,
+        venue = v_venue,
+        starts_at = v_starts_at,
+        ends_at = v_ends_at,
+        seat_limit = v_seat_limit,
+        status = case when v_reapprove then 'pending'::public.event_status else status end,
+        is_verified = case when v_reapprove then false else is_verified end,
+        remarks = case when v_reapprove then null else remarks end,
+        decided_by = case when v_reapprove then null else decided_by end,
+        decided_at = case when v_reapprove then null else decided_at end
     where id = p_event_id
     returning * into v_event;
   exception
@@ -273,6 +293,24 @@ begin
 end;
 $$;
 
+create function public.promote_waitlist_on_publish()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.promote_waitlist(new.id);
+  return null;
+end;
+$$;
+
+create trigger events_republished_promote_waitlist
+after update of status on public.events
+for each row
+when (old.status = 'pending' and new.status = 'published')
+execute function public.promote_waitlist_on_publish();
+
 -- ---------------------------------------------------------------------------
 -- 6. Register & cancel with FOR UPDATE lock and automatic promotion
 -- ---------------------------------------------------------------------------
@@ -284,6 +322,7 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_profile public.profiles;
   v_event public.events;
   v_existing public.registrations;
   v_registered integer;
@@ -293,8 +332,18 @@ begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '28000';
   end if;
-  if not exists (select 1 from public.profiles where id = v_uid and onboarded_at is not null) then
+  select * into v_profile from public.profiles where id = v_uid;
+  if not found or v_profile.onboarded_at is null then
     raise exception 'profile_incomplete' using errcode = '42501';
+  end if;
+  if not v_profile.is_staff and (
+    v_profile.course is null
+    or v_profile.year is null
+    or v_profile.semester is null
+    or v_profile.phone is null
+    or v_profile.residence is null
+  ) then
+    raise exception 'registration_details_missing' using errcode = '42501';
   end if;
 
   -- Lock the event row so concurrent requests cannot claim the same last seat.
@@ -352,19 +401,29 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_uid uuid := auth.uid();
   v_event public.events;
   v_existing public.registrations;
   v_registration public.registrations;
 begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+
   select * into v_event from public.events where id = p_event_id for update;
   if not found then
     raise exception 'not_registered' using errcode = 'P0002';
   end if;
 
   select * into v_existing from public.registrations
-  where event_id = p_event_id and user_id = auth.uid();
+  where event_id = p_event_id and user_id = v_uid and status in ('registered', 'waiting')
+  for update;
   if not found then
     raise exception 'not_registered' using errcode = 'P0002';
+  end if;
+
+  if exists (select 1 from public.attendance where registration_id = v_existing.id) then
+    raise exception 'already_checked_in' using errcode = '22023';
   end if;
 
   update public.registrations
@@ -454,17 +513,35 @@ set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
+  v_code text := lower(trim(coalesce(p_code, '')));
   v_event public.events;
   v_registration public.registrations;
   v_attendance_id uuid;
+  v_slot bigint := floor(extract(epoch from now()) / 20)::bigint;
 begin
   if v_uid is null then
     raise exception 'not_authenticated' using errcode = '28000';
   end if;
+
   select * into v_event from public.events where id = p_event_id;
-  if not found or v_event.checkin_code <> lower(trim(coalesce(p_code, ''))) then
+  if not found then
     raise exception 'invalid_checkin_code' using errcode = '22023';
   end if;
+
+  if v_code not in (
+    public.checkin_code_for_slot(v_event.checkin_code, v_slot),
+    public.checkin_code_for_slot(v_event.checkin_code, v_slot - 1),
+    public.checkin_code_for_slot(v_event.checkin_code, v_slot - 2)
+  ) then
+    if exists (
+      select 1 from generate_series(3, 180) s
+      where v_code = public.checkin_code_for_slot(v_event.checkin_code, v_slot - s)
+    ) then
+      raise exception 'checkin_code_expired' using errcode = '22023';
+    end if;
+    raise exception 'invalid_checkin_code' using errcode = '22023';
+  end if;
+
   if v_event.status not in ('published', 'completed')
      or now() < v_event.starts_at - interval '2 hours'
      or now() > v_event.ends_at + interval '2 hours' then
@@ -495,6 +572,15 @@ begin
 end;
 $$;
 
+-- Waiting students also keep seeing their event while edited club events await AD approval.
+drop policy if exists "registered students see their events" on public.events;
+create policy "registered students see their events"
+  on public.events for select to authenticated
+  using (exists (
+    select 1 from public.registrations r
+    where r.event_id = events.id and r.user_id = (select auth.uid()) and r.status in ('registered', 'waiting')
+  ));
+
 -- ---------------------------------------------------------------------------
 -- 8. Grants & Revokes
 -- ---------------------------------------------------------------------------
@@ -508,6 +594,7 @@ revoke all on function public.waiting_position(uuid) from public, anon;
 grant execute on function public.waiting_position(uuid) to authenticated;
 
 revoke all on function public.promote_waitlist(uuid) from public, anon, authenticated;
+revoke all on function public.promote_waitlist_on_publish() from public, anon, authenticated;
 revoke all on function public.notify_on_registration() from public, anon, authenticated;
 
 revoke all on function public.create_event(jsonb) from public, anon;

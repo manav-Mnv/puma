@@ -87,6 +87,22 @@ export function useWaitingPosition(eventId: string | undefined, enabled: boolean
   });
 }
 
+export function useIsCheckedIn(registrationId: string | undefined) {
+  return useQuery({
+    queryKey: ['checked-in-registration', registrationId],
+    enabled: !!registrationId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('attendance')
+        .select('id')
+        .eq('registration_id', registrationId!)
+        .maybeSingle();
+      if (error) throw error;
+      return !!data;
+    },
+  });
+}
+
 function useInvalidateEvent() {
   const queryClient = useQueryClient();
   return (registration: Registration) => {
@@ -151,6 +167,7 @@ export function useUpdateEvent(eventId: string) {
       queryClient.invalidateQueries({ queryKey: ['event', eventId] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['my-events'] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
     },
   });
 }
@@ -166,6 +183,7 @@ export function useCancelEvent(eventId: string) {
       queryClient.invalidateQueries({ queryKey: ['event', eventId] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['my-events'] });
+      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
     },
   });
 }

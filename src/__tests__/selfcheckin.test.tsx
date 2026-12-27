@@ -26,4 +26,12 @@ it('explains an old or wrong code', async () => {
   mockState = { isPending: false, data: undefined, error: new Error('invalid_checkin_code') };
   await render(<SelfCheckIn />);
   expect(screen.getByText(/This check-in QR is old or wrong/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy();
+});
+
+it('explains an expired code and lets the student scan again', async () => {
+  mockState = { isPending: false, data: undefined, error: new Error('checkin_code_expired') };
+  await render(<SelfCheckIn />);
+  expect(screen.getByText(/This check-in QR has expired/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Scan again' })).toBeTruthy();
 });

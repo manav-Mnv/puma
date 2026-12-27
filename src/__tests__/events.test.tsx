@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import CreateScreen from '@/app/(tabs)/create';
+import EditEventScreen from '@/app/event/[id]/edit';
 import EventDetailScreen from '@/app/event/[id]/index';
 
 const mockCreate = jest.fn();
@@ -9,9 +10,11 @@ let mockCanCreate = true;
 let mockRole = 'faculty';
 let mockFromClub: string | undefined;
 let mockClubId: string | null = null;
+let mockEventStatus: string = 'published';
 let mockCheckingRole = false;
 let mockClubs: { id: string; name: string }[] = [];
-let mockRegistration: { status: string } | null = null;
+let mockRegistration: { id?: string; status: string } | null = null;
+let mockCheckedIn = false;
 let mockSeatLimit: number | null = null;
 let mockRegisteredCount = 3;
 let mockWaitingCount = 0;
@@ -42,6 +45,7 @@ jest.mock('@/lib/api/events', () => ({
       description: 'Intro to SwiftUI',
       organizer_name: 'Prof. Mehta',
       club_id: mockClubId,
+      status: mockEventStatus,
       is_verified: true,
       registered_count: mockRegisteredCount,
       seat_limit: mockSeatLimit,
@@ -53,8 +57,10 @@ jest.mock('@/lib/api/events', () => ({
   }),
   useMyRegistration: () => ({ isPending: false, data: mockRegistration }),
   useWaitingPosition: () => ({ isPending: false, data: mockWaitingPosition }),
+  useIsCheckedIn: () => ({ data: mockCheckedIn }),
   useRegister: () => ({ mutate: mockRegister, isPending: false, error: null }),
   useCancelRegistration: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useUpdateEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useCancelEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useDownloadRoster: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
@@ -69,7 +75,13 @@ jest.mock('@/lib/api/portal', () => ({
   useClubs: () => ({ isPending: false }),
   usePortalAccess: () => ({ isStaff: mockRole !== 'student' }),
 }));
-jest.mock('@/lib/api/profile', () => ({ useMyProfile: () => ({ isFetching: mockCheckingRole }) }));
+const mockSaveDetails = jest.fn().mockResolvedValue({});
+let mockHasDetails = true;
+jest.mock('@/lib/api/profile', () => ({
+  useMyProfile: () => ({ isFetching: mockCheckingRole, data: { id: 'u1', is_staff: false } }),
+  hasRegistrationDetails: () => mockHasDetails,
+  useSaveRegistrationDetails: () => ({ mutateAsync: mockSaveDetails, isPending: false, error: null }),
+}));
 
 const mockComplete = jest.fn();
 jest.mock('@/lib/api/certificates', () => ({
@@ -82,8 +94,13 @@ beforeEach(() => {
   mockIsOrganizer = false;
   mockCreate.mockClear();
   mockRegister.mockClear();
+  mockSaveDetails.mockClear();
+  mockHasDetails = true;
   mockCanCreate = true;
   mockRegistration = null;
+  mockCheckedIn = false;
+  mockClubId = null;
+  mockEventStatus = 'published';
   mockSeatLimit = null;
   mockRegisteredCount = 3;
   mockWaitingCount = 0;
@@ -191,6 +208,29 @@ describe('EventDetailScreen', () => {
     expect(screen.getByLabelText(/Verified/)).toBeTruthy();
     expect(screen.getByText('3 going')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).toHaveBeenCalledWith('evt-1', expect.anything());
+  });
+
+  it('asks for missing registration details once, then registers automatically', async () => {
+    mockHasDetails = false;
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Course / program'), 'B.Tech CSE');
+    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[0]);
+    await fireEvent.press(screen.getAllByRole('radio', { name: '1' })[1]);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hosteller' }));
+    await fireEvent.changeText(screen.getByLabelText('Mobile number'), '9876543210');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save and register' }));
+
+    expect(mockSaveDetails).toHaveBeenCalledWith({
+      course: 'B.Tech CSE',
+      year: 1,
+      semester: 1,
+      phone: '9876543210',
+      residence: 'hosteller',
+    });
     expect(mockRegister).toHaveBeenCalledWith('evt-1');
   });
 
@@ -213,10 +253,26 @@ describe('EventDetailScreen', () => {
   });
 
   it('shows the registered state instead of the register button', async () => {
-    mockRegistration = { status: 'registered' };
+    mockRegistration = { id: 'reg-1', status: 'registered' };
     await render(<EventDetailScreen />);
     expect(screen.getByText('✓ You’re going')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'I can’t make it' })).toBeTruthy();
+  });
+
+  it('hides cancel once the student has checked in', async () => {
+    mockRegistration = { id: 'reg-1', status: 'registered' };
+    mockCheckedIn = true;
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('✓ Checked in')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'I can’t make it' })).toBeNull();
+  });
+
+  it('shows a pending approval note while club edits wait for the AD', async () => {
+    mockRegistration = { id: 'reg-1', status: 'registered' };
+    mockEventStatus = 'pending';
+    await render(<EventDetailScreen />);
+    expect(screen.getByText(/Waiting for approval again/)).toBeTruthy();
   });
 
   it('shows seats left when a seat limit is set', async () => {
@@ -241,5 +297,22 @@ describe('EventDetailScreen', () => {
     await render(<EventDetailScreen />);
     expect(screen.getByText('You are number 3 in the line')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Leave the line' })).toBeTruthy();
+  });
+});
+
+describe('EditEventScreen', () => {
+  it('warns hosts before saving that editing a published club event sends it back to the AD', async () => {
+    mockClubId = 'c1';
+    mockEventStatus = 'published';
+    await render(<EditEventScreen />);
+    expect(screen.getByText(/sends this club event back to your AD for approval/)).toBeTruthy();
+  });
+
+  it('does not show club AD warning for faculty events', async () => {
+    mockClubId = null;
+    mockEventStatus = 'published';
+    await render(<EditEventScreen />);
+    expect(screen.getByText(/everyone registered gets an alert/)).toBeTruthy();
+    expect(screen.queryByText(/back to your AD for approval/)).toBeNull();
   });
 });

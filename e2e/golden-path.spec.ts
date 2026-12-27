@@ -55,27 +55,16 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByText('Step 1 of 3')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
 }
 
 async function completeProfile(
   page: Page,
-  { name, studentId, personalEmail }: { name: string; studentId: string; personalEmail?: string }
+  { name, studentId }: { name: string; studentId: string; personalEmail?: string }
 ) {
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('Enrollment / student ID').fill(studentId);
-  await page.getByRole('button', { name: 'Next' }).click();
-
   await page.getByRole('radio', { name: 'Parul Institute of Technology' }).click();
-  await page.getByLabel('Course / program').fill('B.Tech CSE');
-  await page.getByRole('radio', { name: '1', exact: true }).nth(0).click(); // year
-  await page.getByRole('radio', { name: '1', exact: true }).nth(1).click(); // semester
-  await page.getByRole('radio', { name: 'Hosteller' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-
-  await page.getByRole('radio', { name: 'Prefer not to say' }).click();
-  await page.getByLabel('Mobile number').fill('9876543210');
-  if (personalEmail) await page.getByLabel('Personal email').fill(personalEmail);
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
@@ -125,6 +114,13 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(student.getByRole('heading', { name: 'What’s on' })).toBeVisible();
   await student.getByText(title).click();
   await student.getByRole('button', { name: 'I’m going' }).click();
+  // First-time registration asks for the second part, then finishes automatically.
+  await student.getByLabel('Course / program').fill('B.Tech CSE');
+  await student.getByRole('radio', { name: '1', exact: true }).nth(0).click(); // year
+  await student.getByRole('radio', { name: '1', exact: true }).nth(1).click(); // semester
+  await student.getByRole('radio', { name: 'Hosteller' }).click();
+  await student.getByLabel('Mobile number').fill('9876543210');
+  await student.getByRole('button', { name: 'Save and register' }).click();
   await expect(student.getByText(/You’re going/)).toBeVisible();
 
   await student.goto('/tickets');
@@ -153,7 +149,9 @@ test('golden path: register → check-in → certificate → verify', async ({ b
 
   // A phone that is signed out opens the projector QR: sign-in must not lose the check-in.
   const eventId = eventUrl.split('/').pop()!;
-  const code = sql(`select checkin_code from public.events where id = '${eventId}'`);
+  const code = sql(
+    `select public.checkin_code_for_slot(checkin_code, floor(extract(epoch from now()) / 20)::bigint) from public.events where id = '${eventId}'`,
+  );
   const phone = await newPage(browser);
   await phone.goto(`/checkin/${eventId}?c=${code}`);
   await expect(phone.getByText(/Sign in to EDGE/)).toBeVisible();
@@ -163,6 +161,11 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
   expect(sql(`select count(*) from public.attendance a join public.registrations r on r.id = a.registration_id
               where r.event_id = '${eventId}'`)).toBe('1');
+
+  // Once checked in, the student can no longer cancel from the event page.
+  await student.goto(eventUrl);
+  await expect(student.getByText('✓ Checked in')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'I can’t make it' })).toBeHidden();
 
   // 5. Organizer completes the event → one certificate.
   await organizer.goto(eventUrl);
