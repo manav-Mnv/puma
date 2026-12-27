@@ -17,7 +17,14 @@ import { errorMessage, strings } from '@/lib/strings';
 const t = strings.create;
 
 type EventFormProps = {
-  initial?: { title: string; description: string; venue: string; startsAt: string; endsAt: string };
+  initial?: {
+    title: string;
+    description: string;
+    venue: string;
+    startsAt: string;
+    endsAt: string;
+    seatLimit?: number | null;
+  };
   submitLabel: string;
   pending: boolean;
   error: unknown;
@@ -32,13 +39,17 @@ export function EventForm({ initial, submitLabel, pending, error, onSubmit, chil
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [venue, setVenue] = useState(initial?.venue ?? '');
+  const [seatLimitText, setSeatLimitText] = useState(initial?.seatLimit ? String(initial.seatLimit) : '');
   const [date, setDate] = useState(start?.date ?? '');
   const [startTime, setStartTime] = useState(start?.time ?? '');
   const [endTime, setEndTime] = useState(initial ? toIstParts(initial.endsAt).time : '');
 
   const filled = !!date && !!startTime && !!endTime;
   const times = filled ? eventTimes(date, startTime, endTime) : null;
-  const valid = title.trim().length >= 3 && venue.trim().length >= 2 && !!times;
+  const trimmedSeats = seatLimitText.trim();
+  const seatLimitValid = trimmedSeats === '' || (/^\d+$/.test(trimmedSeats) && Number(trimmedSeats) > 0);
+  const parsedSeatLimit = trimmedSeats === '' ? null : Number(trimmedSeats);
+  const valid = title.trim().length >= 3 && venue.trim().length >= 2 && !!times && seatLimitValid;
 
   return (
     <View style={styles.form}>
@@ -52,6 +63,16 @@ export function EventForm({ initial, submitLabel, pending, error, onSubmit, chil
       {children}
       <TextField label={t.eventTitle} value={title} onChangeText={setTitle} maxLength={120} />
       <TextField label={t.venue} value={venue} onChangeText={setVenue} maxLength={200} />
+      <TextField
+        label={t.seatLimit}
+        placeholder={t.seatLimitHint}
+        value={seatLimitText}
+        onChangeText={setSeatLimitText}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={6}
+      />
+      {!seatLimitValid ? <Notice tone="danger">{t.invalidSeatLimit}</Notice> : null}
       <DateField label={t.date} value={date} onChange={setDate} />
       <View style={stacked ? styles.form : styles.row}>
         <View style={stacked ? null : styles.flex}>
@@ -80,7 +101,16 @@ export function EventForm({ initial, submitLabel, pending, error, onSubmit, chil
         loading={pending}
         onPress={() => {
           // Not `times!.startsAt`: React Compiler would read it while rendering, when it can still be null.
-          if (times) onSubmit({ title, description, venue, starts_at: times.startsAt, ends_at: times.endsAt });
+          if (times) {
+            onSubmit({
+              title,
+              description,
+              venue,
+              starts_at: times.startsAt,
+              ends_at: times.endsAt,
+              seat_limit: parsedSeatLimit,
+            });
+          }
         }}
       />
     </View>

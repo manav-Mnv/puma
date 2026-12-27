@@ -200,6 +200,7 @@ export type Database = {
           id: string
           is_verified: boolean
           organizer_name: string
+          seat_limit: number | null
           starts_at: string
           status: Database["public"]["Enums"]["event_status"]
           title: string
@@ -284,6 +285,7 @@ export type Database = {
           ticket_code: string
           updated_at: string
           user_id: string
+          waiting_since: string | null
         }
         Insert: never
         Update: never
@@ -318,6 +320,8 @@ export type Database = {
           venue: string | null
           club_id: string | null
           remarks: string | null
+          seat_limit: number | null
+          waiting_count: number | null
         }
         Relationships: []
       }
@@ -426,6 +430,8 @@ export type Database = {
         Returns: Database["public"]["Tables"]["events"]["Row"]
       }
       event_registered_count: { Args: { p_event_id: string }; Returns: number }
+      event_waiting_count: { Args: { p_event_id: string }; Returns: number }
+      waiting_position: { Args: { p_event_id: string }; Returns: number | null }
       my_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
@@ -494,7 +500,7 @@ export type Database = {
         | "rejected"
         | "completed"
         | "cancelled"
-      registration_status: "registered" | "cancelled"
+      registration_status: "registered" | "waiting" | "cancelled"
       gender: "female" | "male" | "non_binary" | "prefer_not_to_say"
       residence: "hosteller" | "day_scholar"
       verification_status: "verified" | "unverified"

@@ -27,6 +27,7 @@ export default function EditEventScreen() {
               venue: data.venue ?? '',
               startsAt: data.starts_at,
               endsAt: data.ends_at,
+              seatLimit: data.seat_limit,
             }}
             submitLabel={strings.organizer.save}
             pending={update.isPending}

@@ -49,9 +49,16 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
             <ThemedText type="subtitle" style={styles.title}>
               {title}
             </ThemedText>
-            <View style={styles.qr} accessible accessibilityLabel={t.qrLabel(title)}>
-              <QRCode value={ticketQrValue(ticket.ticketCode)} size={228} backgroundColor={Paint.white} color="#000000" />
-            </View>
+            {ticket.status === 'waiting' ? (
+              <View style={styles.waitingBox}>
+                <Tag label={t.waiting} tone="warning" />
+                <ThemedText type="small">{t.waitingNote}</ThemedText>
+              </View>
+            ) : (
+              <View style={styles.qr} accessible accessibilityLabel={t.qrLabel(title)}>
+                <QRCode value={ticketQrValue(ticket.ticketCode)} size={228} backgroundColor={Paint.white} color="#000000" />
+              </View>
+            )}
             <View style={styles.row}>
               <View style={styles.details}>
                 <ThemedText type="smallBold">{formatEventDate(event.starts_at!)}</ThemedText>
@@ -63,9 +70,11 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
             </View>
             {ticket.checkedInAt ? <Tag label={t.checkedIn} tone="success" /> : null}
             {/* Fallback when the organizer's camera can't scan: they type this code. */}
-            <ThemedText type="code" selectable accessibilityLabel={t.codeLabel} testID="ticket-code" style={styles.code}>
-              {ticket.ticketCode}
-            </ThemedText>
+            {ticket.status === 'waiting' ? null : (
+              <ThemedText type="code" selectable accessibilityLabel={t.codeLabel} testID="ticket-code" style={styles.code}>
+                {ticket.ticketCode}
+              </ThemedText>
+            )}
           </View>
         </ThemeScope>
       </Animated.View>
@@ -80,6 +89,7 @@ const styles = StyleSheet.create({
   paper: { backgroundColor: Paint.white, borderRadius: Radius.surface - 4, padding: Spacing.four, gap: Spacing.three },
   title: { fontSize: 30, lineHeight: 30 },
   qr: { alignItems: 'center' },
+  waitingBox: { gap: Spacing.two, paddingVertical: Spacing.three, alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   details: { flex: 1, gap: 1 },
   code: { fontSize: 11, lineHeight: 15, textAlign: 'center' },
