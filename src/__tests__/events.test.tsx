@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import CreateScreen from '@/app/(tabs)/create';
+import EditEventScreen from '@/app/event/[id]/edit';
 import EventDetailScreen from '@/app/event/[id]/index';
 
 const mockCreate = jest.fn();
@@ -9,9 +10,11 @@ let mockCanCreate = true;
 let mockRole = 'faculty';
 let mockFromClub: string | undefined;
 let mockClubId: string | null = null;
+let mockEventStatus: string = 'published';
 let mockCheckingRole = false;
 let mockClubs: { id: string; name: string }[] = [];
-let mockRegistration: { status: string } | null = null;
+let mockRegistration: { id?: string; status: string } | null = null;
+let mockCheckedIn = false;
 
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {
@@ -38,6 +41,7 @@ jest.mock('@/lib/api/events', () => ({
       description: 'Intro to SwiftUI',
       organizer_name: 'Prof. Mehta',
       club_id: mockClubId,
+      status: mockEventStatus,
       is_verified: true,
       registered_count: 3,
       // Already started, so the organizer can complete it.
@@ -46,8 +50,10 @@ jest.mock('@/lib/api/events', () => ({
     },
   }),
   useMyRegistration: () => ({ isPending: false, data: mockRegistration }),
+  useIsCheckedIn: () => ({ data: mockCheckedIn }),
   useRegister: () => ({ mutate: mockRegister, isPending: false, error: null }),
   useCancelRegistration: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useUpdateEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useCancelEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useDownloadRoster: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
@@ -85,6 +91,9 @@ beforeEach(() => {
   mockHasDetails = true;
   mockCanCreate = true;
   mockRegistration = null;
+  mockCheckedIn = false;
+  mockClubId = null;
+  mockEventStatus = 'published';
 });
 
 /** Opens a time field, taps the hour (pm by default) and closes it again. */
@@ -233,9 +242,42 @@ describe('EventDetailScreen', () => {
   });
 
   it('shows the registered state instead of the register button', async () => {
-    mockRegistration = { status: 'registered' };
+    mockRegistration = { id: 'reg-1', status: 'registered' };
     await render(<EventDetailScreen />);
     expect(screen.getByText('✓ You’re going')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'I can’t make it' })).toBeTruthy();
+  });
+
+  it('hides cancel once the student has checked in', async () => {
+    mockRegistration = { id: 'reg-1', status: 'registered' };
+    mockCheckedIn = true;
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('✓ Checked in')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'I can’t make it' })).toBeNull();
+  });
+
+  it('shows a pending approval note while club edits wait for the AD', async () => {
+    mockRegistration = { id: 'reg-1', status: 'registered' };
+    mockEventStatus = 'pending';
+    await render(<EventDetailScreen />);
+    expect(screen.getByText(/Waiting for approval again/)).toBeTruthy();
+  });
+});
+
+describe('EditEventScreen', () => {
+  it('warns hosts before saving that editing a published club event sends it back to the AD', async () => {
+    mockClubId = 'c1';
+    mockEventStatus = 'published';
+    await render(<EditEventScreen />);
+    expect(screen.getByText(/sends this club event back to your AD for approval/)).toBeTruthy();
+  });
+
+  it('does not show club AD warning for faculty events', async () => {
+    mockClubId = null;
+    mockEventStatus = 'published';
+    await render(<EditEventScreen />);
+    expect(screen.getByText(/everyone registered gets an alert/)).toBeTruthy();
+    expect(screen.queryByText(/back to your AD for approval/)).toBeNull();
   });
 });

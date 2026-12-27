@@ -149,7 +149,9 @@ test('golden path: register → check-in → certificate → verify', async ({ b
 
   // A phone that is signed out opens the projector QR: sign-in must not lose the check-in.
   const eventId = eventUrl.split('/').pop()!;
-  const code = sql(`select checkin_code from public.events where id = '${eventId}'`);
+  const code = sql(
+    `select public.checkin_code_for_slot(checkin_code, floor(extract(epoch from now()) / 20)::bigint) from public.events where id = '${eventId}'`,
+  );
   const phone = await newPage(browser);
   await phone.goto(`/checkin/${eventId}?c=${code}`);
   await expect(phone.getByText(/Sign in to EDGE/)).toBeVisible();
@@ -159,6 +161,11 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(phone.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
   expect(sql(`select count(*) from public.attendance a join public.registrations r on r.id = a.registration_id
               where r.event_id = '${eventId}'`)).toBe('1');
+
+  // Once checked in, the student can no longer cancel from the event page.
+  await student.goto(eventUrl);
+  await expect(student.getByText('✓ Checked in')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'I can’t make it' })).toBeHidden();
 
   // 5. Organizer completes the event → one certificate.
   await organizer.goto(eventUrl);

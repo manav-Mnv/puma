@@ -23,6 +23,8 @@ export const strings = {
   organizer: {
     title: 'Run this event',
     editNote: 'If you move the time or venue, everyone registered gets an alert.',
+    editClubNote: 'Changing the title, time or place sends this club event back to your AD for approval. Changing only the description needs no approval.',
+    pendingApproval: 'Waiting for your AD to approve these changes.',
     edit: 'Edit event',
     save: 'Save changes',
     saved: 'Saved. Registered students were notified of time/venue changes.',
@@ -37,7 +39,7 @@ export const strings = {
     open: 'Show check-in screen',
     detail: 'Put a QR on the projector for students to scan',
     title: 'Scan to get in',
-    hint: 'Open Tickets in EDGE and tap Scan to check in, or use your phone camera.',
+    hint: 'Code updates every 20 seconds. Open Tickets in EDGE and tap Scan to check in, or use your phone camera.',
     rotate: 'New code (if a photo was shared)',
   },
   studentScan: {
@@ -267,6 +269,7 @@ export const strings = {
     registering: 'Saving your spot…',
     registered: '✓ You’re going',
     cancel: 'I can’t make it',
+    pendingApproval: 'Waiting for approval again. Your spot is still saved while the organizer’s edits are reviewed.',
     notFound: 'This event doesn’t exist or isn’t public.',
     back: 'Back',
   },
@@ -476,6 +479,8 @@ export const strings = {
     mis_id_taken: 'This MIS ID is already registered. Contact support.',
     roster_empty: 'No registrations yet.',
     event_not_editable: 'Completed or cancelled events can’t be changed.',
+    already_checked_in: 'You’ve already checked in, so you can’t cancel.',
+    checkin_code_expired: 'This check-in QR has expired. Scan the one on screen now.',
     invalid_checkin_code: 'This check-in QR is old or wrong. Scan the one on screen now.',
   },
 } as const;

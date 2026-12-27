@@ -120,7 +120,10 @@ export function useCheckIn(eventId: string) {
       if (error) throw new Error(error.message);
       return data as unknown as ScanResult;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['checked-in', eventId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['checked-in', eventId] });
+      queryClient.invalidateQueries({ queryKey: ['checked-in-registration'] });
+    },
   });
 }
 
@@ -129,6 +132,8 @@ export function useCheckinCode(eventId: string) {
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ['checkin-code', eventId],
+    // Codes belong to 20s server slots: refresh automatically while the projector is open.
+    refetchInterval: 20_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_checkin_code', { p_event_id: eventId });
       if (error) throw new Error(error.message);
@@ -154,6 +159,9 @@ export function useSelfCheckIn() {
       if (error) throw new Error(error.message);
       return data as unknown as { status: 'ok' | 'already'; event_title: string };
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
+      queryClient.invalidateQueries({ queryKey: ['checked-in-registration'] });
+    },
   });
 }

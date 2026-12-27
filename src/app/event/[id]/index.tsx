@@ -21,6 +21,7 @@ import {
   useCancelRegistration,
   useDownloadRoster,
   useEvent,
+  useIsCheckedIn,
   useMyRegistration,
   useRegister,
 } from '@/lib/api/events';
@@ -214,6 +215,7 @@ export default function EventDetailScreen() {
   const data = event.data;
   const title = data?.title ?? '';
   const isRegistered = registration.data?.status === 'registered';
+  const isCheckedIn = useIsCheckedIn(isRegistered ? registration.data?.id : undefined).data === true;
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
@@ -268,6 +270,9 @@ export default function EventDetailScreen() {
         <>
           <StageTitle>{title}</StageTitle>
           {data.is_verified ? <VerifiedBadge /> : null}
+          {data.status === 'pending' ? (
+            <Notice tone="warning">{isOrganizer ? strings.organizer.pendingApproval : t.pendingApproval}</Notice>
+          ) : null}
           {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
           {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
 
@@ -295,13 +300,16 @@ export default function EventDetailScreen() {
             }
           />
           {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
-          {isRegistered && !closed ? (
+          {isRegistered && !closed && !isCheckedIn ? (
             <Button
               label={t.cancel}
               variant="plain"
               loading={cancel.isPending}
               onPress={() => cancel.mutate(data.id!)}
             />
+          ) : null}
+          {isRegistered && !closed && isCheckedIn ? (
+            <Notice tone="success">{strings.tickets.checkedIn}</Notice>
           ) : null}
           {isOrganizer ? (
             <OrganizerPanel eventId={data.id!} startsAt={data.starts_at} status={data.status ?? ''} />
