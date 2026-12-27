@@ -18,8 +18,10 @@ export function usePortalAccess() {
   const role = profile?.role;
   return {
     role,
+    departmentId: profile?.department_id ?? null,
     isStaff: !!role && STAFF.includes(role),
     canCreateDirect: !!role && ['faculty', 'ad', 'admin', 'super_admin'].includes(role),
+    isAD: role === 'ad',
     isReviewer: !!role && ['ad', 'admin', 'super_admin'].includes(role),
     /** An approver without a department gets no requests. */
     needsDepartment: role === 'ad' && !profile?.department_id,
@@ -30,6 +32,24 @@ export function usePortalAccess() {
 
 function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
+}
+
+/** Events in one department (published, completed or cancelled; pending ones are in review_queue). */
+export function useDepartmentEvents(departmentId: number | null | undefined) {
+  return useQuery({
+    queryKey: ['department-events', departmentId],
+    enabled: typeof departmentId === 'number',
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('event_feed')
+        .select('*')
+        .eq('department_id', departmentId!)
+        .order('starts_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data as FeedEvent[];
+    },
+  });
 }
 
 /** Events I created or my club teams run, in every status (pending / rejected included). */
@@ -221,6 +241,7 @@ export function useDecide() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['review-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['department-events'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['clubs'] });
     },
