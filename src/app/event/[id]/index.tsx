@@ -24,6 +24,7 @@ import {
   useIsCheckedIn,
   useMyRegistration,
   useRegister,
+  useWaitingPosition,
 } from '@/lib/api/events';
 import {
   hasRegistrationDetails,
@@ -121,7 +122,21 @@ function RegistrationDetailsModal({
   );
 }
 
-function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; startsAt: string; status: string }) {
+function OrganizerPanel({
+  eventId,
+  startsAt,
+  status,
+  seatLimit,
+  registeredCount,
+  waitingCount,
+}: {
+  eventId: string;
+  startsAt: string;
+  status: string;
+  seatLimit: number | null;
+  registeredCount: number;
+  waitingCount: number;
+}) {
   const complete = useCompleteEvent(eventId);
   const cancelEvent = useCancelEvent(eventId);
   const csv = useDownloadRoster(eventId);
@@ -136,6 +151,9 @@ function OrganizerPanel({ eventId, startsAt, status }: { eventId: string; starts
   return (
     <View style={styles.panel}>
       <SectionTitle>{strings.organizer.title}</SectionTitle>
+      {seatLimit !== null ? (
+        <ThemedText type="smallBold">{strings.organizer.seatSummary(registeredCount, seatLimit, waitingCount)}</ThemedText>
+      ) : null}
       <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} />
       <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} />
       {editable ? <ListRow icon="edit" label={strings.organizer.edit} href={to('edit')} /> : null}
@@ -215,7 +233,14 @@ export default function EventDetailScreen() {
   const data = event.data;
   const title = data?.title ?? '';
   const isRegistered = registration.data?.status === 'registered';
+  const isWaiting = registration.data?.status === 'waiting';
+  const waitingPosition = useWaitingPosition(id, isWaiting);
   const isCheckedIn = useIsCheckedIn(isRegistered ? registration.data?.id : undefined).data === true;
+  const registeredCount = data?.registered_count ?? 0;
+  const waitingCount = data?.waiting_count ?? 0;
+  const seatLimit = data?.seat_limit ?? null;
+  const seatsLeft = seatLimit !== null ? Math.max(0, seatLimit - registeredCount) : null;
+  const isFull = seatLimit !== null && seatsLeft === 0;
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
@@ -235,7 +260,7 @@ export default function EventDetailScreen() {
   }
 
   const action =
-    data && (isRegistered || !closed) ? (
+    data && (isRegistered || isWaiting || !closed) ? (
       <View style={styles.actionInner}>
         {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
         <View style={styles.action}>
@@ -244,14 +269,31 @@ export default function EventDetailScreen() {
               <ThemedText style={styles.factValue} accessibilityRole="alert">
                 {t.registered}
               </ThemedText>
+            ) : isWaiting ? (
+              <ThemedText style={styles.factValue} accessibilityRole="alert">
+                {waitingPosition.data ? t.onWaitlist(waitingPosition.data) : t.onWaitlistUnknown}
+              </ThemedText>
+            ) : seatsLeft !== null ? (
+              <ThemedText style={styles.factValue}>
+                {isFull ? t.full : t.seatsLeft(seatsLeft)}
+              </ThemedText>
             ) : null}
-            <ThemedText type="small">{isRegistered && closed ? t.hasBadge : t.winBadge}</ThemedText>
+            <ThemedText type="small">
+              {isWaiting ? t.waitlistHint : isRegistered && closed ? t.hasBadge : t.winBadge}
+            </ThemedText>
           </View>
           {isRegistered ? (
             <Button label={t.viewTicket} icon="ticket" onPress={() => router.push('/tickets')} />
+          ) : isWaiting ? (
+            <Button
+              label={t.leaveWaitlist}
+              variant="secondary"
+              loading={cancel.isPending}
+              onPress={() => cancel.mutate(data.id!)}
+            />
           ) : (
             <Button
-              label={register.isPending ? t.registering : t.register}
+              label={register.isPending ? t.registering : isFull ? t.joinWaitlist : t.register}
               loading={register.isPending}
               disabled={registration.isPending}
               onPress={onRegisterPress}
@@ -312,7 +354,14 @@ export default function EventDetailScreen() {
             <Notice tone="success">{strings.tickets.checkedIn}</Notice>
           ) : null}
           {isOrganizer ? (
-            <OrganizerPanel eventId={data.id!} startsAt={data.starts_at} status={data.status ?? ''} />
+            <OrganizerPanel
+              eventId={data.id!}
+              startsAt={data.starts_at}
+              status={data.status ?? ''}
+              seatLimit={seatLimit}
+              registeredCount={registeredCount}
+              waitingCount={waitingCount}
+            />
           ) : null}
         </>
       ) : null}

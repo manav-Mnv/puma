@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 export type Ticket = {
   registrationId: string;
   ticketCode: string;
+  status: 'registered' | 'waiting';
   checkedInAt: string | null;
   event: FeedEvent;
 };
@@ -30,8 +31,8 @@ const cacheKey = (userId: string) => `edge.tickets.${userId}`;
 async function fetchTickets(): Promise<Ticket[]> {
   const { data: registrations, error } = await supabase
     .from('registrations')
-    .select('id, event_id, ticket_code')
-    .eq('status', 'registered');
+    .select('id, event_id, ticket_code, status')
+    .in('status', ['registered', 'waiting']);
   if (error) throw error;
   if (!registrations.length) return [];
 
@@ -49,6 +50,7 @@ async function fetchTickets(): Promise<Ticket[]> {
     .map((r) => ({
       registrationId: r.id,
       ticketCode: r.ticket_code,
+      status: r.status === 'waiting' ? ('waiting' as const) : ('registered' as const),
       checkedInAt: attendance.data.find((a) => a.registration_id === r.id)?.checked_in_at ?? null,
       event: events.data.find((e) => e.id === r.event_id)!,
     }))

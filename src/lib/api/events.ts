@@ -16,6 +16,7 @@ export type CreateEventInput = {
   starts_at: string;
   ends_at: string;
   club_id?: string;
+  seat_limit?: number | null;
 };
 
 const EVENT_CREATOR_ROLES = ['faculty', 'ad', 'admin', 'super_admin'] as const;
@@ -73,6 +74,19 @@ export function useMyRegistration(eventId: string | undefined) {
   });
 }
 
+export function useWaitingPosition(eventId: string | undefined, enabled: boolean) {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['waiting-position', eventId, session?.user.id],
+    enabled: !!eventId && !!session && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('waiting_position', { p_event_id: eventId! });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+  });
+}
+
 export function useIsCheckedIn(registrationId: string | undefined) {
   return useQuery({
     queryKey: ['checked-in-registration', registrationId],
@@ -93,6 +107,8 @@ function useInvalidateEvent() {
   const queryClient = useQueryClient();
   return (registration: Registration) => {
     queryClient.setQueryData(['registration', registration.event_id, registration.user_id], registration);
+    queryClient.invalidateQueries({ queryKey: ['waiting-position', registration.event_id] });
+    queryClient.invalidateQueries({ queryKey: ['tickets'] });
     queryClient.invalidateQueries({ queryKey: ['event', registration.event_id] });
     queryClient.invalidateQueries({ queryKey: ['events'] });
   };

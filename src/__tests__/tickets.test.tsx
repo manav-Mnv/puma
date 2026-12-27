@@ -49,6 +49,7 @@ describe('TicketsScreen', () => {
         {
           registrationId: 'r1',
           ticketCode: CODE,
+          status: 'registered',
           checkedInAt: '2026-11-05T11:40:00Z',
           event: { id: ID, title: 'Swift Workshop', venue: 'Seminar Hall 2', starts_at: '2026-11-05T11:30:00Z', ends_at: '2026-11-05T13:30:00Z' },
         },
@@ -59,6 +60,25 @@ describe('TicketsScreen', () => {
     expect(screen.getByTestId('ticket-code')).toHaveTextContent(CODE);
     expect(screen.getByText('✓ Checked in')).toBeTruthy();
     expect(screen.getByText(/Offline/)).toBeTruthy();
+  });
+
+  it('shows a waiting-list event without a QR code or ticket code', async () => {
+    mockTickets = {
+      offline: false,
+      tickets: [
+        {
+          registrationId: 'r2',
+          ticketCode: CODE,
+          status: 'waiting',
+          checkedInAt: null,
+          event: { id: ID, title: 'Full Lab', venue: 'Lab 1', starts_at: '2026-11-05T11:30:00Z', ends_at: '2026-11-05T13:30:00Z' },
+        },
+      ],
+    };
+    await render(<TicketsScreen />);
+    expect(screen.getByText('Waiting list')).toBeTruthy();
+    expect(screen.queryByLabelText('Ticket QR code for Full Lab')).toBeNull();
+    expect(screen.queryByTestId('ticket-code')).toBeNull();
   });
 });
 

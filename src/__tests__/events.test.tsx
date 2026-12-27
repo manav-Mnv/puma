@@ -15,6 +15,10 @@ let mockCheckingRole = false;
 let mockClubs: { id: string; name: string }[] = [];
 let mockRegistration: { id?: string; status: string } | null = null;
 let mockCheckedIn = false;
+let mockSeatLimit: number | null = null;
+let mockRegisteredCount = 3;
+let mockWaitingCount = 0;
+let mockWaitingPosition: number | null = null;
 
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {
@@ -43,13 +47,16 @@ jest.mock('@/lib/api/events', () => ({
       club_id: mockClubId,
       status: mockEventStatus,
       is_verified: true,
-      registered_count: 3,
+      registered_count: mockRegisteredCount,
+      seat_limit: mockSeatLimit,
+      waiting_count: mockWaitingCount,
       // Already started, so the organizer can complete it.
       starts_at: '2026-10-01T11:30:00.000Z',
       ends_at: '2026-10-01T13:30:00.000Z',
     },
   }),
   useMyRegistration: () => ({ isPending: false, data: mockRegistration }),
+  useWaitingPosition: () => ({ isPending: false, data: mockWaitingPosition }),
   useIsCheckedIn: () => ({ data: mockCheckedIn }),
   useRegister: () => ({ mutate: mockRegister, isPending: false, error: null }),
   useCancelRegistration: () => ({ mutate: jest.fn(), isPending: false, error: null }),
@@ -94,6 +101,10 @@ beforeEach(() => {
   mockCheckedIn = false;
   mockClubId = null;
   mockEventStatus = 'published';
+  mockSeatLimit = null;
+  mockRegisteredCount = 3;
+  mockWaitingCount = 0;
+  mockWaitingPosition = null;
 });
 
 /** Opens a time field, taps the hour (pm by default) and closes it again. */
@@ -262,6 +273,30 @@ describe('EventDetailScreen', () => {
     mockEventStatus = 'pending';
     await render(<EventDetailScreen />);
     expect(screen.getByText(/Waiting for approval again/)).toBeTruthy();
+  });
+
+  it('shows seats left when a seat limit is set', async () => {
+    mockSeatLimit = 15;
+    mockRegisteredCount = 3;
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('12 seats left')).toBeTruthy();
+  });
+
+  it('switches to waiting list button when full, and shows position + leave button when waiting', async () => {
+    mockSeatLimit = 50;
+    mockRegisteredCount = 50;
+    mockWaitingCount = 7;
+    mockIsOrganizer = true;
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('50 of 50 seats, 7 waiting')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Join the waiting list' })).toBeTruthy();
+
+    mockIsOrganizer = false;
+    mockRegistration = { status: 'waiting' };
+    mockWaitingPosition = 3;
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('You are number 3 in the line')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leave the line' })).toBeTruthy();
   });
 });
 
