@@ -107,6 +107,25 @@ export const strings = {
       cancelled: 'Cancelled',
     } as Record<string, string>,
   },
+  ad: {
+    open: 'Department portal',
+    detail: 'Approvals, clubs and events',
+    title: 'Department',
+    noEntry: 'Only department approvers (AD/HOD) can open this page.',
+    department: (name: string) => `Department: ${name}`,
+    waiting: 'Waiting for you',
+    waitingEmpty: 'Nothing waiting for your approval.',
+    clubs: 'Clubs in your department',
+    clubsEmpty: 'No clubs in your department yet.',
+    clubStatus: {
+      approved: 'Approved',
+      pending: 'Pending approval',
+      rejected: 'Rejected',
+      archived: 'Closed',
+    } as Record<string, string>,
+    events: 'Events in your department',
+    eventsEmpty: 'No events in your department yet.',
+  },
   superAdmin: {
     title: 'Super Admin console',
     stats: {

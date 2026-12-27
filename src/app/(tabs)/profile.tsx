@@ -117,6 +117,9 @@ export default function ProfileScreen() {
             <View style={[styles.sheet, wide && styles.sheetWide]}>
               <View style={styles.sheetInner}>
                 <View>
+                  {access.isAD ? (
+                    <ListRow icon="shield" label={strings.ad.open} detail={strings.ad.detail} href="/ad" />
+                  ) : null}
                   {access.isStaff ? (
                     <ListRow icon="gear" label={strings.portal.open} detail={strings.portal.detail} href="/manage" />
                   ) : null}

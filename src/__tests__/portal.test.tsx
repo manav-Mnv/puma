@@ -28,12 +28,18 @@ describe('Manage portal', () => {
     expect(screen.queryByText('Approval queue')).toBeNull();
   });
 
-  it('shows the approval queue to ADs but not faculty', async () => {
-    mockAccess = { isStaff: true, role: 'faculty', isReviewer: false };
+  it('shows the approval queue to Admins, links ADs to /ad, and hides both from faculty', async () => {
+    mockAccess = { isStaff: true, role: 'faculty', isAdmin: false, isAD: false };
     await render(<ManagePortal />);
     expect(screen.queryByText('Approval queue')).toBeNull();
+    expect(screen.queryByText('Department portal')).toBeNull();
 
-    mockAccess = { isStaff: true, role: 'ad', isReviewer: true };
+    mockAccess = { isStaff: true, role: 'ad', isAdmin: false, isAD: true };
+    await render(<ManagePortal />);
+    expect(screen.queryByText('Approval queue')).toBeNull();
+    expect(screen.getByText('Department portal')).toBeTruthy();
+
+    mockAccess = { isStaff: true, role: 'admin', isAdmin: true, isAD: false };
     await render(<ManagePortal />);
     expect(screen.getByText('Swift Coding Club')).toBeTruthy();
     expect(screen.getByText(/Overdue/)).toBeTruthy();

@@ -13,23 +13,24 @@ const t = strings.addClub;
 
 /** For approvers and Admins. The student has already met them in person. */
 export default function AddClubScreen() {
-  const { isReviewer, isAdmin, needsDepartment } = usePortalAccess();
+  const { isReviewer, isAD, isAdmin, needsDepartment } = usePortalAccess();
   const add = useAddClub();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [lead, setLead] = useState('');
   const [departmentId, setDepartmentId] = useState<number | null>(null);
+  const backTo = isAD ? '/ad' : '/clubs';
 
   if (!isReviewer || needsDepartment) {
     return (
-      <Screen title={t.title} backTo="/clubs">
+      <Screen title={t.title} backTo={backTo}>
         <Notice tone={isReviewer ? 'warning' : 'info'}>{isReviewer ? t.needsDepartment : t.staffOnly}</Notice>
       </Screen>
     );
   }
 
   return (
-    <Screen title={t.title} backTo="/clubs">
+    <Screen title={t.title} backTo={backTo}>
       <ThemedText>{t.hint}</ThemedText>
       <TextField label={t.name} value={name} onChangeText={setName} maxLength={80} />
       <TextField label={t.description} value={description} onChangeText={setDescription} maxLength={2000} />
