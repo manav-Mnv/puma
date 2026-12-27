@@ -3,6 +3,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { LegalLinks } from '@/components/legal';
 import { ListRow } from '@/components/list-row';
 import { Pile } from '@/components/pile';
 import { Card, Notice } from '@/components/screen';
@@ -130,6 +131,7 @@ export default function ProfileScreen() {
                     <ThemedText type="small">{strings.install.android}</ThemedText>
                   </Card>
                 ) : null}
+                <LegalLinks />
                 <Button
                   label={strings.profile.signOut}
                   icon="exit"

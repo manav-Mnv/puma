@@ -186,4 +186,10 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(visitor.getByText('Ravi Shah')).toBeVisible();
   await visitor.goto('/verify/EDGE-0000000000');
   await expect(visitor.getByText('Not one of ours')).toBeVisible();
+
+  // Signed-out visitors can also read Terms and Privacy pages.
+  await visitor.goto('/privacy');
+  await expect(visitor.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
+  await visitor.goto('/terms');
+  await expect(visitor.getByRole('heading', { name: 'Terms of Use' })).toBeVisible();
 });
