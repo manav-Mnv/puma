@@ -502,6 +502,104 @@ export const strings = {
     checkin_code_expired: 'This check-in QR has expired. Scan the one on screen now.',
     invalid_checkin_code: 'This check-in QR is old or wrong. Scan the one on screen now.',
   },
+  legal: {
+    termsLabel: 'Terms of Use',
+    privacyLabel: 'Privacy Policy',
+    readTerms: 'Read Terms of Use',
+    readPrivacy: 'Read Privacy Policy',
+    updated: 'Updated December 2026 · Parul University',
+    draftNote: 'Draft prepared for Parul University review before full campus launch.',
+    privacy: {
+      title: 'Privacy Policy',
+      intro:
+        'EDGE handles Parul University campus event data under the Digital Personal Data Protection Act, 2023. Here is what we save, why, and who can see it.',
+      sections: [
+        {
+          heading: 'What EDGE saves about you',
+          items: [
+            'Account and profile: full name, Google photo, @paruluniversity.ac.in email or personal Gmail, student ID or staff MIS ID and designation, institute, department, and consent time.',
+            'Event registration details: when you register for an event (or sign up as staff), EDGE saves your course, year, semester, hosteller/day-scholar status, and 10-digit Indian mobile number. Gender is not collected.',
+            'Events, waiting lists and attendance: events you register for, waiting-list queue position, cancellations, ticket codes, check-in timestamps, and check-in method.',
+            'Certificates and clubs: issued certificate details (name, student ID, event title, date, issuer, and certificate ID), plus clubs you join or help organize.',
+            'Alerts, tokens and audit log: event notifications, up to 5 Expo Push device tokens per account, and an activity log of club, role, and event changes.',
+            'On your device and crash reports: tickets and session state are cached offline in device storage until sign out. Crash reports (when enabled) keep personal PII off and strip names, emails, phones, student IDs, ticket codes, and link tokens before sending.',
+          ],
+        },
+        {
+          heading: 'Why we save it',
+          items: [
+            'Verify whether you signed in with an official Parul University account or a student ID.',
+            'Manage event seats, FIFO waiting lists, offline QR tickets, and single-use door check-ins.',
+            'Issue verifiable certificates after completed events and send reminders or waitlist alerts.',
+          ],
+        },
+        {
+          heading: 'Who can see your data',
+          items: [
+            'Your phone number and personal email are private to your own account.',
+            'Event organizers and department approvers see academic roster fields only (name, student ID, Parul email, verification status, course, year, and check-in status)—never your phone number or personal email.',
+            'Club teams see fellow members’ names and the last 4 digits of their student IDs to manage teams.',
+            'Anyone who scans a certificate QR or opens its verification link sees only whether that certificate ID is valid, the attendee name, event title, date, and issuer.',
+            'Department approvers (ADs), Admins, and Super Admins see only the approvals, role tools, and change log allowed by database security rules.',
+          ],
+        },
+        {
+          heading: 'How long we keep it',
+          items: [
+            'In-app notifications are deleted automatically after 90 days.',
+            'Push notification tokens are cleared when you sign out, and offline cached tickets are wiped on sign out.',
+            'Profile, attendance, and certificate records remain while your account exists so your badge pile and certificate verification keep working.',
+          ],
+        },
+        {
+          heading: 'Fix or delete your data',
+          items: [
+            'If your student ID or MIS ID was typed wrongly, or if you want to request account deletion or data correction, contact the EDGE coordinators or Student Affairs at Parul University.',
+            'Self-serve account deletion is scheduled before public store release. Note that deleting an account removes linked certificates from verification.',
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: 'Terms of Use',
+      intro:
+        'By signing in to EDGE, you agree to follow these campus rules for Parul University events, clubs, and certificates.',
+      sections: [
+        {
+          heading: 'Who can use EDGE',
+          items: [
+            'Parul University students signing in with @paruluniversity.ac.in or a personal Google account paired with a valid Parul student/enrollment ID.',
+            'Parul University faculty and staff signing in with an @paruluniversity.ac.in account.',
+            'Each student ID and MIS ID may belong to only one EDGE account.',
+          ],
+        },
+        {
+          heading: 'What is not allowed',
+          items: [
+            'Claiming another person’s student ID, MIS ID, or email address.',
+            'Creating misleading clubs or events, or trying to bypass department approvals, seat limits, or waiting lists.',
+            'Probing, scraping, or interfering with EDGE servers, QR verification endpoints, or database rules.',
+          ],
+        },
+        {
+          heading: 'Check-in rules and cheating',
+          items: [
+            'Attendance check-in is strictly for people physically present at the event.',
+            'Do not photograph, screenshot, share, or forward the rotating projector check-in QR code or another student’s ticket QR.',
+            'Expired, copied, or remote check-in codes are refused automatically. Organizers, department approvers, and Admins may cancel fraudulent check-ins, revoke organizer rights, or escalate misuse to Parul University authorities.',
+          ],
+        },
+        {
+          heading: 'Events, certificates and availability',
+          items: [
+            'Club events go live only after approval from the club’s department approver, and material edits require re-approval.',
+            'Certificates are issued only for verified attendance on completed events and can be checked by anyone via their serial link.',
+            'EDGE is provided for Parul University campus events on a best-effort basis without warranty.',
+          ],
+        },
+      ],
+    },
+  },
 } as const;
 
 export type ErrorCode = keyof typeof strings.errors;

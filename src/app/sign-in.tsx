@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { LegalLinks } from '@/components/legal';
 import { OpenInApp } from '@/components/open-in-app';
 import { Pile } from '@/components/pile';
 import { Notice } from '@/components/screen';
@@ -124,6 +125,7 @@ export default function SignInScreen() {
             <OpenInApp />
             {EMAIL_LOGIN ? <EmailForm busy={google.isPending} /> : null}
             <ThemedText type="small">{strings.signIn.noParulMail}</ThemedText>
+            <LegalLinks />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

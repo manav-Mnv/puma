@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChipGroup } from '@/components/chip-group';
+import { LegalLinks } from '@/components/legal';
 import { Notice } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -217,6 +218,7 @@ export default function OnboardingScreen() {
               {isUnverified ? <Notice tone="warning">{t.unverifiedNote}</Notice> : null}
 
               <Checkbox label={t.consent} checked={form.consent} onChange={(v) => set('consent', v)} />
+              <LegalLinks />
 
               {complete.error ? <Notice tone="danger">{errorMessage(complete.error)}</Notice> : null}
 

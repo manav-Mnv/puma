@@ -121,8 +121,10 @@ function RootNavigator({ restored }: { restored: boolean }) {
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
-        {/* Public: anyone can verify a certificate from its QR, signed in or not. */}
+        {/* Public: anyone can verify a certificate from its QR or read Terms/Privacy, signed in or not. */}
         <Stack.Screen name="verify/[serial]" />
+        <Stack.Screen name="privacy" />
+        <Stack.Screen name="terms" />
       </Stack>
     </WithLoadingPage>
   );
