@@ -174,3 +174,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** `edge.atparul.workers.dev` in the app links, Android app links, deploy check and Worker name.
 - **Evidence:** tsc 0, Jest 103/103.
 - **Not checked:** that Cloudflare accepts the name `atparul` (only its change screen can tell), and sign-in on the new address.
+
+### [2026-12-28] Manager (Antigravity) · T22–T25, T27–T28, T31, T33–T34, T40–T41, T46 · Live rollout, /ad, legal/backup drill, APK & PR hygiene
+- **Status:** DONE (awaiting `#39` T29 from Party B, Umang Sir sign-off on `#48`, and `#46` offline tasks)
+- **Did:** Merged and deployed `T23` (#58), `T24` (#33), `T40` (#34), `T41` (#43), `T27` (#59), `T25` (#70), `T28` (#73), `T31` (#71), `T33` (#88 legal pages + #90 isolated local backup restore drill in `docs/08_CICD_AND_REPO.md`), and `T34` (#89 `/ad` portal). Updated Dependabot SDK 57 guards (#82), merged #85, closed #84/#86/#87, requested `@dependabot rebase` on #83. Ran `mobile-build` on `ef069aa` (`52165364557`). Synced `logs/TASKS.md`, `logs/HANDOFF.md`, and `logs/AGENT_LOG.md`.
+- **Evidence:** Live web `https://edge.atparul.workers.dev` (`/privacy`, `/terms`, `/ad` browser-verified with 0 console/network errors); `db-deploy` `52145590942` green on `c95386b`; isolated backup restore drill completed in 2.92 s with matching counts (`14` auth_users/profiles, `10` events, `19` registrations, `1` certificate); `mobile-build` `52165364557` succeeded.
+- **Left off at:** DB lane cleared on `#39` (T29) for Party B; `#49` (T32) waits for `#39`; `#21` and `#23` await Party A's merge/close decision.
+- **Next:** Party A completes `#46` & `#48` review with Umang Sir and decides `#21`/`#23`; review `#39` when opened, then build `#49`.
+- **Manager verdict:** VERIFIED
