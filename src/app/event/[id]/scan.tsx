@@ -6,7 +6,7 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Motion } from '@/components/motion';
 import { QrCamera } from '@/components/qr-camera';
-import { Screen } from '@/components/screen';
+import { Notice, Screen } from '@/components/screen';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -30,6 +30,7 @@ export default function ScanScreen() {
   const [manualCode, setManualCode] = useState('');
   // Camera fires many events per second for the same code; only handle one at a time.
   const busy = useRef(false);
+  const accessLost = count.error instanceof Error && count.error.message === 'not_event_organizer';
 
   function finish(next: Outcome) {
     buzz(next.kind === 'error' ? 'error' : next.result.status === 'ok' ? 'success' : 'warning');
@@ -72,7 +73,9 @@ export default function ScanScreen() {
         </ThemedText>
       </View>
 
-      {outcome ? (
+      {accessLost ? (
+        <Notice tone="danger">{t.helperRemoved}</Notice>
+      ) : outcome ? (
         <OutcomeCard outcome={outcome} onNext={next} />
       ) : (
         <>

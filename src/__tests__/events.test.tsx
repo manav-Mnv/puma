@@ -66,8 +66,16 @@ jest.mock('@/lib/api/events', () => ({
 }));
 
 let mockIsOrganizer = false;
+let mockCanCheckIn = false;
+const mockAddHelper = jest.fn();
+const mockRemoveHelper = jest.fn();
+let mockHelpers: { user_id: string; full_name: string | null; id_ending: string | null; added_at: string }[] = [];
 jest.mock('@/lib/api/tickets', () => ({
   useIsEventOrganizer: () => ({ data: mockIsOrganizer }),
+  useCanCheckIn: () => ({ data: mockCanCheckIn }),
+  useEventHelpers: () => ({ data: mockHelpers, error: null }),
+  useAddEventHelper: () => ({ mutate: mockAddHelper, isPending: false, error: null }),
+  useRemoveEventHelper: () => ({ mutate: mockRemoveHelper, isPending: false, error: null, variables: undefined }),
 }));
 
 jest.mock('@/lib/api/portal', () => ({
@@ -92,6 +100,10 @@ beforeEach(() => {
   jest.restoreAllMocks();
   mockComplete.mockClear();
   mockIsOrganizer = false;
+  mockCanCheckIn = false;
+  mockAddHelper.mockClear();
+  mockRemoveHelper.mockClear();
+  mockHelpers = [];
   mockCreate.mockClear();
   mockRegister.mockClear();
   mockSaveDetails.mockClear();
@@ -240,6 +252,31 @@ describe('EventDetailScreen', () => {
     mockIsOrganizer = true;
     await render(<EventDetailScreen />);
     expect(screen.getByRole('button', { name: 'Scan tickets' })).toBeTruthy();
+  });
+
+  it('shows only "Scan tickets" to a helper, without organizer tools', async () => {
+    mockIsOrganizer = false;
+    mockCanCheckIn = true;
+    await render(<EventDetailScreen />);
+    expect(screen.getByRole('button', { name: 'Scan tickets' })).toBeTruthy();
+    expect(screen.getByText('You’re a check-in helper for this event.')).toBeTruthy();
+    expect(screen.queryByText('Run this event')).toBeNull();
+    expect(screen.queryByText('Helpers')).toBeNull();
+  });
+
+  it('lets the host add and remove helpers', async () => {
+    mockIsOrganizer = true;
+    mockHelpers = [{ user_id: 'h1', full_name: 'Helper One', id_ending: '0001', added_at: '2026-10-01T10:00:00Z' }];
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('Helper One')).toBeTruthy();
+    expect(screen.getByText('1 of 10 helpers')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Helper student ID'), '25UG200002');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add helper' }));
+    expect(mockAddHelper).toHaveBeenCalledWith('25UG200002', expect.anything());
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
+    expect(mockRemoveHelper).toHaveBeenCalledWith('h1');
   });
 
   it('asks the organizer to confirm before completing the event', async () => {

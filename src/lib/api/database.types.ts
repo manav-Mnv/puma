@@ -220,6 +220,17 @@ export type Database = {
         Update: never
         Relationships: []
       }
+      event_helpers: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          event_id: string
+          user_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -419,6 +430,24 @@ export type Database = {
       verify_certificate: { Args: { p_serial: string }; Returns: Json }
       event_checked_in_count: { Args: { p_event_id: string }; Returns: number }
       is_event_organizer: { Args: { p_event_id: string }; Returns: boolean }
+      can_check_in: { Args: { p_event_id: string }; Returns: boolean }
+      event_helpers_list: {
+        Args: { p_event_id: string }
+        Returns: {
+          user_id: string
+          full_name: string | null
+          id_ending: string | null
+          added_at: string
+        }[]
+      }
+      add_event_helper: {
+        Args: { p_event_id: string; p_student_id: string }
+        Returns: Json
+      }
+      remove_event_helper: {
+        Args: { p_event_id: string; p_user_id: string }
+        Returns: undefined
+      }
       cancel_registration: {
         Args: { p_event_id: string }
         Returns: Database["public"]["Tables"]["registrations"]["Row"]

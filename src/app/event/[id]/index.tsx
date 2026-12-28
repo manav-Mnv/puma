@@ -32,7 +32,13 @@ import {
   useSaveRegistrationDetails,
   type RegistrationDetailsInput,
 } from '@/lib/api/profile';
-import { useIsEventOrganizer } from '@/lib/api/tickets';
+import {
+  useAddEventHelper,
+  useCanCheckIn,
+  useEventHelpers,
+  useIsEventOrganizer,
+  useRemoveEventHelper,
+} from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
@@ -122,6 +128,69 @@ function RegistrationDetailsModal({
   );
 }
 
+function HelpersSection({ eventId }: { eventId: string }) {
+  const helpers = useEventHelpers(eventId, true);
+  const addHelper = useAddEventHelper(eventId);
+  const removeHelper = useRemoveEventHelper(eventId);
+  const [studentId, setStudentId] = useState('');
+  const list = helpers.data ?? [];
+  const full = list.length >= 10;
+  const error = addHelper.error ?? removeHelper.error ?? helpers.error;
+
+  return (
+    <View style={styles.helpers}>
+      <SectionTitle>{strings.helpers.title}</SectionTitle>
+      <ThemedText type="small">{strings.helpers.hint}</ThemedText>
+      <ThemedText type="smallBold">{strings.helpers.limit(list.length)}</ThemedText>
+      {list.length ? (
+        <View style={styles.helperList}>
+          {list.map((h) => (
+            <View key={h.user_id} style={styles.helperRow}>
+              <View style={styles.flex}>
+                <ThemedText type="smallBold">{h.full_name ?? strings.helpers.noName}</ThemedText>
+                {h.id_ending ? (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {strings.helpers.idEnding(h.id_ending)}
+                  </ThemedText>
+                ) : null}
+              </View>
+              <Button
+                label={strings.helpers.remove}
+                variant="plain"
+                loading={removeHelper.isPending && removeHelper.variables === h.user_id}
+                onPress={() => removeHelper.mutate(h.user_id)}
+              />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          {strings.helpers.empty}
+        </ThemedText>
+      )}
+      <TextField
+        label={strings.helpers.studentIdLabel}
+        value={studentId}
+        onChangeText={setStudentId}
+        autoCapitalize="characters"
+        autoCorrect={false}
+      />
+      <Button
+        label={strings.helpers.add}
+        variant="secondary"
+        disabled={!studentId.trim() || full}
+        loading={addHelper.isPending}
+        onPress={() => {
+          addHelper.mutate(studentId.trim(), {
+            onSuccess: () => setStudentId(''),
+          });
+        }}
+      />
+      {error ? <Notice tone="danger">{errorMessage(error)}</Notice> : null}
+    </View>
+  );
+}
+
 function OrganizerPanel({
   eventId,
   startsAt,
@@ -198,6 +267,7 @@ function OrganizerPanel({
         <Notice tone="success">{strings.complete.done(complete.data.issued, complete.data.total)}</Notice>
       ) : null}
       {error ? <Notice tone="danger">{errorMessage(error)}</Notice> : null}
+      <HelpersSection eventId={eventId} />
     </View>
   );
 }
@@ -227,6 +297,7 @@ export default function EventDetailScreen() {
   const register = useRegister();
   const cancel = useCancelRegistration();
   const isOrganizer = useIsEventOrganizer(id).data === true;
+  const canCheckIn = useCanCheckIn(id).data === true;
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [needsDetails, setNeedsDetails] = useState(false);
 
@@ -362,6 +433,15 @@ export default function EventDetailScreen() {
               registeredCount={registeredCount}
               waitingCount={waitingCount}
             />
+          ) : canCheckIn ? (
+            <View style={styles.panel}>
+              <ThemedText type="small">{strings.helpers.helperAccess}</ThemedText>
+              <Button
+                label={strings.scan.open}
+                icon="scan"
+                onPress={() => router.push(`/event/${data.id!}/scan` as Href)}
+              />
+            </View>
           ) : null}
         </>
       ) : null}
@@ -387,6 +467,9 @@ const styles = StyleSheet.create({
   factLink: { flex: 1 },
   underlined: { textDecorationLine: 'underline' },
   panel: { gap: Spacing.two },
+  helpers: { gap: Spacing.two, marginTop: Spacing.two },
+  helperList: { gap: Spacing.one },
+  helperRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   actionInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.two },
   action: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   modalScroll: { flexGrow: 1, padding: Spacing.four, paddingTop: Spacing.five },

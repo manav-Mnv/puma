@@ -98,6 +98,67 @@ export function useIsEventOrganizer(eventId: string | undefined) {
   });
 }
 
+export function useCanCheckIn(eventId: string | undefined) {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['can-check-in', eventId, session?.user.id],
+    enabled: !!eventId && !!session,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('can_check_in', { p_event_id: eventId! });
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+export type EventHelper = {
+  user_id: string;
+  full_name: string | null;
+  id_ending: string | null;
+  added_at: string;
+};
+
+export function useEventHelpers(eventId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['event-helpers', eventId],
+    enabled: !!eventId && enabled,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('event_helpers_list', { p_event_id: eventId! });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as EventHelper[];
+    },
+  });
+}
+
+export function useAddEventHelper(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (studentId: string) => {
+      const { data, error } = await supabase.rpc('add_event_helper', {
+        p_event_id: eventId,
+        p_student_id: studentId,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-helpers', eventId] }),
+  });
+}
+
+export function useRemoveEventHelper(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc('remove_event_helper', {
+        p_event_id: eventId,
+        p_user_id: userId,
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-helpers', eventId] }),
+  });
+}
+
 export function useCheckedInCount(eventId: string) {
   return useQuery({
     queryKey: ['checked-in', eventId],

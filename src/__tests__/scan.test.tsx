@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import ScanScreen from '@/app/event/[id]/scan';
 
 const mockCheckIn = jest.fn();
+let mockCountError: Error | null = null;
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
@@ -19,12 +20,13 @@ jest.mock('@/lib/api/events', () => ({
 }));
 
 jest.mock('@/lib/api/tickets', () => ({
-  useCheckedInCount: () => ({ data: 4, error: null }),
+  useCheckedInCount: () => ({ data: mockCountError ? undefined : 4, error: mockCountError }),
   useCheckIn: () => ({ mutate: mockCheckIn, isPending: false }),
 }));
 
 beforeEach(() => {
   mockCheckIn.mockReset();
+  mockCountError = null;
 });
 
 async function typeCode(code: string) {
@@ -69,5 +71,12 @@ describe('ScanScreen', () => {
     await render(<ScanScreen />);
     await typeCode('abc123');
     expect(screen.getByText('✕ This ticket is for a different event.')).toBeTruthy();
+  });
+
+  it('shows a clear message and hides scanner when a helper is removed', async () => {
+    mockCountError = new Error('not_event_organizer');
+    await render(<ScanScreen />);
+    expect(screen.getByText('You no longer have scanner access for this event.')).toBeTruthy();
+    expect(screen.queryByLabelText('Or type the ticket code')).toBeNull();
   });
 });
