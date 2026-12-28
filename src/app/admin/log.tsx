@@ -22,6 +22,8 @@ export function describe(entry: LogEntry): string[] {
   if (entry.action === 'role_changed') {
     lines.push(t.change(roles[String(d.from)] ?? '', roles[String(d.to)] ?? ''));
     if (d.department) lines.push(String(d.department));
+  } else if (entry.action === 'student_id_changed') {
+    lines.push(d.freed ? t.freedId : t.updatedId(String(d.from_ending ?? ''), String(d.to_ending ?? '')));
   } else if (entry.action === 'club_department_changed') {
     lines.push(t.change(String(d.from ?? t.none), String(d.to ?? t.none)));
   } else if (entry.action === 'event_edited') {
@@ -40,9 +42,14 @@ export function describe(entry: LogEntry): string[] {
 
 function LogRow({ entry }: { entry: LogEntry }) {
   const theme = useTheme();
-  const aboutPerson = ['role_changed', 'team_added', 'team_removed', 'helper_added', 'helper_removed'].includes(
-    entry.action
-  );
+  const aboutPerson = [
+    'role_changed',
+    'student_id_changed',
+    'team_added',
+    'team_removed',
+    'helper_added',
+    'helper_removed',
+  ].includes(entry.action);
   const about = [aboutPerson ? (entry.person_name ?? t.deleted) : null, entry.subject].filter(Boolean).join(', ');
   return (
     <View style={[styles.row, { borderColor: theme.border }]}>

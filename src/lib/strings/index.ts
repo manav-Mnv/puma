@@ -400,6 +400,16 @@ export const strings = {
     departmentName: 'Department name',
     institute: 'Institute',
     save: 'Add department',
+    editId: 'Fix or free student ID',
+    studentIdLabel: 'Student or enrollment ID',
+    reasonLabel: 'Reason (required)',
+    reasonHint: 'Written to the change log (at least 3 characters).',
+    saveId: 'Save ID',
+    freeId: 'Free this ID',
+    cancelIdEdit: 'Cancel',
+    noId: 'No student ID set.',
+    idSaved: (name: string, studentId: string | null) =>
+      studentId ? `${name} now has student ID ${studentId}.` : `${name}’s student ID was cleared.`,
   },
   log: {
     title: 'Change log',
@@ -411,9 +421,12 @@ export const strings = {
     deleted: 'Deleted account',
     change: (from: string, to: string) => `${from} to ${to}`,
     none: 'none',
+    freedId: 'Student ID cleared (account must sign up again)',
+    updatedId: (from: string, to: string) => `Student ID ending ${from || 'none'} to ${to}`,
     fields: { title: 'Title', venue: 'Place', starts_at: 'Start', ends_at: 'End', description: 'Description changed' },
     actions: {
       role_changed: 'Role changed',
+      student_id_changed: 'Student ID changed',
       team_added: 'Added to a club team',
       team_removed: 'Removed from a club team',
       club_requested: 'Club requested',
@@ -474,6 +487,13 @@ export const strings = {
     signOut: 'Sign out',
     verified: 'Verified',
     unverified: 'Unverified',
+    deleteAccount: 'Delete my account',
+    deleteTitle: 'Delete your EDGE account?',
+    deleteWarning:
+      'This permanently deletes your profile, student ID, event registrations, waiting-list seats, attendance, certificates (their verification QR links stop working), club memberships, notifications, and sign-in. Audit logs keep only anonymized actions without your name.',
+    deleteConfirm: 'Yes, delete my account',
+    deleteCancel: 'Keep my account',
+    deleteGuide: 'How account deletion works',
   },
   errors: {
     generic: 'Something went wrong. Please try again.',
@@ -536,10 +556,17 @@ export const strings = {
     already_checked_in: 'You’ve already checked in, so you can’t cancel.',
     checkin_code_expired: 'This check-in QR has expired. Scan the one on screen now.',
     invalid_checkin_code: 'This check-in QR is old or wrong. Scan the one on screen now.',
+    reason_required: 'Write a reason (at least 3 characters) for the change log.',
+    student_id_already_free: 'This account does not have a student ID to clear.',
+    student_id_unchanged: 'Enter a different student ID or tap Free this ID.',
+    cannot_delete_super_admin: 'The Super Admin account cannot self-delete.',
+    cannot_delete_account_with_records:
+      'Accounts that created events, scanned tickets, approved requests, or lead clubs cannot self-delete because university records depend on them. Contact an Admin for help.',
   },
   legal: {
     termsLabel: 'Terms of Use',
     privacyLabel: 'Privacy Policy',
+    deleteLabel: 'Delete account',
     readTerms: 'Read Terms of Use',
     readPrivacy: 'Read Privacy Policy',
     updated: 'Updated December 2026 · Parul University',
@@ -589,8 +616,38 @@ export const strings = {
         {
           heading: 'Fix or delete your data',
           items: [
-            'If your student ID or MIS ID was typed wrongly, or if you want to request account deletion or data correction, contact the EDGE coordinators or Student Affairs at Parul University.',
-            'Self-serve account deletion is scheduled before public store release. Note that deleting an account removes linked certificates from verification.',
+            'If your student ID or MIS ID was typed wrongly, an Admin can fix or free it with a logged reason, or you can contact Student Affairs at Parul University.',
+            'You can delete your own account any time in Profile → Delete my account, or review the steps at edge.atparul.workers.dev/delete-account.',
+            'Deleting an account permanently deletes your profile, registrations, waiting-list positions, attendance, and linked certificates (their verification QR codes become invalid).',
+          ],
+        },
+      ],
+    },
+    deleteAccount: {
+      title: 'Delete your account',
+      intro:
+        'You can delete your EDGE account permanently inside the app or by contacting Parul University Student Affairs. Here is what happens when you delete it.',
+      sections: [
+        {
+          heading: 'How to delete in EDGE',
+          items: [
+            'Open EDGE on your phone or at edge.atparul.workers.dev and sign in with your Google account.',
+            'Go to the My pile (Profile) tab, tap Delete my account, review what is removed, and confirm.',
+          ],
+        },
+        {
+          heading: 'What is deleted right away',
+          items: [
+            'Your EDGE sign-in account, profile details (name, email, phone, student ID), push tokens, and offline saved tickets.',
+            'Your event registrations, waiting-list spots (freed seats pass automatically to the next waiting student), club memberships, attendance records, and certificates.',
+            'Verification links (/verify/<serial>) for your deleted certificates will immediately show as invalid.',
+          ],
+        },
+        {
+          heading: 'Exceptions and retained records',
+          items: [
+            'Staff or host accounts that created events, scanned door tickets, approved requests, or lead clubs cannot self-delete because official event history depends on those records; contact an Admin.',
+            'System audit logs retain only non-identifying action entries with your name removed.',
           ],
         },
       ],

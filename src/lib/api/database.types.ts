@@ -475,6 +475,18 @@ export type Database = {
         }
         Returns: Database["public"]["Tables"]["profiles"]["Row"]
       }
+      admin_update_student_id: {
+        Args: {
+          p_reason?: string
+          p_student_id?: string | null
+          p_user_id: string
+        }
+        Returns: Database["public"]["Tables"]["profiles"]["Row"]
+      }
+      delete_my_account: {
+        Args: never
+        Returns: undefined
+      }
       complete_onboarding: {
         Args: { p: Json }
         Returns: {
