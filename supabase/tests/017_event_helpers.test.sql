@@ -40,7 +40,7 @@ from generate_series(1, 10) g;
 update public.profiles
 set student_id = '25UG3000' || lpad(right(id::text, 2), 2, '0'),
     institute_id = 1, consent_at = now(), onboarded_at = now()
-where email like 'cap%@paruluniversity.ac.in';
+where parul_email like 'cap%@paruluniversity.ac.in';
 
 set local role authenticated;
 
