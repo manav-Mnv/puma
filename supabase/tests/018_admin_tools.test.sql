@@ -18,6 +18,11 @@ set student_id = case right(id::text, 2)
       else '25UG000003'
     end,
     institute_id = 1,
+    course = 'B.Tech',
+    year = 1,
+    semester = 1,
+    phone = '987654321' || right(id::text, 1),
+    residence = 'hosteller',
     consent_at = now(),
     onboarded_at = now()
 where right(id::text, 2) in ('01', '02', '03');
@@ -59,7 +64,7 @@ values ('bbbbbbbb-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-0000000
 insert into public.attendance (id, registration_id, mode, scanned_by)
 values ('cccccccc-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000001', 'scan', pg_temp.pid('f1'));
 insert into public.certificates (attendance_id, serial, snapshot)
-values ('cccccccc-0000-0000-0000-000000000001', 'EDGE-DELTEST01', jsonb_build_object('student_name', 'T32 Person 01'));
+values ('cccccccc-0000-0000-0000-000000000001', 'EDGE-DELTEST01', jsonb_build_object('student_name', 'T32 Person 01', 'event_title', 'Past Event'));
 
 -- 1. Student cannot free or edit student IDs -------------------------------
 set local role authenticated;
