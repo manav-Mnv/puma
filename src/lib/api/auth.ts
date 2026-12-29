@@ -80,3 +80,19 @@ export function useSignOut() {
     },
   });
 }
+
+export function useDeleteMyAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      // Clear local session state immediately; the server-side auth.users row is already gone.
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      queryClient.clear();
+      await forgetData();
+    },
+  });
+}

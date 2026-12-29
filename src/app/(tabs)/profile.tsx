@@ -1,3 +1,4 @@
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +14,7 @@ import { ThemedText } from '@/components/themed-text';
 import { BottomTabInset, MaxContentWidth, Paint, Radius, ReadingWidth, Spacing, Themes } from '@/constants/theme';
 import { ThemeScope } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import { useSignOut } from '@/lib/api/auth';
+import { useDeleteMyAccount, useSignOut } from '@/lib/api/auth';
 import { useMyBadges } from '@/lib/api/badges';
 import { useUnreadCount } from '@/lib/api/inbox';
 import { useLinkParulEmail, usePortalAccess } from '@/lib/api/portal';
@@ -99,6 +100,49 @@ function MyPile({ wide }: { wide: boolean }) {
   );
 }
 
+function DeleteAccountSection() {
+  const [confirming, setConfirming] = useState(false);
+  const del = useDeleteMyAccount();
+
+  if (!confirming) {
+    return (
+      <Button
+        label={strings.profile.deleteAccount}
+        variant="plain"
+        onPress={() => {
+          del.reset();
+          setConfirming(true);
+        }}
+      />
+    );
+  }
+
+  return (
+    <Card>
+      <ThemedText type="heading">{strings.profile.deleteTitle}</ThemedText>
+      <Notice tone="danger">{strings.profile.deleteWarning}</Notice>
+      <Button
+        label={strings.profile.deleteGuide}
+        variant="plain"
+        onPress={() => router.push('/delete-account' as Href)}
+      />
+      {del.error ? <Notice tone="danger">{errorMessage(del.error)}</Notice> : null}
+      <Button
+        label={strings.profile.deleteConfirm}
+        variant="danger"
+        loading={del.isPending}
+        onPress={() => del.mutate()}
+      />
+      <Button
+        label={strings.profile.deleteCancel}
+        variant="secondary"
+        disabled={del.isPending}
+        onPress={() => setConfirming(false)}
+      />
+    </Card>
+  );
+}
+
 export default function ProfileScreen() {
   const wide = useWide();
   const unverified = useMyProfile().data?.verification_status === 'unverified';
@@ -142,6 +186,7 @@ export default function ProfileScreen() {
                   loading={signOut.isPending}
                   onPress={() => signOut.mutate()}
                 />
+                <DeleteAccountSection />
               </View>
             </View>
           </ThemeScope>

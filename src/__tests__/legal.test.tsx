@@ -1,5 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import ProfileScreen from '@/app/(tabs)/profile';
+import DeleteAccountScreen from '@/app/delete-account';
 import OnboardingScreen from '@/app/onboarding';
 import PrivacyScreen from '@/app/privacy';
 import SignInScreen from '@/app/sign-in';
@@ -7,6 +9,8 @@ import TermsScreen from '@/app/terms';
 import { strings } from '@/lib/strings';
 
 const mockPush = jest.fn();
+const mockDeleteAccount = jest.fn();
+const mockResetDelete = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: {
@@ -21,6 +25,26 @@ jest.mock('@/lib/api/auth', () => ({
   useGoogleSignIn: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useEmailSignIn: () => ({ mutate: jest.fn(), isPending: false, error: null, reset: jest.fn() }),
   useEmailSignUp: () => ({ mutate: jest.fn(), isPending: false, error: null, reset: jest.fn() }),
+  useSignOut: () => ({ mutate: jest.fn(), isPending: false }),
+  useDeleteMyAccount: () => ({
+    mutate: mockDeleteAccount,
+    reset: mockResetDelete,
+    isPending: false,
+    error: null,
+  }),
+}));
+
+jest.mock('@/lib/api/badges', () => ({
+  useMyBadges: () => ({ isPending: false, titles: [] }),
+}));
+
+jest.mock('@/lib/api/inbox', () => ({
+  useUnreadCount: () => 0,
+}));
+
+jest.mock('@/lib/api/portal', () => ({
+  useLinkParulEmail: () => ({ mutate: jest.fn(), isPending: false, error: null, isSuccess: false }),
+  usePortalAccess: () => ({ isAD: false, isStaff: false }),
 }));
 
 jest.mock('@/lib/api/profile', () => ({
@@ -34,7 +58,11 @@ jest.mock('@/lib/api/profile', () => ({
 }));
 
 describe('Privacy and Terms screens and links', () => {
-  beforeEach(() => mockPush.mockReset());
+  beforeEach(() => {
+    mockPush.mockReset();
+    mockDeleteAccount.mockReset();
+    mockResetDelete.mockReset();
+  });
 
   it('renders Privacy Policy without sign-in and links to Terms of Use', async () => {
     await render(<PrivacyScreen />);
@@ -70,5 +98,27 @@ describe('Privacy and Terms screens and links', () => {
     await fireEvent.press(screen.getByRole('link', { name: strings.legal.privacyLabel }));
     expect(mockPush).toHaveBeenNthCalledWith(1, '/terms');
     expect(mockPush).toHaveBeenNthCalledWith(2, '/privacy');
+  });
+
+  it('renders public Delete Account guide page without sign-in', async () => {
+    await render(<DeleteAccountScreen />);
+    expect(screen.getByRole('header', { name: strings.legal.deleteAccount.title })).toBeTruthy();
+    expect(screen.getByText(/How to delete in EDGE/)).toBeTruthy();
+    expect(screen.getByText(/What is deleted right away/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: strings.legal.readPrivacy }));
+    expect(mockPush).toHaveBeenCalledWith('/privacy');
+  });
+
+  it('asks for a second confirmation before deleting an account on ProfileScreen', async () => {
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: strings.profile.deleteAccount }));
+    expect(mockDeleteAccount).not.toHaveBeenCalled();
+    expect(screen.getByText(strings.profile.deleteWarning)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.profile.deleteGuide }));
+    expect(mockPush).toHaveBeenCalledWith('/delete-account');
+
+    await fireEvent.press(screen.getByRole('button', { name: strings.profile.deleteConfirm }));
+    expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
   });
 });

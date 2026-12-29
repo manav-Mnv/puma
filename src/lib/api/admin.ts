@@ -41,6 +41,33 @@ export function useSetRole() {
   });
 }
 
+export function useUpdateStudentId() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      studentId,
+      reason,
+    }: {
+      userId: string;
+      studentId: string | null;
+      reason: string;
+    }) => {
+      const { data, error } = await supabase.rpc('admin_update_student_id', {
+        p_user_id: userId,
+        p_student_id: studentId,
+        p_reason: reason,
+      });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+      queryClient.invalidateQueries({ queryKey: ['change-log'] });
+    },
+  });
+}
+
 /** Every department, with its institute when two departments share a name. */
 export function useDepartments() {
   return useQuery({
