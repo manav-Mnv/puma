@@ -79,4 +79,12 @@ describe('ScanScreen', () => {
     expect(screen.getByText('You no longer have scanner access for this event.')).toBeTruthy();
     expect(screen.queryByLabelText('Or type the ticket code')).toBeNull();
   });
+
+  it('locks the scanner if helper access is revoked mid-session on scan', async () => {
+    mockCheckIn.mockImplementation((_code, { onError }) => onError(new Error('not_event_organizer')));
+    await render(<ScanScreen />);
+    await typeCode('abc123');
+    expect(screen.getByText('You no longer have scanner access for this event.')).toBeTruthy();
+    expect(screen.queryByLabelText('Or type the ticket code')).toBeNull();
+  });
 });

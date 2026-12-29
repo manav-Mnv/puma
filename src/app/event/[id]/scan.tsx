@@ -28,9 +28,10 @@ export default function ScanScreen() {
   const checkIn = useCheckIn(id);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [manualCode, setManualCode] = useState('');
+  const [revoked, setRevoked] = useState(false);
   // Camera fires many events per second for the same code; only handle one at a time.
   const busy = useRef(false);
-  const accessLost = count.error instanceof Error && count.error.message === 'not_event_organizer';
+  const accessLost = revoked || (count.error instanceof Error && count.error.message === 'not_event_organizer');
 
   function finish(next: Outcome) {
     buzz(next.kind === 'error' ? 'error' : next.result.status === 'ok' ? 'success' : 'warning');
@@ -42,7 +43,14 @@ export default function ScanScreen() {
     busy.current = true;
     checkIn.mutate(code, {
       onSuccess: (result) => finish({ kind: 'result', result }),
-      onError: (error) => finish({ kind: 'error', message: errorMessage(error) }),
+      onError: (error) => {
+        if (error instanceof Error && error.message === 'not_event_organizer') {
+          setRevoked(true);
+          buzz('error');
+          return;
+        }
+        finish({ kind: 'error', message: errorMessage(error) });
+      },
     });
   }
 
