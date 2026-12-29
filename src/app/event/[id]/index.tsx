@@ -194,6 +194,7 @@ function HelpersSection({ eventId }: { eventId: string }) {
 function OrganizerPanel({
   eventId,
   startsAt,
+  endsAt,
   status,
   seatLimit,
   registeredCount,
@@ -201,6 +202,7 @@ function OrganizerPanel({
 }: {
   eventId: string;
   startsAt: string;
+  endsAt: string;
   status: string;
   seatLimit: number | null;
   registeredCount: number;
@@ -214,6 +216,7 @@ function OrganizerPanel({
   const editable = !completed && status !== 'cancelled';
   // Read once on mount (render must stay pure); the DB re-checks the start time anyway.
   const [started] = useState(() => new Date(startsAt).getTime() <= Date.now());
+  const [beforeEnd] = useState(() => Date.now() < new Date(endsAt).getTime());
   const error = csv.error ?? complete.error ?? cancelEvent.error;
   const to = (screen: 'scan' | 'display' | 'edit') => `/event/${eventId}/${screen}` as Href;
 
@@ -223,8 +226,8 @@ function OrganizerPanel({
       {seatLimit !== null ? (
         <ThemedText type="smallBold">{strings.organizer.seatSummary(registeredCount, seatLimit, waitingCount)}</ThemedText>
       ) : null}
-      <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} />
-      <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} />
+      {editable ? <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} /> : null}
+      {editable ? <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} /> : null}
       {editable ? <ListRow icon="edit" label={strings.organizer.edit} href={to('edit')} /> : null}
       <Button
         label={strings.organizer.csv}
@@ -239,7 +242,9 @@ function OrganizerPanel({
       ) : null}
       {confirming === 'complete' ? (
         <>
-          <Notice>{strings.complete.confirm}</Notice>
+          <Notice tone={beforeEnd && status === 'published' ? 'warning' : undefined}>
+            {beforeEnd && status === 'published' ? strings.complete.confirmEarly : strings.complete.confirm}
+          </Notice>
           <Button
             label={strings.complete.confirmButton}
             loading={complete.isPending}
@@ -428,6 +433,7 @@ export default function EventDetailScreen() {
             <OrganizerPanel
               eventId={data.id!}
               startsAt={data.starts_at}
+              endsAt={data.ends_at}
               status={data.status ?? ''}
               seatLimit={seatLimit}
               registeredCount={registeredCount}

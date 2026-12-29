@@ -289,6 +289,19 @@ describe('EventDetailScreen', () => {
     expect(mockComplete).toHaveBeenCalledTimes(1);
   });
 
+  it('warns when completing before scheduled end time and hides check-in tools once completed', async () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-10-01T12:00:00.000Z'));
+    mockIsOrganizer = true;
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark event complete' }));
+    expect(screen.getByText(/scheduled end time hasn’t passed yet/i)).toBeTruthy();
+
+    mockEventStatus = 'completed';
+    await render(<EventDetailScreen />);
+    expect(screen.queryByRole('button', { name: 'Scan tickets' })).toBeNull();
+    expect(screen.queryByText('Show check-in screen')).toBeNull();
+  });
+
   it('shows the registered state instead of the register button', async () => {
     mockRegistration = { id: 'reg-1', status: 'registered' };
     await render(<EventDetailScreen />);

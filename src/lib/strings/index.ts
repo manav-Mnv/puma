@@ -370,6 +370,8 @@ export const strings = {
   complete: {
     button: 'Mark event complete',
     confirm: 'Everyone checked in will get a certificate. This closes the event.',
+    confirmEarly:
+      'The scheduled end time hasn’t passed yet. Everyone checked in will get a certificate, and check-in will close permanently.',
     confirmButton: 'Yes, complete and issue certificates',
     done: (issued: number, total: number) =>
       issued === total
