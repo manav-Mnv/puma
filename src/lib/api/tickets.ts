@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { FeedEvent } from '@/lib/api/events';
@@ -25,8 +24,6 @@ export type ScanResult = {
 export function ticketQrValue(ticketCode: string) {
   return `edge:ticket:${ticketCode}`;
 }
-
-const cacheKey = (userId: string) => `edge.tickets.${userId}`;
 
 async function fetchTickets(): Promise<Ticket[]> {
   const { data: registrations, error } = await supabase
@@ -59,26 +56,23 @@ async function fetchTickets(): Promise<Ticket[]> {
 }
 
 /**
- * My upcoming tickets. Saved on the device after every successful load so the QR
- * still opens with no network at the venue (NFR-2).
+ * My upcoming tickets. Kept strictly in-memory in React Query (no plaintext AsyncStorage PII)
+ * so loaded tickets stay visible if network drops during an active session (#94).
  */
 export function useMyTickets() {
   const { session } = useSession();
   const userId = session?.user.id;
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['tickets', userId],
     enabled: !!userId,
     queryFn: async () => {
       try {
         const tickets = await fetchTickets();
-        // Signed out while this was loading? Then nothing may be left on the device.
-        const { data } = await supabase.auth.getSession();
-        if (data.session?.user.id === userId)
-          await AsyncStorage.setItem(cacheKey(userId!), JSON.stringify(tickets)).catch(() => {});
         return { tickets, offline: false };
       } catch (error) {
-        const cached = await AsyncStorage.getItem(cacheKey(userId!)).catch(() => null);
-        if (cached) return { tickets: JSON.parse(cached) as Ticket[], offline: true };
+        const cached = queryClient.getQueryData<{ tickets: Ticket[]; offline: boolean }>(['tickets', userId]);
+        if (cached) return { tickets: cached.tickets, offline: true };
         throw error;
       }
     },

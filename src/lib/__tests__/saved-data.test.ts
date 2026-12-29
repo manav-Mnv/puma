@@ -17,23 +17,28 @@ const reopened = async () => {
 beforeEach(() => AsyncStorage.clear());
 afterEach(() => clients.splice(0).forEach((c) => c.clear()));
 
-it('opens the next time with what was seen last', async () => {
+it('persists public catalog lists cleanly across restarts', async () => {
   const c = client();
   c.setQueryData(['events', ''], [{ id: 'e1' }]);
-  c.setQueryData(['profile', 'u1'], { onboarded_at: '2026-12-01' });
+  c.setQueryData(['clubs', 'all'], [{ id: 'c1' }]);
+  c.setQueryData(['institutes'], [{ id: 1, name: 'PIET' }]);
   await saveData(c);
   const next = await reopened();
   expect(next.getQueryData(['events', ''])).toEqual([{ id: 'e1' }]);
-  expect(next.getQueryData(['profile', 'u1'])).toEqual({ onboarded_at: '2026-12-01' });
+  expect(next.getQueryData(['clubs', 'all'])).toEqual([{ id: 'c1' }]);
+  expect(next.getQueryData(['institutes'])).toEqual([{ id: 1, name: 'PIET' }]);
 });
 
-it('never saves staff data, searches or an unfinished profile', async () => {
+it('never saves personal PII, tickets, certificates, staff data, or searches in AsyncStorage', async () => {
   const c = client();
+  c.setQueryData(['profile', 'u1'], { full_name: 'Asha', phone: '9876543210', onboarded_at: '2026-12-01' });
+  c.setQueryData(['tickets', 'u1'], { tickets: [{ ticketCode: 'secret' }], offline: false });
+  c.setQueryData(['certificates', 'u1'], [{ serial: 'EDGE-123' }]);
+  c.setQueryData(['notifications', 'u1'], [{ id: 'n1' }]);
   c.setQueryData(['admin-profiles', 'asha'], [{ phone: '9876543210' }]);
   c.setQueryData(['review-queue'], [1]);
   c.setQueryData(['checkin-code', 'e1'], 'secret');
   c.setQueryData(['events', 'robot'], [1]);
-  c.setQueryData(['profile', 'u1'], { onboarded_at: null });
   await saveData(c);
   expect(await AsyncStorage.getAllKeys()).toEqual([]);
 });
@@ -48,14 +53,22 @@ it('survives a refresh that failed', async () => {
   expect(state).toMatchObject({ status: 'success', error: null, data: [{ id: 'e1' }] });
 });
 
-it('is gone after signing out', async () => {
+it('removes persisted catalog and legacy sensitive caches on startup and sign-out', async () => {
   const c = client();
-  c.setQueryData(['certificates', 'u1'], [1]);
+  c.setQueryData(['events', ''], [{ id: 'e1' }]);
   await saveData(c);
-  await AsyncStorage.setItem('edge.tickets.u1', '[]');
+  await AsyncStorage.setItem('edge.data.1', '{"legacy":true}');
+  await AsyncStorage.setItem('edge.tickets.u1', '[{"ticketCode":"old"}]');
+
+  // Legacy plaintext keys are scrubbed automatically even before explicit sign-out.
+  const next = await reopened();
+  expect(await AsyncStorage.getItem('edge.data.1')).toBeNull();
+  expect(await AsyncStorage.getItem('edge.tickets.u1')).toBeNull();
+  expect(next.getQueryData(['events', ''])).toEqual([{ id: 'e1' }]);
+
   await forgetData();
   expect(await AsyncStorage.getAllKeys()).toEqual([]);
-  expect((await reopened()).getQueryData(['certificates', 'u1'])).toBeUndefined();
+  expect((await reopened()).getQueryData(['events', ''])).toBeUndefined();
 });
 
 it('ignores data older than a week', async () => {
