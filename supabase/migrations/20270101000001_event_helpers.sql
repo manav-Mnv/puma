@@ -19,6 +19,7 @@ create table public.event_helpers (
 );
 
 create index event_helpers_user_id_idx on public.event_helpers (user_id);
+create index event_helpers_added_by_idx on public.event_helpers (added_by);
 
 -- ---------------------------------------------------------------------------
 -- 2. Change log trigger (matches T24 club_members_team convention)
