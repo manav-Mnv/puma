@@ -40,10 +40,10 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | T26 | A | Design base: tokens, Rubik, buttons, inputs, cards, badges | Pilot | Done (#29) | Sample screen on web + Android |
 | T27 | B | Sentry + GitHub secret, dependency and code scanning | Pilot | Done (#59, EAS Sentry DSN + CI checks) | Test crash arrives, no student details in it |
 | T28 | A | Changing projector code, cancel and re-approval rules | Pilot | Done (#73, db-deploy) | Old code refused |
-| T29 | B (proposed) | Helpers who scan one event | Pilot | Ready (#39 — DB lane open for Party B) | Helper cannot open another event |
+| T29 | B (proposed) | Helpers who scan one event | Pilot | Done (#92, db-deploy 52567207937) | Helper cannot open another event |
 | T30 | A | Student screens in the new design | Pilot | Done (#29) | Golden path green |
 | T31 | B | Seat limit + waiting list | Pilot | Done (#71, db-deploy 52145590942) | 100 requests for 50 seats gives 50 |
-| T32 | A | Admin tools + delete my account | Pilot | Ready (#49 — waits for #39 T29 merge) | Works in the app and on the web |
+| T32 | A | Admin tools + delete my account | Pilot | Done (#95, db-deploy 52567207937) | Works in the app and on the web |
 | T33 | A | Terms, Privacy, restore drill | Pilot | Partly done (#88 live, #90 restore drill 2.92 s; awaiting Umang Sir review on #48) | Restore works in an empty project |
 | T34 | A | One staff area in the new design | Pilot | Done (#29, #89 `/ad` portal) | Each level sees only its own tools |
 | T35 | B | Journey tests per level + 500-student load test | Pilot | Backlog | All green on a local copy |
