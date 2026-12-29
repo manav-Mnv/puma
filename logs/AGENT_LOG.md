@@ -182,3 +182,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Left off at:** DB lane cleared on `#39` (T29) for Party B; `#49` (T32) waits for `#39`; `#21` and `#23` await Party A's merge/close decision.
 - **Next:** Party A completes `#46` & `#48` review with Umang Sir and decides `#21`/`#23`; review `#39` when opened, then build `#49`.
 - **Manager verdict:** VERIFIED
+
+### [2026-12-29] Manager (Antigravity) · T29, T32 · Check-in helpers, Admin student-ID tools, Delete my account & live DB deploy
+- **Status:** DONE
+- **Did:** Fixed `db` CI failures on Hemanta's PR #92 (`added_by` FK index, valid hex UUID/`parul_email`/`plan(21)` in `017_event_helpers.test.sql`, helper log display in `admin/log.tsx`, mid-session revocation lock in `scan.tsx`) and merged (`9f2a0fa`, closes `#39`). Rebased and shipped `T32` in PR #95 (`2439f3e`, closes `#49`): `admin_update_student_id`, `delete_my_account`, `018_admin_tools.test.sql`, `/admin/roles` Student ID editor, Profile two-step deletion, and public `/delete-account`. Ran `db-deploy` dry-run (`52566946612`) and live `db-deploy` (`52567207937`) applying all 19 migrations cleanly, verified `/delete-account` live, triggered preview `mobile-build` (`52567650536`), and synced `logs/`.
+- **Evidence:** PR #92 CI `52561397987` green (`app`, `secrets`, `db`, `e2e`); PR #95 CI `52565631956` green (18 pgTAP files / 306 assertions passing, 25 Jest suites / 146 tests passing, 35 web routes); `deploy` `52566634425` green; browser verified `https://edge.atparul.workers.dev/delete-account` HTTP 200 with 0 console errors; live `db-deploy` `52567207937` succeeded with pre-deploy backup.
+- **Left off at:** `mobile-build` (`52567650536`) building on EAS; external issues `#93` & `#94` opened for triage before `#40` (`T35`) and `#41` Practice Week.
+- **Next:** Triage `#93` & `#94`, complete `#46` campus setup, and run `#40` (`T35`) tests.
+- **Manager verdict:** VERIFIED
