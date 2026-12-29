@@ -42,10 +42,10 @@ $$;
 
 -- Host creates a 1-seat published event; s1 registers and s2 joins waiting list;
 -- s1 also got a certificate in a completed past event so we verify cert cascade.
-insert into public.events (id, title, venue, starts_at, ends_at, creator_id, status, seat_limit)
+insert into public.events (id, title, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified, seat_limit)
 values
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Limited Workshop', 'Lab 1', now() + interval '2 days', now() + interval '2 days 2 hours', pg_temp.pid('f1'), 'published', 1),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'Past Event', 'Hall A', now() - interval '2 days', now() - interval '1 day', pg_temp.pid('f1'), 'published', null);
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Limited Workshop', 'Lab 1', now() + interval '2 days', now() + interval '2 days 2 hours', pg_temp.pid('f1'), 'faculty', 'published', true, 1),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'Past Event', 'Hall A', now() - interval '2 days', now() - interval '1 day', pg_temp.pid('f1'), 'faculty', 'published', true, null);
 
 set local role authenticated;
 select pg_temp.act_as('01');
@@ -83,15 +83,13 @@ select throws_ok(
   $$ select public.admin_update_student_id(pg_temp.pid('50'), '25UG000099', 'Super check') $$,
   '42501', 'not_allowed_to_set_role', 'Admin cannot edit Super Admin'
 );
-select is(
-  (select student_id from public.admin_update_student_id(pg_temp.pid('01'), null, 'Typo during onboarding')),
-  null,
+select ok(
+  (select student_id from public.admin_update_student_id(pg_temp.pid('01'), null, 'Typo during onboarding')) is null,
   'Admin frees a wrongly claimed student ID'
 );
 reset role;
-select is(
-  (select onboarded_at from public.profiles where id = pg_temp.pid('01')),
-  null,
+select ok(
+  (select onboarded_at from public.profiles where id = pg_temp.pid('01')) is null,
   'Clearing student_id resets onboarded_at so typo user must re-onboard'
 );
 select is(
@@ -145,7 +143,7 @@ reset role;
 select is((select count(*)::int from auth.users where id = pg_temp.pid('01')), 0, 'Deleted student removed from auth.users');
 select is((select count(*)::int from public.profiles where id = pg_temp.pid('01')), 0, 'Deleted student cascaded out of profiles');
 select is((select count(*)::int from public.certificates where serial = 'EDGE-DELTEST01'), 0, 'Deleted student certificate removed from verification');
-select is((select valid from public.verify_certificate('EDGE-DELTEST01')), false, 'Deleted certificate QR returns invalid');
+select is(public.verify_certificate('EDGE-DELTEST01') ->> 'valid', 'false', 'Deleted certificate QR returns invalid');
 select is(
   (select status::text from public.registrations where event_id = 'aaaaaaaa-0000-0000-0000-000000000001' and user_id = pg_temp.pid('02')),
   'registered',
