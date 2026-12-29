@@ -190,3 +190,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Left off at:** `mobile-build` (`52567650536`) building on EAS; external issues `#93` & `#94` opened for triage before `#40` (`T35`) and `#41` Practice Week.
 - **Next:** Triage `#93` & `#94`, complete `#46` campus setup, and run `#40` (`T35`) tests.
 - **Manager verdict:** VERIFIED
+
+### [2026-12-30] Manager (Antigravity) · T46, #93, #94 · Post-completion check-in lock, memory-only PII cache, early-complete UI warning & live DB deploy
+- **Status:** DONE
+- **Did:** Merged PR `#97` (`54ea8b9`, closes `#94`, resolves `#93`): added `20270103000001_lock_completed_checkin.sql` + `019_lock_completed_checkin.test.sql` (locks `check_in_by_ticket`, `self_check_in`, and helper `can_check_in` once `status = 'completed'`, while keeping `complete_event` usable after `starts_at` for early wrap-ups); switched `tickets`, `profile`, `certificates`, and `notifications` to memory-only caching while keeping public catalogs (`events`, `clubs`, `institutes`) in `edge.data.2` and purging `edge.data.1` / `edge.tickets.*`. Ran `db-deploy` dry-run (`52576004039`) and live `db-deploy` (`52576361031`). Added UI early-completion warning (`confirmEarly`) and hid scan/display tools once completed in `src/app/event/[id]/index.tsx`.
+- **Evidence:** PR `#97` CI `52574927638` green (`db` 19 files / 313 tests PASS, `e2e` PASS, `app` PASS, `secrets` PASS); `deploy` `52575826081` green; live `db-deploy` `52576361031` applied `20270103000001` with pre-deploy backup `pre-deploy-backup-52576361031`.
+- **Left off at:** `edge-prod` synced through all 20 migrations; `#93` documented and ready to close; `#48`, `#21`, `#23`, `#83` remain open.
+- **Next:** Complete `#46` campus setup, run `#40` (`T35`) journey + load tests, and install fresh preview APK for real-device checks.
+- **Manager verdict:** VERIFIED
