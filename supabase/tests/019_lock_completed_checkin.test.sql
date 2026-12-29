@@ -40,6 +40,7 @@ values ('eeeeeeee-0000-0000-0000-000000000093', '00000000-0000-0000-0000-0000000
 
 create temp table code_box (code text);
 insert into code_box select public.checkin_code_for_slot('secret93', floor(extract(epoch from now()) / 20)::bigint);
+grant select on code_box to authenticated;
 
 set local role authenticated;
 
