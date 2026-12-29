@@ -584,7 +584,7 @@ export const strings = {
             'Events, waiting lists and attendance: events you register for, waiting-list queue position, cancellations, ticket codes, check-in timestamps, and check-in method.',
             'Certificates and clubs: issued certificate details (name, student ID, event title, date, issuer, and certificate ID), plus clubs you join or help organize.',
             'Alerts, tokens and audit log: event notifications, up to 5 Expo Push device tokens per account, and an activity log of club, role, and event changes.',
-            'On your device and crash reports: tickets and session state are cached offline in device storage until sign out. Crash reports (when enabled) keep personal PII off and strip names, emails, phones, student IDs, ticket codes, and link tokens before sending.',
+            'On your device and crash reports: public event and club lists are cached in device storage for faster startup, while your personal profile, tickets, certificates, and alerts remain in memory only during your session and are cleared on sign out. Crash reports (when enabled) keep personal PII off and strip names, emails, phones, student IDs, ticket codes, and link tokens before sending.',
           ],
         },
         {

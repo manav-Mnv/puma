@@ -2,14 +2,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { dehydrate, hydrate, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-// The last things you saw are kept on the device, so EDGE opens with them at once and
-// refreshes behind your back. Raise the number when the shape of this data changes.
-const KEY = 'edge.data.1';
+// Only public catalog lists are kept in persistent storage for fast startup;
+// sensitive user data (profile, tickets, certificates, notifications) stays in-memory in React Query.
+const KEY = 'edge.data.2';
+const LEGACY_KEY = 'edge.data.1';
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000;
-/** Only the signed-in person's own pages and public lists. Never rosters or admin data. */
-const KEPT = ['profile', 'events', 'tickets', 'certificates', 'clubs', 'notifications', 'institutes'];
+const KEPT = ['events', 'clubs', 'institutes'];
+
+async function clearLegacySensitiveKeys() {
+  const keys = await AsyncStorage.getAllKeys();
+  const sensitive = keys.filter((k) => k === LEGACY_KEY || k.startsWith('edge.tickets.'));
+  if (sensitive.length) await AsyncStorage.multiRemove(sensitive);
+}
 
 export async function restoreData(client: QueryClient) {
+  await clearLegacySensitiveKeys();
   const saved = await AsyncStorage.getItem(KEY);
   if (!saved) return;
   const { at, data } = JSON.parse(saved);
@@ -23,9 +30,7 @@ export async function saveData(client: QueryClient) {
       state.data !== undefined &&
       KEPT.includes(name as string) &&
       // Search results are not worth keeping, only the full list.
-      !(name === 'events' && detail) &&
-      // A half-finished profile must be checked again: it may be finished on another device.
-      !(name === 'profile' && !(state.data as { onboarded_at?: string } | null)?.onboarded_at),
+      !(name === 'events' && detail),
   });
   // A refresh that failed (no internet) says nothing about the data we already had.
   for (const query of data.queries) query.state = { ...query.state, status: 'success', error: null, fetchStatus: 'idle' };
@@ -33,10 +38,12 @@ export async function saveData(client: QueryClient) {
   else await AsyncStorage.removeItem(KEY);
 }
 
-/** On sign-out: the next person on this device must not see any of it, saved tickets included. */
+/** On sign-out: remove all persisted keys and any legacy cached ticket keys. */
 export async function forgetData() {
   const keys = await AsyncStorage.getAllKeys();
-  await AsyncStorage.multiRemove(keys.filter((k) => k === KEY || k.startsWith('edge.tickets.')));
+  await AsyncStorage.multiRemove(
+    keys.filter((k) => k === KEY || k === LEGACY_KEY || k.startsWith('edge.tickets.'))
+  );
 }
 
 /** Loads the saved data, then keeps it up to date. True once loading is over, also when there was none. */
