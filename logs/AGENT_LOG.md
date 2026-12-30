@@ -203,3 +203,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** DONE (documents only, no code, no tests run)
 - **Did:** Compared event platforms, agreed features with the owner, wrote `docs/16_UNIVERSAL_PLATFORM_SPEC.md`, ADR-018, tasks T47 to T55.
 - **Next:** Commit and merge these documents, then start T47.
+
+### [2026-12-30] Manager (Claude Code) · T47 · Roles and scopes
+- **Status:** DONE (not merged)
+- **Did:** `20270104000001_roles_scopes.sql` + `020_roles_scopes.test.sql` (backend-dev), opus security review (2 medium, 4 low), fixed self-approval after leaving a team, faculty restore on revoke, coordinator list cutoff, overdue reminder count. PR #105. db-deploy staging target: PR #101.
+- **Evidence:** PR #105 CI run `52756129262`: `db` PASS, `secrets` PASS. `app` and `e2e` still running when written. Not rehearsed on a copy of live data.
+- **Next:** T48 stacked on `feat/T47-roles`.
