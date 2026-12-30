@@ -61,6 +61,7 @@ export const t51Strings = {
     missingRequired: 'Please answer every required question to continue.',
     invalidLink: 'Enter a valid link starting with http:// or https://.',
     sampleRegisteredNote: 'Saved for this preview. Open Tickets to preview a multi-day pass.',
+    sampleAnswersSaved: (count: number) => `${count} answer${count === 1 ? '' : 's'} saved for this preview.`,
     sampleRegistered: '✓ You’re going',
     sampleCancel: 'I can’t make it',
     viewSamplePass: 'Preview pass',

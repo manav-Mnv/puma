@@ -88,14 +88,16 @@ export function EventScheduleSection({
           {t.guestsNote}
         </ThemedText>
       ) : null}
-      <Button
-        label={t.openMap}
-        icon="pin"
-        variant="secondary"
-        onPress={() => {
-          Linking.openURL(mapUrl).catch(() => undefined);
-        }}
-      />
+      {isValidHttpUrl(mapUrl) ? (
+        <Button
+          label={t.openMap}
+          icon="pin"
+          variant="secondary"
+          onPress={() => {
+            Linking.openURL(mapUrl).catch(() => undefined);
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -201,7 +203,13 @@ export function EventTeamSection({
           return (
             <View key={member.id} style={[styles.teamCard, { backgroundColor: theme.backgroundElement }]}>
               <View style={styles.personTop}>
-                <Badge badge={badgeFor(member.name, 'person')} size={48} />
+                {member.phoneConsentAccepted ? (
+                  <Badge badge={badgeFor(member.name, 'person')} size={48} />
+                ) : (
+                  <View style={[styles.avatarPlaceholder, { backgroundColor: theme.background }]}>
+                    <Icon name="user" size={22} />
+                  </View>
+                )}
                 <View style={styles.flex}>
                   <ThemedText type="smallBold">{displayName}</ThemedText>
                   <Tag label={t.teamRoles[member.role]} tone={member.role === 'Team lead' ? 'warning' : 'info'} />
@@ -305,7 +313,12 @@ export function EventContactSection({ contact }: { contact: SampleContact }) {
 type AnswerValue = string | string[] | boolean;
 
 function isValidHttpUrl(raw: string): boolean {
-  return /^https?:\/\/\S+\.\S+/i.test(raw.trim());
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 export function EventQuestionsModal({
@@ -516,6 +529,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.control,
   },
   teamCard: { padding: Spacing.three, borderRadius: Radius.control, gap: Spacing.two },
+  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   personTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   phoneRow: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
   underlined: { textDecorationLine: 'underline' },

@@ -308,8 +308,9 @@ function Fact({ label, value, clubId }: { label: string; value: string; clubId?:
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const isSampleRoute = !id || id.startsWith('sample-');
   const sample = findSampleEvent(id);
-  const liveId = sample ? undefined : id;
+  const liveId = isSampleRoute ? undefined : id;
   const wide = useWide();
   const profile = useMyProfile();
   const event = useEvent(liveId);
@@ -322,6 +323,7 @@ export default function EventDetailScreen() {
   const [needsDetails, setNeedsDetails] = useState(false);
   const [questionsOpen, setQuestionsOpen] = useState(false);
   const [sampleRegistered, setSampleRegistered] = useState(false);
+  const [sampleAnswers, setSampleAnswers] = useState<Record<string, string | string[] | boolean> | null>(null);
   const [sampleWaitlistPosition, setSampleWaitlistPosition] = useState<number | null>(null);
   const [hiddenPhoneIds, setHiddenPhoneIds] = useState<Record<string, boolean>>({});
 
@@ -489,8 +491,14 @@ export default function EventDetailScreen() {
             <Button
               label={d.sampleCancel}
               variant="plain"
-              onPress={() => setSampleRegistered(false)}
+              onPress={() => {
+                setSampleRegistered(false);
+                setSampleAnswers(null);
+              }}
             />
+          ) : null}
+          {sampleAnswers && (sampleRegistered || sampleIsWaiting) ? (
+            <Notice tone="success">{d.sampleAnswersSaved(Object.keys(sampleAnswers).length)}</Notice>
           ) : null}
           <Button
             label={t.share}
@@ -535,8 +543,9 @@ export default function EventDetailScreen() {
             questions={sample.questions}
             clashesWithTitle={sample.clashesWithTitle}
             onClose={() => setQuestionsOpen(false)}
-            onSubmit={() => {
+            onSubmit={(answers) => {
               setQuestionsOpen(false);
+              setSampleAnswers(answers);
               if (sampleIsFull) {
                 setSampleWaitlistPosition(sample.waiting_count + 1);
               } else {
@@ -545,6 +554,8 @@ export default function EventDetailScreen() {
             }}
           />
         </>
+      ) : isSampleRoute ? (
+        <Notice>{t.notFound}</Notice>
       ) : (
         <>
           {event.isPending ? <SkeletonList rows={2} /> : null}

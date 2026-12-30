@@ -20,7 +20,9 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radius, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
+import { useDepartments } from '@/lib/api/admin';
 import { useEvents, type FeedEvent } from '@/lib/api/events';
+import { useClubs } from '@/lib/api/portal';
 import { addDays, istToday, toIstParts } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
 import { t51Strings } from '@/lib/strings/t51';
@@ -28,7 +30,6 @@ import { t51Strings } from '@/lib/strings/t51';
 const t = strings.events;
 const ft = t51Strings.filters;
 type When = 'all' | 'today' | 'week';
-type SampleMode = 'auto' | 'sample' | 'live';
 
 const WHEN = [
   { value: 'all', label: t.whenAll },
@@ -68,38 +69,52 @@ export default function ExploreScreen() {
   const [departmentId, setDepartmentId] = useState<string>('all');
   const [clubId, setClubId] = useState<string>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sampleMode, setSampleMode] = useState<SampleMode>('auto');
-  const [unfilteredLiveEmpty, setUnfilteredLiveEmpty] = useState<boolean | null>(null);
+  const [showSample, setShowSample] = useState(false);
   const [today] = useState(istToday);
   const wide = useWide();
   const events = useEvents(search);
+  const departments = useDepartments();
+  const clubs = useClubs();
 
   const term = search.trim().toLowerCase();
   const last = when === 'today' ? today : addDays(today, 6);
-
-  if (!term && events.data) {
-    const isEmpty = events.data.length === 0;
-    if (unfilteredLiveEmpty !== isEmpty) setUnfilteredLiveEmpty(isEmpty);
-  }
-  const showingSample = sampleMode === 'sample' || (sampleMode === 'auto' && unfilteredLiveEmpty === true);
+  const showingSample = showSample;
 
   const instituteOptions = useMemo(
-    () => [
-      { value: 'all', label: ft.allInstitutes },
-      ...unique(SAMPLE_EVENTS.map((e) => ({ value: e.instituteId, label: e.instituteName }))),
-    ],
-    []
+    () =>
+      showingSample
+        ? [
+            { value: 'all', label: ft.allInstitutes },
+            ...unique(SAMPLE_EVENTS.map((e) => ({ value: e.instituteId, label: e.instituteName }))),
+          ]
+        : [],
+    [showingSample]
   );
 
   const departmentOptions = useMemo(() => {
+    if (!showingSample) {
+      return [
+        { value: 'all', label: ft.allDepartments },
+        ...(departments.data ?? []).map((d) => ({ value: String(d.id), label: d.label })),
+      ];
+    }
     const scoped = instituteId === 'all' ? SAMPLE_EVENTS : SAMPLE_EVENTS.filter((e) => e.instituteId === instituteId);
     return [
       { value: 'all', label: ft.allDepartments },
       ...unique(scoped.map((e) => ({ value: e.departmentId, label: e.departmentName }))),
     ];
-  }, [instituteId]);
+  }, [showingSample, departments.data, instituteId]);
 
   const clubOptions = useMemo(() => {
+    if (!showingSample) {
+      const approved = (clubs.data ?? []).filter(
+        (c) => c.status === 'approved' && (departmentId === 'all' || String(c.department_id ?? '') === departmentId)
+      );
+      return [
+        { value: 'all', label: ft.allClubs },
+        ...approved.map((c) => ({ value: c.id, label: c.name })),
+      ];
+    }
     const scoped = SAMPLE_EVENTS.filter(
       (e) =>
         (instituteId === 'all' || e.instituteId === instituteId) &&
@@ -109,7 +124,7 @@ export default function ExploreScreen() {
       { value: 'all', label: ft.allClubs },
       ...unique(scoped.map((e) => ({ value: e.clubId, label: e.clubName }))),
     ];
-  }, [instituteId, departmentId]);
+  }, [showingSample, clubs.data, instituteId, departmentId]);
 
   function onInstituteChange(next: string) {
     setInstituteId(next);
@@ -149,32 +164,12 @@ export default function ExploreScreen() {
 
     const live = (events.data ?? []).filter((e) => {
       if (when !== 'all' && e.starts_at && toIstParts(e.starts_at).date > last) return false;
-      if (activeOrgFilterCount > 0) {
-        const hay = `${e.title ?? ''} ${e.organizer_name ?? ''} ${e.venue ?? ''}`.toLowerCase();
-        const deptLabel = departmentOptions.find((d) => d.value === departmentId)?.label.toLowerCase();
-        const clubLabel = clubOptions.find((c) => c.value === clubId)?.label.toLowerCase();
-        const instLabel = instituteOptions.find((i) => i.value === instituteId)?.label.toLowerCase();
-        if (clubId !== 'all' && clubLabel && !hay.includes(clubLabel)) return false;
-        if (departmentId !== 'all' && deptLabel && !hay.includes(deptLabel)) return false;
-        if (instituteId !== 'all' && instLabel && !hay.includes(instLabel)) return false;
-      }
+      if (departmentId !== 'all' && String(e.department_id ?? '') !== departmentId) return false;
+      if (clubId !== 'all' && e.club_id !== clubId) return false;
       return true;
     });
     return live.map((event) => ({ event }));
-  }, [
-    showingSample,
-    term,
-    when,
-    last,
-    instituteId,
-    departmentId,
-    clubId,
-    events.data,
-    activeOrgFilterCount,
-    departmentOptions,
-    clubOptions,
-    instituteOptions,
-  ]);
+  }, [showingSample, term, when, last, instituteId, departmentId, clubId, events.data]);
 
   const [first, ...rest] = shownItems;
   const filtered = Boolean(term) || when !== 'all' || activeOrgFilterCount > 0;
@@ -185,7 +180,10 @@ export default function ExploreScreen() {
       accessibilityRole="button"
       accessibilityState={{ selected: showingSample }}
       accessibilityLabel={showingSample ? ft.liveEvents : ft.samplePreview}
-      onPress={() => setSampleMode(showingSample ? 'live' : 'sample')}
+      onPress={() => {
+        clearOrgFilters();
+        setShowSample((prev) => !prev);
+      }}
       style={({ pressed }) => [
         styles.toggleChip,
         { backgroundColor: showingSample ? theme.primary : theme.backgroundElement },
@@ -254,12 +252,14 @@ export default function ExploreScreen() {
 
       {showFilterDrawer ? (
         <View style={[styles.orgFilters, { backgroundColor: theme.backgroundElement }]}>
-          <ChipGroup
-            label={ft.institute}
-            options={instituteOptions}
-            value={instituteId}
-            onChange={onInstituteChange}
-          />
+          {showingSample && instituteOptions.length ? (
+            <ChipGroup
+              label={ft.institute}
+              options={instituteOptions}
+              value={instituteId}
+              onChange={onInstituteChange}
+            />
+          ) : null}
           <ChipGroup
             label={ft.department}
             options={departmentOptions}
