@@ -96,3 +96,8 @@
 ## ADR-019 (2026-12-30): full sign-up, web and app split, old APK
 - **Status:** Accepted by the project owner.
 - **Decision:** all student details are collected at first sign-up (replaces ADR-013); event registration asks only event questions. Organiser and admin work is on the web; student actions and scanning are in the app and web. The old APK stays in use until the new one is ready, then is withdrawn. The projector QR stays and records the day.
+
+## ADR-020 (2026-12-30): name, gender, pilot
+- **Status:** Accepted by the project owner.
+- **Decision:** the platform is called EDGE. Gender is collected again at first sign-up, with "prefer not to say" (reverses that part of ADR-013). The pilot starts with the Thinking Hub clubs.
+- **Consequences:** new column (T49); the privacy page must list gender.

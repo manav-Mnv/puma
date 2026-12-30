@@ -45,7 +45,7 @@ One step. A club event is approved by the admin of its department. A department 
 
 ## 5. Sign-in and students
 
-- Google sign-in, then one first screen that collects everything: name, UG or enrolment number, institute, department, programme and its length, semester, phone, hosteller or day scholar, and consent. Batch is read from the number. This replaces the short sign-up of ADR-013.
+- Google sign-in, then one first screen that collects everything: name, UG or enrolment number, institute, department, gender (with "prefer not to say"), programme and its length, semester, phone, hosteller or day scholar, and consent. Batch is read from the number. This replaces the short sign-up of ADR-013.
 - Later, registration asks only the questions of that event.
 - Guests sign in with Google and give name, college and phone. They can register only for events where the organiser allows guests.
 - All users are 18 or older.
@@ -154,10 +154,8 @@ Proposed lanes, so that no two tools edit the same files:
 
 ## 12. Still open
 
-- **Replacing the current ticketing site needs the university's agreement.** Ask the director and the mentor.
 - How first-years without a university Google account sign in. Codes sent by WhatsApp or SMS usually cost money.
 - The list of departments under each institute. Institutes are in `docs/15_INSTITUTES.json`.
-- The platform's public name.
 
 ## 13. Future list
 
@@ -174,3 +172,7 @@ Not now, kept so nothing is lost:
 - Scanning without internet (design the check-in data so it can be added)
 - Walk-in registration at the gate
 - Other universities
+
+## 14. Name and pilot
+
+The platform is called **EDGE**. The owner confirms permission to use the university logo and approval from the university. The pilot starts with the clubs at the Thinking Hub, then moves to departments. Until the department list is loaded, admins add departments as they are needed.

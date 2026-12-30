@@ -4,6 +4,7 @@
 
 ## Read first
 - `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
+- `docs/18_KICKOFF_PROMPTS.md`: start prompt and folders for each tool. Next for Claude Code: T47.
 - `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
 - Next tasks: T47, T48, T49 (database). No code for them yet.
 

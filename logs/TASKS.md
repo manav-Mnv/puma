@@ -82,3 +82,5 @@ Only one open pull request may change the database at a time. In phase 2 the ord
 | T53 | All | Per-day scanning, coordinator and volunteer levels, certificate rule | 17 Jan | Backlog | Organiser sets days needed; manual give or withhold is logged. |
 | T54 | All | Feedback and event report | After 24 Jan | Backlog | Only attendees answer. CSV download. |
 | T55 | All | Student record and leaderboards (students, batches, clubs, departments, institutes; `docs/17_RESTRUCTURE_PLAN.md`). Awards table is built in T48 | After 24 Jan | Backlog | Points come from scans only. |
+
+Tool prompts: `docs/18_KICKOFF_PROMPTS.md`.
