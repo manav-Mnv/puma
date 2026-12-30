@@ -1,11 +1,59 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
+import type { GuestSignupInput, SignupInput } from '@/lib/api/platform.types';
+import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
 
 export type Profile = Database['public']['Tables']['profiles']['Row'];
 export type Institute = Database['public']['Tables']['institutes']['Row'];
+export type { GuestSignupInput, SignupInput } from '@/lib/api/platform.types';
+
+export function useSignupMissingFields() {
+  return usePrivateQuery(['signup-missing'], () => unwrap(supabase.rpc('signup_missing_fields')));
+}
+
+function useSaveSignup() {
+  const client = useQueryClient();
+  return (profile: Profile) => {
+    client.setQueryData(['profile', profile.id], profile);
+    return invalidate(client, ['signup-missing']);
+  };
+}
+
+export function useCompleteSignup() {
+  const onSuccess = useSaveSignup();
+  return useMutation({
+    mutationFn: (input: SignupInput) => unwrap(supabase.rpc('complete_signup', { p: input })),
+    onSuccess,
+  });
+}
+
+export function useCompleteGuestSignup() {
+  const onSuccess = useSaveSignup();
+  return useMutation({
+    mutationFn: (input: GuestSignupInput) => unwrap(supabase.rpc('complete_guest_signup', { p: input })),
+    onSuccess,
+  });
+}
+
+export function useAdminSetBatch() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, batch, reason }: { userId: string; batch: number; reason: string }) =>
+      unwrap(supabase.rpc('admin_set_batch', { p_user_id: userId, p_batch: batch, p_reason: reason })),
+    onSuccess: (_, { userId }) =>
+      invalidate(client, ['profile', userId], ['event-registrations'], ['change-log']),
+  });
+}
+
+/** Keep the institute relationship for the first sign-up form. */
+export function useSignupDepartments(instituteId: number | undefined) {
+  return usePrivateQuery(['departments', instituteId], () =>
+    unwrap(supabase.from('departments').select('id, name, institute_id').eq('institute_id', instituteId!).order('name')),
+    instituteId != null);
+}
 
 export type OnboardingInput = {
   kind?: 'student' | 'staff';
@@ -81,7 +129,10 @@ export function useCompleteOnboarding() {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: (profile) => queryClient.setQueryData(['profile', profile.id], profile),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(['profile', profile.id], profile);
+      void invalidate(queryClient, ['signup-missing']);
+    },
   });
 }
 
@@ -93,6 +144,9 @@ export function useSaveRegistrationDetails() {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: (profile) => queryClient.setQueryData(['profile', profile.id], profile),
+    onSuccess: (profile) => {
+      queryClient.setQueryData(['profile', profile.id], profile);
+      void invalidate(queryClient, ['signup-missing']);
+    },
   });
 }

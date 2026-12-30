@@ -203,3 +203,31 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** DONE (documents only, no code, no tests run)
 - **Did:** Compared event platforms, agreed features with the owner, wrote `docs/16_UNIVERSAL_PLATFORM_SPEC.md`, ADR-018, tasks T47 to T55.
 - **Next:** Commit and merge these documents, then start T47.
+
+### [2026-12-30] Manager (Claude Code) · T47 · Roles and scopes
+- **Status:** DONE (not merged)
+- **Did:** `20270104000001_roles_scopes.sql` + `020_roles_scopes.test.sql` (backend-dev), opus security review (2 medium, 4 low), fixed self-approval after leaving a team, faculty restore on revoke, coordinator list cutoff, overdue reminder count. PR #105. db-deploy staging target: PR #101.
+- **Evidence:** PR #105 CI run `52756129262`: `db` PASS, `secrets` PASS. `app` and `e2e` still running when written. Not rehearsed on a copy of live data.
+- **Next:** T48 stacked on `feat/T47-roles`.
+
+### [2026-12-30] Manager (Claude Code) · T48 · Event days, per-day check-in, awards
+- **Status:** DONE (not merged)
+- **Did:** `20270105000001_event_days.sql` + `021_event_days.test.sql` (backend-dev), opus security review; fixed whole-event delete, missing FK index, and stretching a started event without approval (`event_started`). PR #106, stacked on #105.
+- **Evidence:** PR #106 `db` and `secrets` PASS; local PGlite run: 021 70/70, 020 92/92 (only stub-related failures in 011/014). Backfill not rehearsed on live data.
+- **Next:** T49 stacked on `feat/T48-event-days`.
+
+### [2026-12-30] Manager (Claude Code) · T49 · Questions, guests flag, full sign-up
+- **Status:** DONE (not merged)
+- **Did:** `20270106000001_questions_signup.sql` + `022_questions_signup.test.sql`, two assertions in `014` (backend-dev), opus security review (3 medium, 2 low), all five fixed. PR #109, stacked on #106.
+- **Evidence:** local PGlite run: 022 110/110; only stub-related failures (011 tests 3,4,5,8; 014 `plan(integer)`). CI result on the PR. Not rehearsed on live data.
+- **Next:** merge #105, #106, #109 in order; rehearse on staging; T52 hooks.
+
+### [2026-12-30] backend-dev · T49 · Review fixes for T47 to T49
+- **Status:** DONE (not committed)
+- **Did:** `20270107000001_review_fixes.sql`: approver reads questions/days, question versioning and lock, reviewed-only points, seat limit on started events, account delete with day scans, award department backfill, required answers, faculty role backfill. Updated 021 and 022 fixtures; ADR-021 and API contract.
+- **Files:** supabase/migrations/20270107000001_review_fixes.sql, supabase/tests/023_review_fixes.test.sql, supabase/tests/021_event_days.test.sql, supabase/tests/022_questions_signup.test.sql, docs/19_API_CONTRACT.md, logs/DECISIONS.md
+- **Evidence:** local PGlite run: 023 30/30, 022 109/109, 021 70/70, 020 92/92; only stub-related failures (011 tests 3,4,5,8; 014 `plan(integer)`). Not run on real Supabase.
+- **Left off at:** n/a
+- **Next:** Manager check, commit, CI.
+- **Verification requested from Manager:** yes
+- **Manager verdict:** pending

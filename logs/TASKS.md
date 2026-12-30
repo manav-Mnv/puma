@@ -73,9 +73,9 @@ Only one open pull request may change the database at a time. In phase 2 the ord
 
 | ID | Owner (proposed) | Task | Due | Status | Acceptance criteria (short) |
 |---|---|---|---|---|---|
-| T47 | Claude Code | Roles and scopes: Admin for institute or department | 6 Jan | Ready | Admin sees and approves only inside own scope. pgTAP green. |
-| T48 | Claude Code | Multi-day events and one check-in per day | 6 Jan | Ready | Same pass scans once on each day. Second scan that day says "already". |
-| T49 | Claude Code | Custom questions, answers, guests-allowed flag | 6 Jan | Ready | Required answers enforced in the database. Late question reaches earlier registrants. Full first sign-up fields (ADR-019). |
+| T47 | Claude Code | Roles and scopes: Admin for institute or department | 6 Jan | In review (PR #105) | Admin sees and approves only inside own scope. pgTAP green. |
+| T48 | Claude Code | Multi-day events and one check-in per day | 6 Jan | In review (PR #106) | Same pass scans once on each day. Second scan that day says "already". |
+| T49 | Claude Code | Custom questions, answers, guests-allowed flag | 6 Jan | In review (PR #109) | Required answers enforced in the database. Late question reaches earlier registrants. Full first sign-up fields (ADR-019). |
 | T50 | Antigravity | Create, set up and approve an event (draft, copy) | 13 Jan | Backlog | Draft is invisible to students until approved. |
 | T51 | Antigravity | New event page with agenda, speakers, team | 13 Jan | Backlog | Phone numbers only for registered users, after the person accepts. |
 | T52 | Codex | Data hooks and journey tests for T47 to T51 | 13 Jan | Backlog | Screens read only through `src/lib/api`. |
