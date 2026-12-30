@@ -92,6 +92,7 @@ export function useDepartments() {
       if (error) throw error;
       return data.map((d) => ({
         id: d.id,
+        institute_id: d.institute_id,
         label: data.filter((o) => o.name === d.name).length > 1 ? `${d.name}, ${d.institutes?.name ?? ''}` : d.name,
       }));
     },

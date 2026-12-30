@@ -23,11 +23,22 @@ export type CreateEventInput = {
 
 const EVENT_CREATOR_ROLES = ['faculty', 'ad', 'admin', 'super_admin'] as const;
 
-/** Upcoming and ongoing published events, soonest first, optionally filtered by text. */
-export function useEvents(search: string) {
+export type EventFilters = {
+  instituteId?: number | null;
+  departmentIds?: number[] | null;
+  departmentId?: number | null;
+  clubId?: string | null;
+};
+
+/** Upcoming and ongoing published events, soonest first, optionally filtered by text and scope. */
+export function useEvents(search: string, filters?: EventFilters) {
   const term = search.trim();
+  const instituteId = filters?.instituteId ?? null;
+  const departmentId = filters?.departmentId ?? null;
+  const departmentIds = filters?.departmentIds?.length ? [...filters.departmentIds].sort((a, b) => a - b) : null;
+  const clubId = filters?.clubId ?? null;
   return useQuery({
-    queryKey: ['events', term],
+    queryKey: ['events', term, instituteId, departmentId, departmentIds, clubId],
     queryFn: async () => {
       let query = supabase
         .from('event_feed')
@@ -39,6 +50,15 @@ export function useEvents(search: string) {
       if (term) {
         const like = `%${term.replace(/[%_,()]/g, ' ')}%`;
         query = query.or(`title.ilike.${like},venue.ilike.${like},organizer_name.ilike.${like}`);
+      }
+      if (clubId) {
+        query = query.eq('club_id', clubId);
+      } else if (departmentId != null) {
+        query = query.eq('department_id', departmentId);
+      } else if (instituteId != null) {
+        query = departmentIds?.length
+          ? query.or(`institute_id.eq.${instituteId},department_id.in.(${departmentIds.join(',')})`)
+          : query.eq('institute_id', instituteId);
       }
       const { data, error } = await query;
       if (error) throw error;

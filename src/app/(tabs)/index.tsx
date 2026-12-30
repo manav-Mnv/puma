@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { EventCard } from '@/components/event-card';
 import { Icon } from '@/components/icon';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_EVENTS,
   sampleEventToFeedEvent,
   type FilterOption,
@@ -23,6 +24,7 @@ import { useWide } from '@/hooks/use-wide';
 import { useDepartments } from '@/lib/api/admin';
 import { useEvents, type FeedEvent } from '@/lib/api/events';
 import { useClubs } from '@/lib/api/portal';
+import { useInstitutes } from '@/lib/api/profile';
 import { addDays, istToday, toIstParts } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
 import { t51Strings } from '@/lib/strings/t51';
@@ -72,30 +74,58 @@ export default function ExploreScreen() {
   const [showSample, setShowSample] = useState(false);
   const [today] = useState(istToday);
   const wide = useWide();
-  const events = useEvents(search);
+  const institutes = useInstitutes();
   const departments = useDepartments();
   const clubs = useClubs();
 
   const term = search.trim().toLowerCase();
   const last = when === 'today' ? today : addDays(today, 6);
-  const showingSample = showSample;
+  const showingSample = SAMPLES_ENABLED && showSample;
 
-  const instituteOptions = useMemo(
-    () =>
-      showingSample
-        ? [
-            { value: 'all', label: ft.allInstitutes },
-            ...unique(SAMPLE_EVENTS.map((e) => ({ value: e.instituteId, label: e.instituteName }))),
-          ]
-        : [],
-    [showingSample]
+  const liveInstituteId = !showingSample && instituteId !== 'all' ? Number(instituteId) : null;
+  const liveDepartmentId = !showingSample && departmentId !== 'all' ? Number(departmentId) : null;
+  const liveClubId = !showingSample && clubId !== 'all' ? clubId : null;
+  const liveInstituteDepartmentIds = useMemo(() => {
+    if (liveInstituteId == null) return null;
+    return (departments.data ?? [])
+      .filter((d) => d.institute_id === liveInstituteId)
+      .map((d) => d.id);
+  }, [departments.data, liveInstituteId]);
+
+  const events = useEvents(
+    search,
+    showingSample
+      ? undefined
+      : {
+          instituteId: liveInstituteId,
+          departmentIds: liveInstituteDepartmentIds,
+          departmentId: liveDepartmentId,
+          clubId: liveClubId,
+        },
   );
+
+  const instituteOptions = useMemo(() => {
+    if (showingSample) {
+      return [
+        { value: 'all', label: ft.allInstitutes },
+        ...unique(SAMPLE_EVENTS.map((e) => ({ value: e.instituteId, label: e.instituteName }))),
+      ];
+    }
+    return [
+      { value: 'all', label: ft.allInstitutes },
+      ...(institutes.data ?? []).filter((i) => !i.is_other).map((i) => ({ value: String(i.id), label: i.name })),
+    ];
+  }, [showingSample, institutes.data]);
 
   const departmentOptions = useMemo(() => {
     if (!showingSample) {
+      const scoped =
+        liveInstituteId == null
+          ? (departments.data ?? [])
+          : (departments.data ?? []).filter((d) => d.institute_id === liveInstituteId);
       return [
         { value: 'all', label: ft.allDepartments },
-        ...(departments.data ?? []).map((d) => ({ value: String(d.id), label: d.label })),
+        ...scoped.map((d) => ({ value: String(d.id), label: d.label })),
       ];
     }
     const scoped = instituteId === 'all' ? SAMPLE_EVENTS : SAMPLE_EVENTS.filter((e) => e.instituteId === instituteId);
@@ -103,13 +133,21 @@ export default function ExploreScreen() {
       { value: 'all', label: ft.allDepartments },
       ...unique(scoped.map((e) => ({ value: e.departmentId, label: e.departmentName }))),
     ];
-  }, [showingSample, departments.data, instituteId]);
+  }, [showingSample, departments.data, instituteId, liveInstituteId]);
 
   const clubOptions = useMemo(() => {
     if (!showingSample) {
-      const approved = (clubs.data ?? []).filter(
-        (c) => c.status === 'approved' && (departmentId === 'all' || String(c.department_id ?? '') === departmentId)
-      );
+      const approved = (clubs.data ?? []).filter((c) => {
+        if (c.status !== 'approved') return false;
+        if (departmentId !== 'all') return String(c.department_id ?? '') === departmentId;
+        if (liveInstituteId != null) {
+          return (
+            c.institute_id === liveInstituteId ||
+            (c.department_id != null && (liveInstituteDepartmentIds ?? []).includes(c.department_id))
+          );
+        }
+        return true;
+      });
       return [
         { value: 'all', label: ft.allClubs },
         ...approved.map((c) => ({ value: c.id, label: c.name })),
@@ -124,7 +162,7 @@ export default function ExploreScreen() {
       { value: 'all', label: ft.allClubs },
       ...unique(scoped.map((e) => ({ value: e.clubId, label: e.clubName }))),
     ];
-  }, [showingSample, clubs.data, instituteId, departmentId]);
+  }, [showingSample, clubs.data, instituteId, departmentId, liveInstituteId, liveInstituteDepartmentIds]);
 
   function onInstituteChange(next: string) {
     setInstituteId(next);
@@ -164,8 +202,6 @@ export default function ExploreScreen() {
 
     const live = (events.data ?? []).filter((e) => {
       if (when !== 'all' && e.starts_at && toIstParts(e.starts_at).date > last) return false;
-      if (departmentId !== 'all' && String(e.department_id ?? '') !== departmentId) return false;
-      if (clubId !== 'all' && e.club_id !== clubId) return false;
       return true;
     });
     return live.map((event) => ({ event }));
@@ -175,7 +211,7 @@ export default function ExploreScreen() {
   const filtered = Boolean(term) || when !== 'all' || activeOrgFilterCount > 0;
   const showFilterDrawer = wide || filtersOpen;
 
-  const sampleToggle = (
+  const sampleToggle = SAMPLES_ENABLED ? (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: showingSample }}
@@ -195,7 +231,7 @@ export default function ExploreScreen() {
         {showingSample ? ft.liveEvents : ft.samplePreview}
       </ThemedText>
     </Pressable>
-  );
+  ) : null;
 
   return (
     <TabScreen
@@ -252,7 +288,7 @@ export default function ExploreScreen() {
 
       {showFilterDrawer ? (
         <View style={[styles.orgFilters, { backgroundColor: theme.backgroundElement }]}>
-          {showingSample && instituteOptions.length ? (
+          {instituteOptions.length > 1 ? (
             <ChipGroup
               label={ft.institute}
               options={instituteOptions}

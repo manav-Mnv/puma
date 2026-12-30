@@ -3,6 +3,9 @@ import type { Ticket } from '@/lib/api/tickets';
 import { addDays, formatEventDate, istToday, istToIso } from '@/lib/datetime';
 import { t51Strings } from '@/lib/strings/t51';
 
+/** Gate all sample-preview UI behind EXPO_PUBLIC_SAMPLES=true (off by default in production). */
+export const SAMPLES_ENABLED = process.env.EXPO_PUBLIC_SAMPLES === 'true';
+
 export type SampleEventDay = {
   dayNumber: number;
   dateLabel: string;
@@ -179,7 +182,7 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-tf-1',
           name: 'Aarav Patel',
           role: 'Team lead',
-          phone: '+91 98250 11234',
+          phone: '+91 00000 00001',
           phoneConsentAccepted: true,
           isCurrentUserSample: true,
         },
@@ -187,14 +190,14 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-tf-2',
           name: 'Diya Sharma',
           role: 'Coordinator',
-          phone: '+91 98250 22345',
+          phone: '+91 00000 00002',
           phoneConsentAccepted: true,
         },
         {
           id: 'tm-tf-3',
           name: 'Rohan Desai',
           role: 'Volunteer',
-          phone: '+91 98250 33456',
+          phone: '+91 00000 00003',
           phoneConsentAccepted: false,
         },
         {
@@ -307,7 +310,7 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-ds-1',
           name: 'Isha Parmar',
           role: 'Team lead',
-          phone: '+91 98791 44512',
+          phone: '+91 00000 00004',
           phoneConsentAccepted: true,
           isCurrentUserSample: true,
         },
@@ -315,7 +318,7 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-ds-2',
           name: 'Devansh Vyas',
           role: 'Coordinator',
-          phone: '+91 98791 44599',
+          phone: '+91 00000 00005',
           phoneConsentAccepted: false,
         },
       ],
@@ -392,7 +395,7 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-rb-1',
           name: 'Kabir Dave',
           role: 'Team lead',
-          phone: '+91 98980 66701',
+          phone: '+91 00000 00006',
           phoneConsentAccepted: true,
           isCurrentUserSample: true,
         },
@@ -400,14 +403,14 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-rb-2',
           name: 'Tanvi Bhatt',
           role: 'Coordinator',
-          phone: '+91 98980 66702',
+          phone: '+91 00000 00007',
           phoneConsentAccepted: true,
         },
         {
           id: 'tm-rb-3',
           name: 'Pranav Gohil',
           role: 'Volunteer',
-          phone: '+91 98980 66703',
+          phone: '+91 00000 00008',
           phoneConsentAccepted: false,
         },
       ],
@@ -479,7 +482,7 @@ function buildSampleEvents(): SampleEvent[] {
           id: 'tm-ai-1',
           name: 'Nikhil Shah',
           role: 'Team lead',
-          phone: '+91 97270 88210',
+          phone: '+91 00000 00009',
           phoneConsentAccepted: true,
           isCurrentUserSample: true,
         },
@@ -536,6 +539,11 @@ export function sampleEventToFeedEvent(event: SampleEvent): FeedEvent {
     creator_role: 'faculty',
     department_id: null,
     club_id: null,
+    institute_id: null,
+    helper_limit: 10,
+    cert_min_days: 1,
+    guests_allowed: event.guestsAllowed,
+    late_registration: false,
     remarks: null,
   };
 }

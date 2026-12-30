@@ -16,7 +16,7 @@ import {
   EventTeamSection,
 } from '@/components/event-detail-sections';
 import { ListRow } from '@/components/list-row';
-import { findSampleEvent } from '@/components/sample-t51-data';
+import { SAMPLES_ENABLED, findSampleEvent } from '@/components/sample-t51-data';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
@@ -309,7 +309,7 @@ function Fact({ label, value, clubId }: { label: string; value: string; clubId?:
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const isSampleRoute = !id || id.startsWith('sample-');
-  const sample = findSampleEvent(id);
+  const sample = SAMPLES_ENABLED ? findSampleEvent(id) : undefined;
   const liveId = isSampleRoute ? undefined : id;
   const wide = useWide();
   const profile = useMyProfile();

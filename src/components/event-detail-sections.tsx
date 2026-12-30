@@ -216,17 +216,9 @@ export function EventTeamSection({
                 </View>
               </View>
               {canSeePhone ? (
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={member.phone}
-                  onPress={() => {
-                    if (member.phone) Linking.openURL(`tel:${member.phone.replace(/\s+/g, '')}`).catch(() => undefined);
-                  }}
-                  style={styles.phoneRow}>
-                  <ThemedText type="smallBold" style={styles.underlined}>
-                    {member.phone}
-                  </ThemedText>
-                </Pressable>
+                <View style={styles.phoneRow}>
+                  <ThemedText type="smallBold">{member.phone}</ThemedText>
+                </View>
               ) : (
                 <ThemedText type="small" themeColor="textSecondary">
                   {isHiddenBySelf
@@ -286,26 +278,34 @@ export function EventFaqSection({ faqs }: { faqs: SampleFaq[] }) {
 export function EventContactSection({ contact }: { contact: SampleContact }) {
   const theme = useTheme();
   const isEmail = contact.value.includes('@');
-  const href = isEmail ? `mailto:${contact.value}` : `tel:${contact.value.replace(/\s+/g, '')}`;
 
   return (
     <View style={styles.section}>
       <SectionTitle>{t.contactTitle}</SectionTitle>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel={`${contact.label}: ${contact.value}`}
-        onPress={() => {
-          Linking.openURL(href).catch(() => undefined);
-        }}
-        style={[styles.contactCard, { backgroundColor: theme.backgroundElement }]}>
-        <View style={styles.flex}>
-          <ThemedText type="smallBold">{contact.label}</ThemedText>
-          <ThemedText type="small" style={styles.underlined}>
-            {contact.value}
-          </ThemedText>
+      {isEmail ? (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={`${contact.label}: ${contact.value}`}
+          onPress={() => {
+            Linking.openURL(`mailto:${contact.value}`).catch(() => undefined);
+          }}
+          style={[styles.contactCard, { backgroundColor: theme.backgroundElement }]}>
+          <View style={styles.flex}>
+            <ThemedText type="smallBold">{contact.label}</ThemedText>
+            <ThemedText type="small" style={styles.underlined}>
+              {contact.value}
+            </ThemedText>
+          </View>
+          <Icon name="next" size={20} />
+        </Pressable>
+      ) : (
+        <View style={[styles.contactCard, { backgroundColor: theme.backgroundElement }]}>
+          <View style={styles.flex}>
+            <ThemedText type="smallBold">{contact.label}</ThemedText>
+            <ThemedText type="small">{contact.value}</ThemedText>
+          </View>
         </View>
-        <Icon name="next" size={20} />
-      </Pressable>
+      )}
     </View>
   );
 }
