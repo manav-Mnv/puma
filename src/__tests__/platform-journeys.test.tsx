@@ -11,8 +11,10 @@ import {
   useSetEventDays,
 } from '@/lib/api/days';
 import { useChangeLog, useAdminFindProfiles } from '@/lib/api/admin';
-import { useCreateEventDraft, useRegisterWithAnswers, useReviewEvent, useSubmitEvent } from '@/lib/api/events';
-import { useDecide, useReviewQueue } from '@/lib/api/portal';
+import { useCreateEventDraft, useRegister, useRegisterWithAnswers, useReviewEvent, useSubmitEvent } from '@/lib/api/events';
+import type { PlatformFunctions } from '@/lib/api/platform.types';
+import { useDecide, usePortalAccess, useReviewQueue } from '@/lib/api/portal';
+import { errorMessage, strings } from '@/lib/strings';
 import {
   useAdminSetBatch,
   useCompleteGuestSignup,
@@ -41,7 +43,7 @@ import {
   useSetEventHelperLimit,
   useSetEventRole,
 } from '@/lib/api/roles';
-import { useCheckIn, useSelfCheckIn } from '@/lib/api/tickets';
+import { useCheckIn, useCheckinCode, useSelfCheckIn } from '@/lib/api/tickets';
 
 // These tests run the hooks and cache. The local Postgres journey in e2e checks the rules themselves.
 const mockRpc = jest.fn();
@@ -418,4 +420,92 @@ it('isolates admin profile search and change log caches across accounts', async 
   expect(result.current.log.data).toBeUndefined();
   await waitFor(() => expect(result.current.profiles.error?.message).toBe('not_admin'));
   await waitFor(() => expect(result.current.log.error?.message).toBe('not_admin'));
+});
+
+it('keeps the last check-in code and retries on a network error, clearing only on auth/permission errors', async () => {
+  mockUser = 'host';
+  let calls = 0;
+  let resolveRetry!: (value: unknown) => void;
+  mockRpc.mockImplementation(async () => {
+    calls += 1;
+    if (calls === 1) return ok('slot-1');
+    if (calls === 2) throw new Error('network down');
+    if (calls === 3) return new Promise((resolve) => { resolveRetry = resolve; });
+    return { data: null, error: { message: 'not_event_organizer', code: '42501' } };
+  });
+  const { result } = await renderHook(() => ({ ...useCheckinCode(eventId).query }), { wrapper: Wrapper });
+  await waitFor(() => expect(result.current.data).toBe('slot-1'));
+
+  // Transient network error: keep last code visible while retrying and recover on next attempt.
+  await act(async () => { void result.current.refetch(); });
+  await waitFor(() => expect(resolveRetry).toBeDefined(), { timeout: 5000 });
+  expect(result.current.data).toBe('slot-1');
+  await act(async () => { resolveRetry(ok('slot-2')); });
+  await waitFor(() => expect(result.current.data).toBe('slot-2'));
+
+  // Permission error: do not retry and clear immediately.
+  const callsBeforeDenied = calls;
+  await act(async () => { await result.current.refetch(); });
+  await waitFor(() => expect(result.current.isError).toBe(true));
+  expect(result.current.data).toBeUndefined();
+  expect(calls - callsBeforeDenied).toBe(1);
+});
+
+it('routes useRegister through register_with_answers and exposes all T47-T49 error strings', async () => {
+  mockRpc.mockResolvedValue(ok({ event_id: eventId, user_id: mockUser, status: 'registered' }));
+  const { result } = await renderHook(useRegister, { wrapper: Wrapper });
+  await act(async () => {
+    await result.current.mutateAsync(eventId);
+    await result.current.mutateAsync({ eventId, answers: { q1: 'yes' } });
+  });
+  expect(mockRpc).toHaveBeenNthCalledWith(1, 'register_with_answers', { p_event_id: eventId, p_answers: {} });
+  expect(mockRpc).toHaveBeenNthCalledWith(2, 'register_with_answers', { p_event_id: eventId, p_answers: { q1: 'yes' } });
+
+  for (const code of [
+    'answers_required', 'invalid_answer', 'guests_not_allowed', 'registration_closed',
+    'event_started', 'day_has_checkins', 'not_scope_admin', 'scope_required',
+    'invalid_batch', 'club_department_required', 'already_staff',
+  ]) {
+    expect(errorMessage(new Error(code))).not.toBe(strings.errors.generic);
+  }
+
+  // Compile-time check for review_event and my_pending_questions shapes.
+  type ReviewRes = PlatformFunctions['review_event']['Returns'];
+  type PendingRes = PlatformFunctions['my_pending_questions']['Returns'][number];
+  const _reviewCheck: Pick<ReviewRes, 'questions' | 'days'> = { questions: [], days: [] };
+  expect(_reviewCheck.questions).toEqual([]);
+  const _noCheckinCode: 'checkin_code' extends keyof ReviewRes ? never : true = true;
+  const _noRemindedAt: 'reminded_at' extends keyof ReviewRes ? never : true = true;
+  const _noPendingArchived: 'archived_at' extends keyof PendingRes ? never : true = true;
+  const _noPendingCreated: 'created_at' extends keyof PendingRes ? never : true = true;
+  expect(_noCheckinCode && _noRemindedAt && _noPendingArchived && _noPendingCreated).toBe(true);
+});
+
+it('derives departmentId from departmentIds and surfaces scope RPC failures in usePortalAccess', async () => {
+  mockUser = 'ad-user';
+  let currentProfile = { id: mockUser, role: 'ad', department_id: 5 as number | null };
+  mockFrom.mockImplementation(() => ({
+    select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(ok(currentProfile)) }) }),
+  }));
+  mockRpc.mockImplementation(async (name: string) => {
+    if (name === 'my_admin_departments') return ok([7, 9]);
+    if (name === 'my_admin_institutes') return ok([]);
+    throw new Error(name);
+  });
+  const first = await renderHook(usePortalAccess, { wrapper: Wrapper });
+  await waitFor(() => expect(first.result.current.departmentIds).toEqual([7, 9]));
+  expect(first.result.current.departmentId).toBe(7);
+  expect(first.result.current.scopeError).toBeNull();
+  await first.unmount();
+
+  client.clear();
+  currentProfile = { id: mockUser, role: 'ad', department_id: null };
+  mockRpc.mockImplementation(async (name: string) => {
+    if (name === 'my_admin_departments') return denied('not_admin');
+    if (name === 'my_admin_institutes') return ok([]);
+    throw new Error(name);
+  });
+  const failed = await renderHook(usePortalAccess, { wrapper: Wrapper });
+  await waitFor(() => expect(failed.result.current.scopeError).toBeTruthy());
+  expect(failed.result.current.needsDepartment).toBe(false);
 });
