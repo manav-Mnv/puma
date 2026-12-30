@@ -3,18 +3,18 @@
 begin;
 select plan(8);
 
--- 1. Gender column and enum are gone.
+-- 1. Gender column and enum are back (ADR-020).
 select is(
   (select count(*)::int from information_schema.columns
    where table_schema = 'public' and table_name = 'profiles' and column_name = 'gender'),
-  0,
-  'profiles.gender column removed'
+  1,
+  'profiles.gender column is back'
 );
 select is(
   (select count(*)::int from pg_type t join pg_namespace n on n.oid = t.typnamespace
    where n.nspname = 'public' and t.typname = 'gender'),
-  0,
-  'public.gender enum removed'
+  1,
+  'public.gender enum is back'
 );
 
 -- 2. All 39 official institutes + Other exist, and old "&" names were renamed.

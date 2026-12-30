@@ -6,7 +6,7 @@
 - `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
 - `docs/18_KICKOFF_PROMPTS.md`: start prompt and folders for each tool. Next for Claude Code: T47.
 - `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
-- Next tasks: T47, T48, T49 (database). No code for them yet.
+- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). T48 done: PR #106 (`feat/T48-event-days`, stacked on #105). T49 done: PR #109 (stacked on #106). Do not merge #101, #105, #106, #109 until the Opus second review (replaces Codex, which is unavailable) is done and fixed, and the user says to merge. Then merge order #105, #106, #109 (retarget each to `main`), then rehearse on staging with a copy of live data before `db-deploy` to production. Before live use the privacy page must list gender and the organiser phone access.
 
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
@@ -30,9 +30,10 @@
 - New icons: `node scripts/make-icons.mjs`.
 
 ## Next up
-1. T47 to T49 (database), then T50 to T53. See `logs/TASKS.md`.
+1. Merge T47 to T49, then T50 to T53. See `logs/TASKS.md`.
 2. Older open items: `#40` load test, `#46` campus setup, `#48`, `#21`, `#23`, `#83`.
 3. Practice week (`#41`, 18 to 24 Jan).
 
 ## Not checked yet
 Fresh preview APK (post-`#97` build) on a real phone + 5-phone room Wi-Fi check, push delivery on a real phone, iPhone build (`T37`), and `#40` load test (`T35`).
+- 30 Dec: Opus second review (8 findings) and the Antigravity/Gemini database claims are fixed on #101, #105, #106, #109. Waiting on the user's word to merge. #110 merged; T52 is #111 (Antigravity).
