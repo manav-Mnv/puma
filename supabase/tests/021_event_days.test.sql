@@ -2,7 +2,7 @@
 -- now() is fixed inside a test, so "the next day" is made by moving the event_days rows back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(70);
+select plan(72);
 
 -- f0 host (faculty). 01 comes all three days, 02 self check-in and scan, 03 one day, 04 one day,
 -- 05 never comes, 06 coordinator, 07 volunteer, 08 volunteer never scanned, 09 added by hand.
@@ -253,6 +253,8 @@ select throws_ok($$ select public.set_certificate_decision(pg_temp.event('T48 Ca
 select is(public.verify_certificate(pg_temp.serial('01')) ->> 'valid', 'true', 'The serial still verifies');
 select public.set_certificate_decision(pg_temp.event('T48 Camp'), pg_temp.pid('03'), 'give', 'Spoke on day 1');
 select is(pg_temp.cert('03'), '1/3', 'Give after completion issues at once');
+select public.set_certificate_decision(pg_temp.event('T48 Camp'), pg_temp.pid('02'), 'clear');
+select isnt(pg_temp.cert('02'), null, 'Lifting a withhold after the event issues the certificate');
 select throws_ok($$ select public.set_certificate_rule(pg_temp.event('T48 Camp'), 1::smallint) $$,
   '22023', 'event_not_editable', 'The rule is fixed after completion');
 select pg_temp.act_as('01');
@@ -314,6 +316,15 @@ select throws_ok($$ select public.set_event_days(pg_temp.event('T48 Running'), j
     jsonb_build_object('starts_at', now() - interval '5 minutes', 'ends_at', now() + interval '1 hour'),
     jsonb_build_object('starts_at', now() + interval '2 days', 'ends_at', now() + interval '2 days 1 hour'))) $$,
   '22023', 'event_started', 'Days cannot be added to an approved event that has started');
+
+-- Second review.
+reset role;
+select pg_temp.act_as('f0');
+insert into public.events (title, venue, starts_at, ends_at, creator_id, creator_role, status)
+values ('T48 Past', 'Hall', now() + interval '1 day', now() + interval '1 day 1 hour', pg_temp.pid('f0'), 'faculty', 'published');
+select throws_ok($$ select public.set_event_days(pg_temp.event('T48 Past'), jsonb_build_array(jsonb_build_object(
+    'starts_at', now() - interval '3 days', 'ends_at', now() - interval '3 days' + interval '1 hour'))) $$,
+  '22023', 'event_in_past', 'Days cannot be moved into the past');
 
 select * from finish();
 rollback;
