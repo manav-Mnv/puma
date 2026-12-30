@@ -1,0 +1,66 @@
+# Database API contract (T47 to T49)
+
+Owner: the database lane. Screens and hooks use only what is named here or already in `src/lib/api`.
+A task's functions exist only after its pull request is merged and deployed.
+
+All are RPCs for signed-in users. Errors are raised with the code as the message. Lists return rows; `void` returns nothing.
+
+## T47: roles and scopes
+
+Columns added: `events.institute_id`, `events.helper_limit` (both also in `event_feed`), `clubs.institute_id`, `event_helpers.role` (`event_admin` | `coordinator` | `volunteer`), `event_helpers.is_team_lead`.
+Event level: `club_id`, else `department_id`, else `institute_id`, else university.
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `my_roles()` | `role text, scope_type text, scope_id text, scope_name text, is_team_lead boolean` | Own roles. Completed and cancelled events are left out |
+| `my_admin_departments()` | set of `smallint` | Departments the caller administers |
+| `my_admin_institutes()` | set of `smallint` | Institutes the caller administers |
+| `is_scope_admin(p_institute_id smallint, p_department_id smallint)` | `boolean` | Is the caller an admin here |
+| `can_review_event(p_event_id uuid)` | `boolean` | May the caller approve this event |
+| `can_see_registrations(p_event_id uuid)` | `boolean` | Organiser, coordinator or scope admin |
+| `grant_admin(p_user_id uuid, p_institute_id smallint = null, p_department_id smallint = null)` | `bigint` scope id | Super admin. Exactly one scope (`scope_required`, `staff_requires_parul_email`) |
+| `revoke_admin(p_scope_id bigint)` | `void` | Super admin |
+| `list_admins()` | `scope_id bigint, user_id uuid, full_name text, parul_email text, institute_id smallint, department_id smallint, scope_name text, created_at timestamptz` | Super admin |
+| `create_club(p jsonb)` with `name, description, lead, institute_id, department_id` | `clubs` row | Scope admin |
+| `create_event_draft(p jsonb)`, same keys as `create_event` plus `institute_id`; send your own `id` so a retry is safe | `events` row, status `draft` | Club team, or staff and scope admins |
+| `submit_event(p_event_id uuid)` | `events` row, status `pending` | Organiser (`club_needs_team`, `event_in_past`) |
+| `review_event(p_event_id uuid)` | `jsonb` full event | The approver. Decide with the existing `decide_request` |
+| `event_team(p_event_id uuid)` | `user_id uuid, full_name text, avatar_url text, id_ending text, role, is_team_lead boolean, added_at timestamptz` | Organiser or scope admin |
+| `set_event_role(p_event_id uuid, p_person text, p_role, p_is_team_lead boolean = false)`; `p_person` is a student ID, staff ID or Parul email | `jsonb` | Organiser. Remove with `remove_event_helper` |
+| `set_event_helper_limit(p_event_id uuid, p_limit smallint)` | `void` | Scope admin (`invalid_helper_limit`, `helper_limit_below_count`) |
+
+Changed: `check_in_by_ticket` returns `student_id` and `verification_status` as null to a volunteer.
+
+## T48: event days, certificates, points
+
+New tables readable by clients: `event_days` (`id, event_id, day_no, label, starts_at, ends_at`), own rows of `attendance_days` and `point_awards`. `events.cert_min_days` is added.
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `set_event_days(p_event_id uuid, p_days jsonb)`, ordered `[{starts_at, ends_at, label?}]` | set of `event_days` | Organiser (`invalid_days`, `day_has_checkins`) |
+| `event_day_counts(p_event_id uuid)` | `day_id bigint, day_no smallint, label text, starts_at timestamptz, ends_at timestamptz, checked_in integer` | Scanners and those who see registrations |
+| `set_certificate_rule(p_event_id uuid, p_min_days smallint)` | `void` | Organiser (`min_days_too_high`) |
+| `certificate_list(p_event_id uuid)` | `user_id uuid, full_name text, student_id text, days_attended integer, days_total integer, qualifies boolean, decision text, reason text, serial text` | Organiser or scope admin |
+| `set_certificate_decision(p_event_id uuid, p_user_id uuid, p_decision text, p_reason text = null)`; `give`, `withhold` or `clear` | `void` | Organiser (`not_attended`, `reason_required`, `certificate_already_issued`) |
+
+Changed: `check_in_by_ticket` and `self_check_in` record the day and add `day_no`, `days_total` to their answer (`already` means already checked in today). `complete_event` follows the day rule and can raise `event_not_started`.
+
+## T49: questions, guests, sign-up
+
+Columns added: `events.guests_allowed`, `events.late_registration`; profile `gender`, `programme_years`, `home_department_id`, `batch`, `is_guest`, `guest_college`. Question kinds: `short_text`, `long_text`, `single_choice`, `multiple_choice`, `checkbox`, `link`.
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `complete_signup(p jsonb)` with `full_name, student_id, institute_id, institute_other?, department_id, gender, programme, programme_years, semester, phone, residence, personal_email?, consent` | `profiles` row | Student (`invalid_department`) |
+| `complete_guest_signup(p jsonb)` with `full_name, college, phone, consent` | `profiles` row | Guest (`guest_has_parul_email`, `already_onboarded`) |
+| `signup_missing_fields()` | `text[]` | Empty means complete |
+| `admin_set_batch(p_user_id uuid, p_batch smallint, p_reason text)` | `void` | Admin in scope |
+| `set_event_questions(p_event_id uuid, p_questions jsonb)`, full ordered list `[{id, kind, label, help?, options?, required}]`, at most 30 | set of `event_questions` | Organiser (`question_has_answers`) |
+| `set_event_options(p_event_id uuid, p_guests_allowed boolean = null, p_late_registration boolean = null)` | `void` | Organiser |
+| `register_with_answers(p_event_id uuid, p_answers jsonb = {})`, `{question_id: value}` | `registrations` row | Signed-in (`answers_required`, `invalid_answer`, `guests_not_allowed`, `registration_closed`) |
+| `answer_event_questions(p_event_id uuid, p_answers jsonb)` | `integer` required answers still missing | Registered or waiting |
+| `my_pending_questions(p_event_id uuid = null)` | `event_id, event_title, question_id, position, kind, label, help, options, required` | Own |
+| `event_registrations(p_event_id uuid, p_search text = null, p_limit integer = 50, p_offset integer = 0)` | `user_id, full_name, student_id, is_guest, college, institute, department, programme, batch, semester, phone, residence, status, registered_at, days_attended smallint[], answers jsonb, total bigint` | Organiser or scope admin, not coordinators |
+| `export_event_registrations(p_event_id uuid)` | same columns | Same, and the download is logged |
+
+Changed: `register_for_event` raises `answers_required` for an event with required questions.
