@@ -198,3 +198,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Left off at:** `edge-prod` synced through all 20 migrations; `#93` documented and ready to close; `#48`, `#21`, `#23`, `#83` remain open.
 - **Next:** Complete `#46` campus setup, run `#40` (`T35`) journey + load tests, and install fresh preview APK for real-device checks.
 - **Manager verdict:** VERIFIED
+
+### [2026-12-30] Manager (Claude Code) · ADR-018 · One campus platform: research and spec
+- **Status:** DONE (documents only, no code, no tests run)
+- **Did:** Compared event platforms, agreed features with the owner, wrote `docs/16_UNIVERSAL_PLATFORM_SPEC.md`, ADR-018, tasks T47 to T55.
+- **Next:** Commit and merge these documents, then start T47.

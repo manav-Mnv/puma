@@ -1,6 +1,11 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2026-12-30 · **By:** Antigravity (Manager) · **Phase:** Pre-pilot (`T29`, `T32`, `#93`/`#94` security fixes deployed live; `T35` + Practice Week next)
+**Updated:** 2026-12-30 · **By:** Claude Code (Manager) · **Phase:** New direction, one campus platform (ADR-018). Registration target 24 Jan 2027.
+
+## Read first
+- `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
+- `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
+- Next tasks: T47, T48, T49 (database). No code for them yet.
 
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
@@ -13,7 +18,7 @@
   - **Security (`#97`, closes `#94` & resolves `#93` + UI polish):** Locked `check_in_by_ticket`, `self_check_in`, and helper `can_check_in` once `status = 'completed'` (`20270103000001_lock_completed_checkin.sql`, `019_lock_completed_checkin.test.sql`); kept sensitive data (`profile`, `tickets`, `certificates`, `notifications`) strictly in memory while persisting only public catalogs (`events`, `clubs`, `institutes`) in `edge.data.2` and scrubbing legacy `edge.data.1`/`edge.tickets.*`; added early-completion warning and hid scan/display tools once completed.
 - Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
 - Database tests run in CI (`supabase test db`, 19 pgTAP files / 313 assertions passing).
-- Scope for now: technical and science events only. Institute list: `docs/15_INSTITUTES.json` (39 institutes; `PIAR` is the short name of two institutes, so never key by abbreviation).
+- Scope: every campus event (ADR-018). Institute list: `docs/15_INSTITUTES.json` (39 institutes; `PIAR` is the short name of two institutes, so never key by abbreviation).
 - Open decision PRs waiting on Party A: `#21` (short entry code `K7P-4QX`, changes DB, conflicting), `#23` (EAS Observe performance metrics, app-only, conflicting), and `#83` (Dependabot lockfile failure).
 
 ## How the design works
@@ -24,9 +29,9 @@
 - New icons: `node scripts/make-icons.mjs`.
 
 ## Next up
-1. **Party B (`#40` T35):** User-level journey tests and 500-student load test.
-2. **Party A (`#46`, `#48`):** First club + AD setup, 5-phone room Wi-Fi check, Parul logo/signature permissions in private folder, close `#48`, decide `#21`/`#23`/`#83`.
-3. **Practice week (`#41`, 18–24 Jan)** -> First pilot event (last week of Jan).
+1. T47 to T49 (database), then T50 to T53. See `logs/TASKS.md`.
+2. Older open items: `#40` load test, `#46` campus setup, `#48`, `#21`, `#23`, `#83`.
+3. Practice week (`#41`, 18 to 24 Jan).
 
 ## Not checked yet
 Fresh preview APK (post-`#97` build) on a real phone + 5-phone room Wi-Fi check, push delivery on a real phone, iPhone build (`T37`), and `#40` load test (`T35`).

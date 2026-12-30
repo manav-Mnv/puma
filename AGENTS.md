@@ -5,6 +5,7 @@ The one rule file for every AI tool (Claude Code, Antigravity, Cursor, Codex). `
 A Luma-style campus event platform for **Parul University**. One Expo codebase targets iOS, Android and Web. The backend is Supabase. The budget is ₹0/month.
 
 ## Read first (in this order)
+0. `docs/16_UNIVERSAL_PLATFORM_SPEC.md` and `docs/17_RESTRUCTURE_PLAN.md`: current direction (ADR-018, ADR-019). They win over the PRD, SRS and execution plan.
 1. `logs/HANDOFF.md`: where we left off
 2. `logs/TASKS.md`: task board
 3. `docs/04_SRS_v3.md` (technical truth) and `docs/03_PRD_v3.md` (product truth)
