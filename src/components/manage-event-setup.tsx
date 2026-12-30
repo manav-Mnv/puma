@@ -584,8 +584,7 @@ function SetupDraftSection(props: SetupDraftSectionProps) {
           {T.draft.validationHint}
         </ThemedText>
       ) : null}
-      {props.savedAt ? <Notice tone="success">{T.draft.savedSuccess(props.savedAt)}</Notice> : null}
-      <Button label={T.draft.saveDraft} disabled={!props.draftValid} onPress={props.onSaveDraft} />
+      <Button label={T.draft.saveDraft} disabled onPress={props.onSaveDraft} />
     </Card>
   );
 }
@@ -1177,9 +1176,6 @@ function CertificatesTab({
 
 function SetupApprovalSection({
   approverTarget,
-  status,
-  draftValid,
-  returnedComment,
   onSendForApproval,
   onApprove,
   onReturn,
@@ -1194,7 +1190,6 @@ function SetupApprovalSection({
 }) {
   const [reviewComment, setReviewComment] = useState('');
   const theme = useTheme();
-  const canReview = draftValid && status === 'pending';
 
   return (
     <Card>
@@ -1204,15 +1199,11 @@ function SetupApprovalSection({
         <ThemedText type="smallBold">{T.approval.targetScope(approverTarget)}</ThemedText>
       </View>
 
-      {status === 'pending' ? <Notice tone="warning">{T.approval.sentNotice(approverTarget)}</Notice> : null}
-      {status === 'published' ? <Notice tone="success">{T.approval.publishedNotice}</Notice> : null}
-      {status === 'returned' && returnedComment ? (
-        <Notice tone="danger">{T.approval.returnedNotice(returnedComment)}</Notice>
-      ) : null}
+      <Notice tone="info">{T.previewOnlyNotice}</Notice>
 
       <Button
         label={T.approval.sendForApproval}
-        disabled={!draftValid || status === 'pending' || status === 'published'}
+        disabled
         onPress={onSendForApproval}
       />
 
@@ -1221,11 +1212,6 @@ function SetupApprovalSection({
         <ThemedText type="small" themeColor="textSecondary">
           {T.approval.simulationHint}
         </ThemedText>
-        {status !== 'pending' && status !== 'published' ? (
-          <ThemedText type="small" themeColor="textSecondary">
-            {T.approval.submitFirstHint}
-          </ThemedText>
-        ) : null}
         <TextField
           label={T.approval.reviewCommentLabel}
           placeholder={T.approval.reviewCommentPlaceholder}
@@ -1236,21 +1222,15 @@ function SetupApprovalSection({
           <Button
             label={T.approval.approveButton}
             style={styles.flexMin}
-            disabled={!canReview}
-            onPress={() => {
-              onApprove();
-              setReviewComment('');
-            }}
+            disabled
+            onPress={onApprove}
           />
           <Button
             label={T.approval.returnButton}
             variant="danger"
             style={styles.flexMin}
-            disabled={!canReview || !reviewComment.trim()}
-            onPress={() => {
-              onReturn(reviewComment.trim());
-              setReviewComment('');
-            }}
+            disabled
+            onPress={() => onReturn(reviewComment.trim())}
           />
         </View>
       </View>

@@ -8,6 +8,7 @@ import { ChipGroup } from '@/components/chip-group';
 import { ListRow } from '@/components/list-row';
 import { QueueCard } from '@/components/queue-card';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_APPROVAL_QUEUE,
   SAMPLE_MANAGED_EVENTS,
   SAMPLE_ROLE_PRESETS,
@@ -51,12 +52,8 @@ function defaultPresetForRole(role: string | undefined): SampleRolePresetId {
 
 function SampleQueueCard({
   item,
-  onApprove,
-  onReturn,
 }: {
   item: SampleQueueItem;
-  onApprove: (id: string) => void;
-  onReturn: (id: string, comment: string) => void;
 }) {
   const [comment, setComment] = useState('');
   const theme = useTheme();
@@ -74,40 +71,24 @@ function SampleQueueCard({
       </ThemedText>
       <ThemedText type="small">{item.summary}</ThemedText>
 
-      {item.status === 'approved' ? (
-        <Notice tone="success">{T.sampleQueue.approvedDone}</Notice>
-      ) : item.status === 'returned' ? (
-        <Notice tone="danger">{T.sampleQueue.returnedDone(item.remarks ?? '')}</Notice>
-      ) : (
-        <View style={[styles.reviewBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
-          <TextField
-            label={T.sampleQueue.commentLabel}
-            placeholder={T.sampleQueue.commentPlaceholder}
-            value={comment}
-            onChangeText={setComment}
+      <View style={[styles.reviewBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
+        <TextField
+          label={T.sampleQueue.commentLabel}
+          placeholder={T.sampleQueue.commentPlaceholder}
+          value={comment}
+          onChangeText={setComment}
+        />
+        <View style={styles.actionRow}>
+          <Button label={T.sampleQueue.approveAction} style={styles.flexMin} disabled onPress={() => undefined} />
+          <Button
+            label={T.sampleQueue.returnAction}
+            variant="danger"
+            style={styles.flexMin}
+            disabled
+            onPress={() => undefined}
           />
-          <View style={styles.actionRow}>
-            <Button
-              label={T.sampleQueue.approveAction}
-              style={styles.flexMin}
-              onPress={() => {
-                onApprove(item.id);
-                setComment('');
-              }}
-            />
-            <Button
-              label={T.sampleQueue.returnAction}
-              variant="danger"
-              style={styles.flexMin}
-              disabled={!comment.trim()}
-              onPress={() => {
-                onReturn(item.id, comment.trim());
-                setComment('');
-              }}
-            />
-          </View>
         </View>
-      )}
+      </View>
     </Card>
   );
 }
@@ -121,9 +102,7 @@ export default function ManagePortal() {
   const queue = useReviewQueue(access.isAdmin);
 
   const [selectedPresetId, setSelectedPresetId] = useState<SampleRolePresetId | null>(null);
-  const [sampleQueue, setSampleQueue] = useState<SampleQueueItem[]>(() =>
-    SAMPLE_APPROVAL_QUEUE.map((item) => ({ ...item }))
-  );
+  const sampleQueue: readonly SampleQueueItem[] = SAMPLE_APPROVAL_QUEUE;
 
   if (!access.isStaff) {
     return (
@@ -150,45 +129,52 @@ export default function ManagePortal() {
       <Card>
         <ThemedText type="heading">{T.scopeHeader}</ThemedText>
         <ThemedText themeColor="textSecondary">{t.subtitle(roleText)}</ThemedText>
-        <View style={styles.tagRow}>
-          <Tag label={preset.roleTag} tone="info" />
-        </View>
-        <ThemedText type="small" themeColor="textSecondary">
-          {T.scopeSummary(preset.scopeLabel, preset.approverTarget)}
-        </ThemedText>
-        <ChipGroup
-          label={T.previewLabel}
-          options={SAMPLE_ROLE_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
-          value={activePresetId}
-          onChange={setSelectedPresetId}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          {T.previewHint}
-        </ThemedText>
+        {SAMPLES_ENABLED ? (
+          <>
+            <View style={styles.tagRow}>
+              <Tag label={preset.roleTag} tone="info" />
+            </View>
+            <ThemedText type="small" themeColor="textSecondary">
+              {T.scopeSummary(preset.scopeLabel, preset.approverTarget)}
+            </ThemedText>
+            <ChipGroup
+              label={T.previewLabel}
+              options={SAMPLE_ROLE_PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+              value={activePresetId}
+              onChange={setSelectedPresetId}
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              {T.previewHint}
+            </ThemedText>
+          </>
+        ) : null}
       </Card>
 
       <Card>
-        <View style={styles.actionRow}>
-          <Button
-            label={T.actionBar.createDraft}
-            icon="plus"
-            style={styles.flexMin}
-            onPress={() => router.push('/manage/setup')}
-          />
-          <Button
-            label={T.actionBar.copyPast}
-            icon="edit"
-            variant="secondary"
-            style={styles.flexMin}
-            onPress={() =>
-              router.push({
-                pathname: '/manage/setup',
-                params: { copy: 'sample-past-hackathon' },
-              })
-            }
-          />
-        </View>
-        <Button label={t.createEvent} icon="plus" variant="secondary" onPress={() => router.push('/create')} />
+        <Button label={t.createEvent} icon="plus" onPress={() => router.push('/create')} />
+        {SAMPLES_ENABLED ? (
+          <View style={styles.actionRow}>
+            <Button
+              label={T.actionBar.createDraft}
+              icon="plus"
+              variant="secondary"
+              style={styles.flexMin}
+              onPress={() => router.push('/manage/setup')}
+            />
+            <Button
+              label={T.actionBar.copyPast}
+              icon="edit"
+              variant="secondary"
+              style={styles.flexMin}
+              onPress={() =>
+                router.push({
+                  pathname: '/manage/setup',
+                  params: { copy: 'sample-past-hackathon' },
+                })
+              }
+            />
+          </View>
+        ) : null}
 
         <View style={styles.linksWrap}>
           {access.isAD ? <ListRow icon="shield" label={strings.ad.open} detail={strings.ad.detail} href="/ad" /> : null}
@@ -226,7 +212,7 @@ export default function ManagePortal() {
         </>
       ) : null}
 
-      {preset.canReviewQueue ? (
+      {SAMPLES_ENABLED && preset.canReviewQueue ? (
         <>
           <SectionTitle>{T.sampleQueue.title}</SectionTitle>
           <ThemedText type="small" themeColor="textSecondary">
@@ -234,26 +220,8 @@ export default function ManagePortal() {
           </ThemedText>
           {scopedSampleQueue.length === 0 ? <Notice>{T.sampleQueue.empty}</Notice> : null}
           {scopedSampleQueue.map((item) => (
-            <SampleQueueCard
-              key={item.id}
-              item={item}
-              onApprove={(id) =>
-                setSampleQueue((prev) => prev.map((q) => (q.id === id ? { ...q, status: 'approved', remarks: '' } : q)))
-              }
-              onReturn={(id, comment) =>
-                setSampleQueue((prev) =>
-                  prev.map((q) => (q.id === id ? { ...q, status: 'returned', remarks: comment } : q))
-                )
-              }
-            />
+            <SampleQueueCard key={item.id} item={item} />
           ))}
-          {scopedSampleQueue.some((q) => q.status !== 'pending') ? (
-            <Button
-              label={T.sampleQueue.resetSample}
-              variant="secondary"
-              onPress={() => setSampleQueue(SAMPLE_APPROVAL_QUEUE.map((item) => ({ ...item })))}
-            />
-          ) : null}
         </>
       ) : null}
 
@@ -282,60 +250,64 @@ export default function ManagePortal() {
         </Link>
       ))}
 
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        {T.draftsAndEvents.sampleLabel}
-      </ThemedText>
-      {SAMPLE_MANAGED_EVENTS.map((item) => (
-        <View key={item.id} style={[styles.sampleEventCard, { backgroundColor: theme.backgroundElement }]}>
-          <View style={styles.event}>
-            <Badge badge={badgeFor(item.title)} size={68} />
-            <View style={styles.text}>
-              <ThemedText type="heading" numberOfLines={2}>
-                {item.title}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {item.hostName} · {item.venue}
-              </ThemedText>
-              <View style={styles.tagRow}>
-                <Tag label={T.draftsAndEvents.statuses[item.status] ?? item.status} tone={STATUS_TONE[item.status]} />
-                <Tag label={T.draftsAndEvents.daysCount(item.days.length)} />
-                {item.guestsAllowed ? <Tag label={T.draftsAndEvents.guestsAllowed} /> : null}
+      {SAMPLES_ENABLED ? (
+        <>
+          <ThemedText type="smallBold" themeColor="textSecondary">
+            {T.draftsAndEvents.sampleLabel}
+          </ThemedText>
+          {SAMPLE_MANAGED_EVENTS.map((item) => (
+            <View key={item.id} style={[styles.sampleEventCard, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.event}>
+                <Badge badge={badgeFor(item.title)} size={68} />
+                <View style={styles.text}>
+                  <ThemedText type="heading" numberOfLines={2}>
+                    {item.title}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {item.hostName} · {item.venue}
+                  </ThemedText>
+                  <View style={styles.tagRow}>
+                    <Tag label={T.draftsAndEvents.statuses[item.status] ?? item.status} tone={STATUS_TONE[item.status]} />
+                    <Tag label={T.draftsAndEvents.daysCount(item.days.length)} />
+                    {item.guestsAllowed ? <Tag label={T.draftsAndEvents.guestsAllowed} /> : null}
+                  </View>
+                </View>
+              </View>
+              {item.status === 'returned' && item.remarks ? (
+                <Notice tone="danger">{T.draftsAndEvents.returnedRemarks(item.remarks)}</Notice>
+              ) : null}
+              <View style={styles.actionRow}>
+                {item.status !== 'completed' ? (
+                  <Button
+                    label={T.draftsAndEvents.continueSetup}
+                    accessibilityLabel={T.draftsAndEvents.continueSetupFor(item.title)}
+                    variant="secondary"
+                    style={styles.flexMin}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/manage/setup',
+                        params: { draft: item.id },
+                      })
+                    }
+                  />
+                ) : null}
+                <Button
+                  label={T.draftsAndEvents.copyAction}
+                  accessibilityLabel={T.draftsAndEvents.copyFor(item.title)}
+                  variant="secondary"
+                  style={styles.flexMin}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/manage/setup',
+                      params: { copy: item.id },
+                    })
+                  }
+                />
               </View>
             </View>
-          </View>
-          {item.status === 'returned' && item.remarks ? (
-            <Notice tone="danger">{T.draftsAndEvents.returnedRemarks(item.remarks)}</Notice>
-          ) : null}
-          <View style={styles.actionRow}>
-            {item.status !== 'completed' ? (
-              <Button
-                label={T.draftsAndEvents.continueSetup}
-                accessibilityLabel={T.draftsAndEvents.continueSetupFor(item.title)}
-                variant="secondary"
-                style={styles.flexMin}
-                onPress={() =>
-                  router.push({
-                    pathname: '/manage/setup',
-                    params: { draft: item.id },
-                  })
-                }
-              />
-            ) : null}
-            <Button
-              label={T.draftsAndEvents.copyAction}
-              accessibilityLabel={T.draftsAndEvents.copyFor(item.title)}
-              variant="secondary"
-              style={styles.flexMin}
-              onPress={() =>
-                router.push({
-                  pathname: '/manage/setup',
-                  params: { copy: item.id },
-                })
-              }
-            />
-          </View>
-        </View>
-      ))}
+          ))}
+        </>
+      ) : null}
     </View>
   );
 
