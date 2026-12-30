@@ -330,7 +330,12 @@ declare
   v_changed boolean;
   v_reapprove boolean;
 begin
-  if not public.is_event_organizer(p_event_id) then
+  -- Organisers edit days. The approver may also edit them once an approved event has started.
+  if not (coalesce(public.is_event_organizer(p_event_id), false) or exists (
+    select 1 from public.events e
+    where e.id = p_event_id and e.status = 'published' and e.starts_at <= now()
+      and (e.club_id is not null or e.decided_at is not null) and public.can_review_event(e.id)
+  )) then
     raise exception 'not_event_organizer' using errcode = '42501';
   end if;
   select * into v_event from public.events where id = p_event_id for update;
@@ -379,6 +384,9 @@ begin
   select min((x.d ->> 'starts_at')::timestamptz), max((x.d ->> 'ends_at')::timestamptz)
   into v_first, v_last
   from jsonb_array_elements(p_days) as x(d);
+  if v_first is distinct from v_event.starts_at and v_first < now() - interval '5 minutes' then
+    raise exception 'event_in_past' using errcode = '22023';
+  end if;
 
   -- Did any time change? A new label alone needs no second approval.
   v_changed := v_count <> (select count(*) from public.event_days where event_id = p_event_id)
@@ -821,6 +829,10 @@ begin
 
   if p_decision = 'clear' then
     delete from public.certificate_decisions where attendance_id = v_attendance_id;
+    -- Lifting a 'withhold' on a finished event gives the certificate the rule already earned.
+    if v_event.status = 'completed' then
+      perform public.issue_certificates(p_event_id, v_attendance_id);
+    end if;
     return;
   end if;
   if length(v_reason) not between 3 and 300 then

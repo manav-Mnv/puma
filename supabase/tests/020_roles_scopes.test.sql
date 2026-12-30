@@ -1,7 +1,7 @@
 -- T47 (ADR-021): admin scopes, event roles, approval by level, drafts, helper limit.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(92);
+select plan(94);
 
 -- People: 01..07 students, 08 unverified, c1 (Alpha admin), c2 (Beta admin), c3 (institute 1 admin),
 -- a1 old admin, 50 super admin, f1 faculty.
@@ -355,6 +355,18 @@ select is(public.can_review_event(pg_temp.event('Stepped Out')), false, 'A forme
 select pg_temp.act_as('50');
 select is(public.can_review_event(pg_temp.event('Stepped Out')), true, 'The Super Admin still can');
 reset role;
+
+-- Second review.
+reset role;
+insert into public.admin_scopes (user_id, institute_id) values (pg_temp.pid('01'), 1) on conflict do nothing;
+update public.profiles set role = 'admin' where id = pg_temp.pid('c3');
+select pg_temp.act_as('c3');
+select throws_ok($$ select public.set_role(pg_temp.pid('01'), 'student') $$, '42501', 'not_allowed_to_set_role',
+  'An old admin cannot change an institute Admin');
+insert into public.events (title, venue, starts_at, ends_at, creator_id, creator_role, status, institute_id)
+values ('Draft only', 'Hall', now() + interval '1 day', now() + interval '2 days', pg_temp.pid('02'), 'faculty', 'draft', 1);
+select pg_temp.act_as('50');
+select is(public.can_review_event(pg_temp.event('Draft only')), false, 'Nobody reviews a draft');
 
 select * from finish();
 rollback;
