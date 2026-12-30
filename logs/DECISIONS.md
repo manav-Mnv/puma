@@ -101,3 +101,10 @@
 - **Status:** Accepted by the project owner.
 - **Decision:** the platform is called EDGE. Gender is collected again at first sign-up, with "prefer not to say" (reverses that part of ADR-013). The pilot starts with the Thinking Hub clubs.
 - **Consequences:** new column (T49); the privacy page must list gender.
+
+## ADR-021 (2026-12-30): old and new roles side by side
+- **Status:** Proposed (needs the project owner).
+- **Decision:** `attendance` keeps one row per registration and days live in `attendance_days`. Admin scope lives in `admin_scopes`; `profiles.role` and `department_id` stay a mirror for the old APK. Old functions are removed when the old APK is withdrawn.
+- **Defaults taken until the owner answers:** existing university-wide Admins keep their powers but cannot approve university-level events; old `create_event` still publishes directly for staff; the old app is refused on events with required questions; an institute admin may approve departments inside it; an issued certificate is never withdrawn; a certificate needs at least one check-in; organisers do not see gender; volunteers see no student ID.
+
+Added after the T47 security review: a coordinator sees the registration list until 7 days after the event ends. Anyone who was an event admin of an event, or left its club team after it was created, cannot approve it. Known limits: an organiser can name a reviewer as event admin, which removes that reviewer (the next level is alerted and the Super Admin can always approve); the old `set_role` cannot narrow an institute admin to a department (use `revoke_admin`).
