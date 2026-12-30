@@ -53,9 +53,10 @@ export const signupStrings = {
 
     departmentLabel: 'Department',
     departmentPickInstituteFirst: 'Select your institute above to view its departments.',
-    departmentOther: 'Department name',
-    departmentOtherPlaceholder: 'Type your department name',
-    departmentOtherHint: 'Enter your department name (at least 2 characters).',
+    departmentNoneForInstitute: 'No department needed for this institute (department_id: null).',
+
+    personalEmailOptional: 'Personal email (optional)',
+    personalEmailHint: 'Recovery email if you signed in with @paruluniversity.ac.in.',
 
     genderLabel: 'Gender',
     programmeLabel: 'Programme & duration',
@@ -99,6 +100,7 @@ export const signupStrings = {
     personalEmailHint: 'Used for account recovery. Cannot be a @paruluniversity.ac.in address.',
     personalEmailInvalid: 'Enter a valid personal email address.',
     personalEmailParul: 'Personal email cannot be a @paruluniversity.ac.in address.',
+    verifiedRequiredHint: 'Staff sign-up requires a verified @paruluniversity.ac.in Google account.',
   },
 
   summary: {

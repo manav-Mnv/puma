@@ -29,6 +29,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useMyProfile } from '@/lib/api/profile';
+import { useSession } from '@/lib/api/session';
 import { signupStrings } from '@/lib/strings/signup';
 import { isValidPhone, normalizePhone, normalizeStudentId, validateStudentId } from '@/lib/validation/student-id';
 
@@ -45,8 +47,7 @@ type FormState = {
   instituteSearch: string;
   instituteId: number | null;
   instituteOther: string;
-  departmentId: string | null;
-  departmentOther: string;
+  departmentId: number | null;
   gender: GenderOptionValue | null;
   programmeId: string | null;
   programmeOtherName: string;
@@ -69,7 +70,6 @@ const INITIAL_FORM: FormState = {
   instituteId: null,
   instituteOther: '',
   departmentId: null,
-  departmentOther: '',
   gender: null,
   programmeId: null,
   programmeOtherName: '',
@@ -91,12 +91,14 @@ type SubmittedProfile =
       studentId: string;
       batchYear: number;
       instituteName: string;
+      departmentId: number | null;
       departmentName: string;
       genderLabel: string;
       programmeLabel: string;
       currentYearLabel: string;
       semesterLabel: string;
       phone: string;
+      personalEmail?: string;
       residenceLabel: string;
     }
   | {
@@ -111,6 +113,7 @@ type SubmittedProfile =
       misId: string;
       designation: string;
       instituteName: string;
+      departmentId: number | null;
       departmentName: string;
       phone: string;
       personalEmail: string;
@@ -138,23 +141,19 @@ function InstituteAndDepartmentSection({
   instituteId,
   instituteOther,
   departmentId,
-  departmentOther,
   onSearchChange,
   onInstituteChange,
   onInstituteOtherChange,
   onDepartmentChange,
-  onDepartmentOtherChange,
 }: {
   instituteSearch: string;
   instituteId: number | null;
   instituteOther: string;
-  departmentId: string | null;
-  departmentOther: string;
+  departmentId: number | null;
   onSearchChange: (value: string) => void;
   onInstituteChange: (id: number) => void;
   onInstituteOtherChange: (value: string) => void;
-  onDepartmentChange: (id: string) => void;
-  onDepartmentOtherChange: (value: string) => void;
+  onDepartmentChange: (id: number) => void;
 }) {
   const needle = instituteSearch.trim().toLowerCase();
 
@@ -170,7 +169,6 @@ function InstituteAndDepartmentSection({
   const onlyOtherLeft =
     !!needle && !SAMPLE_INSTITUTES.some((inst) => !inst.isOther && matchesInstituteNeedle(inst, needle));
   const departments = useMemo(() => getDepartmentsForInstitute(instituteId), [instituteId]);
-  const selectedDepartment = departments.find((d) => d.id === departmentId);
 
   return (
     <View style={styles.sectionGroup}>
@@ -218,6 +216,13 @@ function InstituteAndDepartmentSection({
             {t.student.departmentPickInstituteFirst}
           </ThemedText>
         </View>
+      ) : departments.length === 0 ? (
+        <View style={styles.fieldStack}>
+          <ThemedText type="smallBold">{t.student.departmentLabel}</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {t.student.departmentNoneForInstitute}
+          </ThemedText>
+        </View>
       ) : (
         <ChipGroup
           label={t.student.departmentLabel}
@@ -226,16 +231,6 @@ function InstituteAndDepartmentSection({
           onChange={onDepartmentChange}
         />
       )}
-
-      {selectedDepartment?.isOther ? (
-        <TextField
-          label={t.student.departmentOther}
-          placeholder={t.student.departmentOtherPlaceholder}
-          hint={departmentOther.trim().length < 2 ? t.student.departmentOtherHint : undefined}
-          value={departmentOther}
-          onChangeText={onDepartmentOtherChange}
-        />
-      ) : null}
     </View>
   );
 }
@@ -295,12 +290,13 @@ function SubmittedSummaryCard({
               <SummaryRow label={f.studentId} value={snapshot.studentId} />
               <SummaryRow label={f.batch} value={t.student.batchBadge(snapshot.batchYear)} />
               <SummaryRow label={f.institute} value={snapshot.instituteName} />
-              <SummaryRow label={f.department} value={snapshot.departmentName} />
+              {snapshot.departmentName ? <SummaryRow label={f.department} value={snapshot.departmentName} /> : null}
               <SummaryRow label={f.gender} value={snapshot.genderLabel} />
               <SummaryRow label={f.programme} value={snapshot.programmeLabel} />
               <SummaryRow label={f.currentYear} value={snapshot.currentYearLabel} />
               <SummaryRow label={f.semester} value={snapshot.semesterLabel} />
               <SummaryRow label={f.phone} value={snapshot.phone} />
+              {snapshot.personalEmail ? <SummaryRow label={f.personalEmail} value={snapshot.personalEmail} /> : null}
               <SummaryRow label={f.residence} value={snapshot.residenceLabel} />
             </>
           ) : null}
@@ -317,7 +313,7 @@ function SubmittedSummaryCard({
               <SummaryRow label={f.misId} value={snapshot.misId} />
               <SummaryRow label={f.designation} value={snapshot.designation} />
               <SummaryRow label={f.institute} value={snapshot.instituteName} />
-              <SummaryRow label={f.department} value={snapshot.departmentName} />
+              {snapshot.departmentName ? <SummaryRow label={f.department} value={snapshot.departmentName} /> : null}
               <SummaryRow label={f.phone} value={snapshot.phone} />
               <SummaryRow label={f.personalEmail} value={snapshot.personalEmail} />
             </>
@@ -341,8 +337,21 @@ function SubmittedSummaryCard({
  */
 export function FirstSignupForm() {
   const theme = useTheme();
+  const { session } = useSession();
+  const profile = useMyProfile();
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [submitted, setSubmitted] = useState<SubmittedProfile | null>(null);
+  const [prefilledName, setPrefilledName] = useState<string | null>(null);
+
+  const verifiedEmail = profile.data?.parul_email ?? session?.user.email ?? '';
+  const canBeStaff = isParulEmail(verifiedEmail);
+  const profileName = profile.data?.full_name ?? '';
+  if (profileName && prefilledName !== profileName) {
+    setPrefilledName(profileName);
+    if (!form.fullName) {
+      setForm((prev) => ({ ...prev, fullName: profileName }));
+    }
+  }
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -352,7 +361,6 @@ export function FirstSignupForm() {
       ...prev,
       instituteId: id,
       departmentId: null,
-      departmentOther: '',
     }));
   };
 
@@ -386,15 +394,11 @@ export function FirstSignupForm() {
     : '';
   const departments = getDepartmentsForInstitute(form.instituteId);
   const selectedDepartment = departments.find((d) => d.id === form.departmentId);
-  const resolvedDepartmentName = selectedDepartment
-    ? selectedDepartment.isOther
-      ? form.departmentOther.trim()
-      : selectedDepartment.name
-    : '';
+  const resolvedDepartmentId = selectedDepartment?.id ?? null;
+  const resolvedDepartmentName = selectedDepartment?.name ?? '';
 
   const instituteValid = !!selectedInstitute && (!selectedInstitute.isOther || form.instituteOther.trim().length >= 2);
-  const departmentValid =
-    !!selectedDepartment && (!selectedDepartment.isOther || form.departmentOther.trim().length >= 2);
+  const departmentValid = departments.length === 0 || !!selectedDepartment;
 
   // Student-specific computed fields & validation.
   const studentIdError = form.studentId.trim() ? validateStudentId(form.studentId) : null;
@@ -438,6 +442,9 @@ export function FirstSignupForm() {
   const programmeValid =
     !!selectedProgramme && (!selectedProgramme.isOther || form.programmeOtherName.trim().length >= 2);
 
+  const studentPersonalEmailOk =
+    personalEmailTrimmed.length === 0 || (EMAIL_PATTERN.test(personalEmailTrimmed) && !personalEmailIsParul);
+
   const formValid = (() => {
     if (!baseValid) return false;
     if (form.mode === 'student') {
@@ -448,13 +455,15 @@ export function FirstSignupForm() {
         !!form.gender &&
         programmeValid &&
         !!form.semester &&
-        !!form.residence
+        !!form.residence &&
+        studentPersonalEmailOk
       );
     }
     if (form.mode === 'guest') {
       return form.collegeOrg.trim().length >= 2;
     }
     return (
+      canBeStaff &&
       MIS_ID_PATTERN.test(staffMisTrimmed) &&
       form.designation.trim().length >= 2 &&
       instituteValid &&
@@ -491,12 +500,14 @@ export function FirstSignupForm() {
         studentId: normalizeStudentId(form.studentId),
         batchYear: parsedBatch,
         instituteName: resolvedInstituteName,
+        departmentId: resolvedDepartmentId,
         departmentName: resolvedDepartmentName,
         genderLabel: getOptionLabel(GENDER_OPTIONS, form.gender),
         programmeLabel,
         currentYearLabel,
         semesterLabel: t.student.semesterOption(form.semester),
         phone: normalizePhone(form.phone),
+        personalEmail: personalEmailTrimmed ? personalEmailTrimmed.toLowerCase() : undefined,
         residenceLabel: getOptionLabel(RESIDENCE_OPTIONS, form.residence),
       });
       return;
@@ -518,6 +529,7 @@ export function FirstSignupForm() {
       misId: staffMisTrimmed.toUpperCase(),
       designation: form.designation.trim(),
       instituteName: resolvedInstituteName,
+      departmentId: resolvedDepartmentId,
       departmentName: resolvedDepartmentName,
       phone: normalizePhone(form.phone),
       personalEmail: personalEmailTrimmed.toLowerCase(),
@@ -608,12 +620,10 @@ export function FirstSignupForm() {
             instituteId={form.instituteId}
             instituteOther={form.instituteOther}
             departmentId={form.departmentId}
-            departmentOther={form.departmentOther}
             onSearchChange={(v) => set('instituteSearch', v)}
             onInstituteChange={handleInstituteChange}
             onInstituteOtherChange={(v) => set('instituteOther', v)}
             onDepartmentChange={(v) => set('departmentId', v)}
-            onDepartmentOtherChange={(v) => set('departmentOther', v)}
           />
 
           <ChipGroup
@@ -697,6 +707,24 @@ export function FirstSignupForm() {
             value={form.residence}
             onChange={(v) => set('residence', v)}
           />
+
+          <TextField
+            label={t.student.personalEmailOptional}
+            placeholder={t.staff.personalEmailPlaceholder}
+            hint={
+              personalEmailIsParul
+                ? t.staff.personalEmailParul
+                : personalEmailFormatInvalid
+                  ? t.staff.personalEmailInvalid
+                  : t.student.personalEmailHint
+            }
+            value={form.personalEmail}
+            onChangeText={(v) => set('personalEmail', v)}
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            inputMode="email"
+          />
         </>
       ) : null}
 
@@ -713,6 +741,8 @@ export function FirstSignupForm() {
       {form.mode === 'staff' ? (
         <>
           <SectionTitle>{t.staff.sectionTitle}</SectionTitle>
+
+          {!canBeStaff ? <Notice tone="warning">{t.staff.verifiedRequiredHint}</Notice> : null}
 
           <TextField
             label={t.staff.misId}
@@ -737,12 +767,10 @@ export function FirstSignupForm() {
             instituteId={form.instituteId}
             instituteOther={form.instituteOther}
             departmentId={form.departmentId}
-            departmentOther={form.departmentOther}
             onSearchChange={(v) => set('instituteSearch', v)}
             onInstituteChange={handleInstituteChange}
             onInstituteOtherChange={(v) => set('instituteOther', v)}
             onDepartmentChange={(v) => set('departmentId', v)}
-            onDepartmentOtherChange={(v) => set('departmentOther', v)}
           />
 
           <TextField

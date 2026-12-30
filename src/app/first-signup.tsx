@@ -3,10 +3,10 @@ import { Screen } from '@/components/screen';
 import { MaxContentWidth } from '@/constants/theme';
 import { signupStrings } from '@/lib/strings/signup';
 
-/** Public preview route for the redesigned ADR-018 / ADR-019 First Sign-up screen. */
+/** Protected route for the redesigned ADR-018 / ADR-019 First Sign-up screen. */
 export default function FirstSignupScreen() {
   return (
-    <Screen title={signupStrings.screenTitle} backTo="/" width={Math.round(MaxContentWidth / 1.5)}>
+    <Screen title={signupStrings.screenTitle} backTo="/onboarding" width={Math.round(MaxContentWidth / 1.5)}>
       <FirstSignupForm />
     </Screen>
   );
