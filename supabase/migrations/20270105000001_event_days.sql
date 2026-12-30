@@ -18,8 +18,8 @@ create table public.event_days (
 
 create table public.attendance_days (
   attendance_id uuid not null references public.attendance (id) on delete cascade,
-  -- NO ACTION, not RESTRICT: deleting a whole event removes both sides in one statement.
-  event_day_id bigint not null references public.event_days (id),
+  -- Checked at commit: deleting a whole event removes the days before the rows that use them.
+  event_day_id bigint not null references public.event_days (id) deferrable initially deferred,
   mode public.attendance_mode not null,
   scanned_by uuid references public.profiles (id) on delete set null,
   checked_in_at timestamptz not null default now(),
@@ -42,6 +42,8 @@ create table public.certificate_decisions (
   decided_by uuid references public.profiles (id) on delete set null,
   decided_at timestamptz not null default now()
 );
+
+create index certificate_decisions_decided_by_idx on public.certificate_decisions (decided_by);
 
 create table public.point_awards (
   id bigint generated always as identity primary key,
