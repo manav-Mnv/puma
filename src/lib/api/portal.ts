@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
 import type { FeedEvent } from '@/lib/api/events';
+import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useMyProfile } from '@/lib/api/profile';
+import { useMyAdminDepartments, useMyAdminInstitutes } from '@/lib/api/roles';
 import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
 
@@ -16,15 +18,24 @@ const STAFF: Role[] = ['faculty', 'club_lead', 'ad', 'admin', 'super_admin'];
 export function usePortalAccess() {
   const profile = useMyProfile().data;
   const role = profile?.role;
+  const isAD = role === 'ad';
+  const adminDepartments = useMyAdminDepartments(isAD);
+  const adminInstitutes = useMyAdminInstitutes(isAD);
+  const hasScopedAdmin =
+    (adminDepartments.data?.length ?? 0) > 0 || (adminInstitutes.data?.length ?? 0) > 0;
+  const scopesLoaded = !adminDepartments.isPending && !adminInstitutes.isPending;
+
   return {
     role,
-    departmentId: profile?.department_id ?? null,
+    departmentId: profile?.department_id ?? adminDepartments.data?.[0] ?? null,
+    departmentIds: adminDepartments.data ?? (profile?.department_id ? [profile.department_id] : []),
+    instituteIds: adminInstitutes.data ?? [],
     isStaff: !!role && STAFF.includes(role),
     canCreateDirect: !!role && ['faculty', 'ad', 'admin', 'super_admin'].includes(role),
-    isAD: role === 'ad',
+    isAD,
     isReviewer: !!role && ['ad', 'admin', 'super_admin'].includes(role),
-    /** An approver without a department gets no requests. */
-    needsDepartment: role === 'ad' && !profile?.department_id,
+    /** An approver without any department or institute scope gets no requests. */
+    needsDepartment: isAD && !profile?.department_id && scopesLoaded && !hasScopedAdmin,
     isAdmin: role === 'admin' || role === 'super_admin',
     isSuperAdmin: role === 'super_admin',
   };
@@ -36,10 +47,9 @@ function rpcError(error: { message: string } | null) {
 
 /** Events in one department (published, completed or cancelled; pending ones are in review_queue). */
 export function useDepartmentEvents(departmentId: number | null | undefined) {
-  return useQuery({
-    queryKey: ['department-events', departmentId],
-    enabled: typeof departmentId === 'number',
-    queryFn: async () => {
+  return usePrivateQuery(
+    ['department-events', departmentId],
+    async () => {
       const { data, error } = await supabase
         .from('event_feed')
         .select('*')
@@ -49,7 +59,8 @@ export function useDepartmentEvents(departmentId: number | null | undefined) {
       if (error) throw error;
       return data as FeedEvent[];
     },
-  });
+    typeof departmentId === 'number',
+  );
 }
 
 /** Events I created or my club teams run, in every status (pending / rejected included). */
@@ -174,15 +185,11 @@ export function useToggleMembership() {
 
 /** Everyone in a club, team first. For the team itself and for Admins. */
 export function useClubPeople(clubId: string, enabled: boolean) {
-  return useQuery({
-    queryKey: ['club-people', clubId],
-    enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('club_people', { p_club_id: clubId });
-      rpcError(error);
-      return data ?? [];
-    },
-  });
+  return usePrivateQuery(
+    ['club-people', clubId],
+    async () => (await unwrap(supabase.rpc('club_people', { p_club_id: clubId }))) ?? [],
+    !!clubId && enabled,
+  );
 }
 
 export function useSetClubTeam(clubId: string) {
@@ -192,12 +199,20 @@ export function useSetClubTeam(clubId: string) {
       const { error } = await supabase.rpc('set_club_team', { p_club_id: clubId, p_user_id: userId, p_on_team: onTeam });
       rpcError(error);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['club-people', clubId] });
-      // Taking yourself off the team changes what you may see.
-      queryClient.invalidateQueries({ queryKey: ['clubs'] });
-      queryClient.invalidateQueries({ queryKey: ['profile'] });
-    },
+    onSuccess: () =>
+      invalidate(
+        queryClient,
+        ['club-people', clubId],
+        // Taking yourself off the team changes what you may see.
+        ['clubs'],
+        ['profile'],
+        ['my-roles'],
+        ['my-events'],
+        ['organizer'],
+        ['can-see-registrations'],
+        ['review-queue'],
+        ['change-log'],
+      ),
   });
 }
 
@@ -216,15 +231,7 @@ export function useSetClubDepartment(clubId: string) {
 }
 
 export function useReviewQueue(enabled: boolean) {
-  return useQuery({
-    queryKey: ['review-queue'],
-    enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('review_queue');
-      rpcError(error);
-      return data ?? [];
-    },
-  });
+  return usePrivateQuery(['review-queue'], () => unwrap(supabase.rpc('review_queue')), enabled);
 }
 
 export function useDecide() {
@@ -239,12 +246,9 @@ export function useDecide() {
       });
       rpcError(error);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['review-queue'] });
-      queryClient.invalidateQueries({ queryKey: ['department-events'] });
-      queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['clubs'] });
-    },
+    onSuccess: (_, { id }) => invalidate(queryClient, ['review-queue'], ['review-event', id],
+      ['can-review-event', id], ['department-events'], ['event', id], ['events'], ['my-events'],
+      ['clubs'], ['change-log']),
   });
 }
 
@@ -254,15 +258,11 @@ export type PlatformStats = Record<
 >;
 
 export function usePlatformStats(enabled: boolean) {
-  return useQuery({
-    queryKey: ['platform-stats'],
+  return usePrivateQuery(
+    ['platform-stats'],
+    async () => (await unwrap(supabase.rpc('platform_stats'))) as unknown as PlatformStats,
     enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('platform_stats');
-      rpcError(error);
-      return data as unknown as PlatformStats;
-    },
-  });
+  );
 }
 
 /**
