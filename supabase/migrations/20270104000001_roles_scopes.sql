@@ -92,6 +92,30 @@ begin
 end;
 $$;
 
+-- Remembers who was faculty, so taking admin rights away does not make them a student.
+alter table public.profiles add column role_before_admin public.app_role;
+
+create function public.remember_role_before_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.role <> 'ad' then
+    new.role_before_admin := null;
+  elsif old.role = 'faculty' then
+    new.role_before_admin := old.role;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.remember_role_before_admin() from public, anon, authenticated;
+
+create trigger profiles_role_before_admin before update of role on public.profiles
+for each row when (old.role is distinct from new.role)
+execute function public.remember_role_before_admin();
+
 create trigger profiles_admin_scope after update of role, department_id on public.profiles
 for each row when (old.role is distinct from new.role or old.department_id is distinct from new.department_id)
 execute function public.sync_admin_scopes();
@@ -290,6 +314,18 @@ as $$
             select 1 from public.event_helpers h
             where h.event_id = e.id and h.user_id = auth.uid() and h.role = 'event_admin'
           )
+          -- Leaving the team first does not make it someone else's event.
+          and not exists (
+            select 1 from public.change_log l
+            where l.target_id = e.id and l.person_id = auth.uid()
+              and l.action in ('helper_added', 'helper_removed', 'helper_role_changed')
+              and l.details ->> 'role' = 'event_admin'
+          )
+          and not exists (
+            select 1 from public.change_log l
+            where l.target_id = e.club_id and l.person_id = auth.uid()
+              and l.action = 'team_removed' and l.created_at >= e.created_at
+          )
         )
       )
     from public.events e
@@ -305,9 +341,12 @@ security definer
 set search_path = ''
 as $$
   select public.is_event_organizer(p_event_id)
+      -- A coordinator keeps the list for 7 days after the event (ADR-021).
       or exists (
         select 1 from public.event_helpers h
+        join public.events e on e.id = h.event_id
         where h.event_id = p_event_id and h.user_id = auth.uid() and h.role = 'coordinator'
+          and e.ends_at > now() - interval '7 days'
       )
       or exists (
         select 1 from public.events e
@@ -435,7 +474,8 @@ begin
         select 1 from public.admin_scopes s where s.user_id = v_user and s.department_id = p.department_id
       );
   else
-    update public.profiles set role = 'student', department_id = null where id = v_user;
+    update public.profiles set role = coalesce(v_profile.role_before_admin, 'student'), department_id = null
+    where id = v_user;
     perform public.sync_host_role(v_user);
   end if;
 end;
@@ -1485,3 +1525,28 @@ revoke all on function public.set_event_role(uuid, text, public.event_role, bool
 grant execute on function public.set_event_role(uuid, text, public.event_role, boolean) to authenticated;
 revoke all on function public.set_event_helper_limit(uuid, smallint) from public, anon;
 grant execute on function public.set_event_helper_limit(uuid, smallint) to authenticated;
+
+-- An old admin no longer reviews university-level events, so they are not counted for them.
+create or replace function public.remind_overdue_requests()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_late timestamptz := now() - interval '2 days';
+  v_clubs int := (select count(*) from public.clubs where status = 'pending' and created_at < v_late);
+  v_events int := (select count(*) from public.events where status = 'pending' and created_at < v_late);
+  v_university int := (select count(*) from public.events
+    where status = 'pending' and created_at < v_late
+      and num_nonnulls(club_id, institute_id, department_id) = 0);
+begin
+  insert into public.notifications (user_id, kind, title, body, link)
+  select p.id, 'request', 'Requests waiting more than 2 days',
+         (v_clubs + v_events - case when p.role = 'admin' then v_university else 0 end) || ' to review', '/manage'
+  from public.profiles p
+  where p.role in ('admin', 'super_admin')
+    and v_clubs + v_events - case when p.role = 'admin' then v_university else 0 end > 0;
+  return v_clubs + v_events;
+end;
+$$;

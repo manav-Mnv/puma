@@ -1,7 +1,7 @@
 -- T47 (ADR-021): admin scopes, event roles, approval by level, drafts, helper limit.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(89);
+select plan(92);
 
 -- People: 01..07 students, 08 unverified, c1 (Alpha admin), c2 (Beta admin), c3 (institute 1 admin),
 -- a1 old admin, 50 super admin, f1 faculty.
@@ -333,6 +333,28 @@ select is(
     'public.set_event_role(uuid, text, public.event_role, boolean)', 'public.set_event_helper_limit(uuid, smallint)'
   ]) f where has_function_privilege('anon', f, 'execute')),
   0, 'Anon can execute none of the new functions');
+
+-- Review findings: faculty keeps faculty, and leaving a team does not allow self-approval.
+set local role authenticated;
+select pg_temp.act_as('50');
+select public.grant_admin(pg_temp.pid('f1'), null, pg_temp.dept('Alpha'));
+select public.revoke_admin(pg_temp.scope_id('f1'));
+select is(pg_temp.role_of('f1'), 'faculty', 'Revoking admin gives faculty their role back');
+
+reset role;
+update public.profiles set role = 'ad', department_id = pg_temp.dept('Alpha') where id = pg_temp.pid('c1');
+insert into public.events (title, venue, starts_at, ends_at, department_id, creator_id, creator_role, organizer_name, status)
+values ('Stepped Out', 'Lab', now() + interval '1 day', now() + interval '1 day 1 hour', pg_temp.dept('Alpha'),
+  pg_temp.pid('02'), 'student', 'x', 'pending');
+insert into public.event_helpers (event_id, user_id, added_by, role)
+values (pg_temp.event('Stepped Out'), pg_temp.pid('c1'), pg_temp.pid('02'), 'event_admin');
+delete from public.event_helpers where event_id = pg_temp.event('Stepped Out');
+set local role authenticated;
+select pg_temp.act_as('c1');
+select is(public.can_review_event(pg_temp.event('Stepped Out')), false, 'A former event admin cannot approve that event');
+select pg_temp.act_as('50');
+select is(public.can_review_event(pg_temp.event('Stepped Out')), true, 'The Super Admin still can');
+reset role;
 
 select * from finish();
 rollback;
