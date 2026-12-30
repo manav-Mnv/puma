@@ -266,6 +266,10 @@ begin
   if not found then
     raise exception 'profile_missing' using errcode = 'P0002';
   end if;
+  -- This form is for students. It would strip a staff member of their staff record.
+  if v_profile.is_staff or v_profile.role = 'faculty' then
+    raise exception 'already_staff' using errcode = '22023';
+  end if;
 
   begin
     v_institute := (p ->> 'institute_id')::smallint;
@@ -632,6 +636,9 @@ begin
   end if;
   if not public.is_event_organizer(p_event_id) then
     raise exception 'not_event_organizer' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.events where id = p_event_id and status in ('completed', 'cancelled')) then
+    raise exception 'event_not_editable' using errcode = '22023';
   end if;
   update public.events
   set guests_allowed = coalesce(p_guests_allowed, guests_allowed),
@@ -1109,6 +1116,12 @@ begin
     raise exception 'profile_missing' using errcode = 'P0002';
   end if;
   if v_profile.role = 'super_admin' or (v_profile.role = 'admin' and v_me <> 'super_admin') then
+    raise exception 'not_allowed_to_set_role' using errcode = '42501';
+  end if;
+  -- An institute Admin was granted by the Super Admin, so only they change that person's role.
+  if v_me <> 'super_admin' and exists (
+    select 1 from public.admin_scopes where user_id = p_user_id and institute_id is not null
+  ) then
     raise exception 'not_allowed_to_set_role' using errcode = '42501';
   end if;
   if p_role <> 'student' and v_profile.verification_status <> 'verified' then

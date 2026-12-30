@@ -122,3 +122,5 @@ Added after the second review (migration 20270107000001):
 - A required answer can be changed but not cleared.
 - Changing an answered question archives the old version with its answers and asks again; completed and cancelled events are closed to question changes.
 - Faculty who were already admins go back to faculty when admin rights are removed.
+
+After the second reviews: an old Admin cannot change the role of an institute Admin; nobody reviews a draft; an approver may edit the days of a started approved event; days cannot be moved into the past; `complete_signup` refuses staff (`already_staff`).

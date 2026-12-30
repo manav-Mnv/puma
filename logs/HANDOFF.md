@@ -36,3 +36,4 @@
 
 ## Not checked yet
 Fresh preview APK (post-`#97` build) on a real phone + 5-phone room Wi-Fi check, push delivery on a real phone, iPhone build (`T37`), and `#40` load test (`T35`).
+- 30 Dec: Opus second review (8 findings) and the Antigravity/Gemini database claims are fixed on #101, #105, #106, #109. Waiting on the user's word to merge. #110 merged; T52 is #111 (Antigravity).

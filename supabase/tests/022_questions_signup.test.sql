@@ -1,7 +1,7 @@
 -- T49: custom questions, guests, full first sign-up, registration list.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(109);
+select plan(111);
 
 -- f0 host (faculty). 01 student 25UG, 02 student 2503..., 03 old short sign-up, 04 no sign-up,
 -- ad global admin, da scope admin of department A, db scope admin of department B,
@@ -360,6 +360,13 @@ where id = pg_temp.pid('e2');
 select pg_temp.act_as('ad');
 select lives_ok($$ select public.admin_update_student_id(pg_temp.pid('e2'), '25UG490099', 'Joined Parul') $$,
   'A guest can be given a student ID');
+
+reset role;
+select pg_temp.act_as('f0');
+select throws_ok($$ select public.set_event_options(pg_temp.event('T49 Plain'), true, true) $$,
+  '22023', 'event_not_editable', 'A finished event keeps its options');
+select throws_ok($$ select public.complete_signup(pg_temp.signup('25UG490077', pg_temp.dept('A'))) $$,
+  '22023', 'already_staff', 'Staff cannot turn into a student');
 
 select * from finish();
 rollback;

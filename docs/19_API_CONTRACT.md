@@ -51,7 +51,7 @@ Columns added: `events.guests_allowed`, `events.late_registration`; profile `gen
 
 | Function and inputs | Returns | Who and notes |
 |---|---|---|
-| `complete_signup(p jsonb)` with `full_name, student_id, institute_id, institute_other?, department_id, gender, programme, programme_years, semester, phone, residence, personal_email?, consent` | `profiles` row | Student (`invalid_department`) |
+| `complete_signup(p jsonb)` with `full_name, student_id, institute_id, institute_other?, department_id, gender, programme, programme_years, semester, phone, residence, personal_email?, consent` | `profiles` row | Student (`invalid_department`, `already_staff`) |
 | `complete_guest_signup(p jsonb)` with `full_name, college, phone, consent` | `profiles` row | Guest (`guest_has_parul_email`, `already_onboarded`) |
 | `signup_missing_fields()` | `text[]` | Empty means complete |
 | `admin_set_batch(p_user_id uuid, p_batch smallint, p_reason text)` | `void` | Admin in scope |
