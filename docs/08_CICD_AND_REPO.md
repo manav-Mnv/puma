@@ -16,7 +16,7 @@ The workflow YAML gets written on **Day 1** (tasks D0-2/T03b). **Owner: Party B*
 |---|---|---|
 | `ci.yml` | PR, push | install (cached) → typecheck → lint → unit tests → `supabase start` + `db reset` + **RLS/RPC tests** → RLS-enabled check → web export build → Playwright smoke |
 | `deploy.yml` | push to `main` | gate: CI green → Cloudflare Pages deploy → `eas update --channel production` → smoke against the prod URL |
-| `db-deploy.yml` | **manual only** (`workflow_dispatch`), runs only if `github.actor == 'manav-Mnv'` | backup → `supabase db push` to prod → RLS smoke. This replaces Environment "required reviewers", which aren't available for private repos on our plan (see docs/09 Part 7). |
+| `db-deploy.yml` | **manual only** (`workflow_dispatch`), runs only if `github.actor == 'manav-Mnv'` | backup → `supabase db push` to the chosen `target` (`staging` by default, or `production`) → RLS smoke. Staging needs the secrets `STAGING_SUPABASE_PROJECT_REF` and `STAGING_SUPABASE_DB_PASSWORD`, under the same Supabase account as production. This replaces Environment "required reviewers", which aren't available for private repos on our plan (see docs/09 Part 7). |
 | `mobile-build.yml` | tag `v*` or manual | `eas build -p android --profile production` (APK/AAB). iOS only when Apple is funded. |
 | `keepalive.yml` | cron daily | a lightweight query to Supabase so the free project never pauses |
 | `backup.yml` | cron weekly + manual | `pg_dump` → encrypted artifact (30-day retention). Monthly restore drill into a local DB. |
