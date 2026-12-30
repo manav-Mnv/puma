@@ -231,3 +231,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Next:** Manager check, commit, CI.
 - **Verification requested from Manager:** yes
 - **Manager verdict:** pending
+
+## 2026-12-30 · Claude Code (Manager) · staging rehearsal planning
+- **Status:** WAITING on owner (not committed)
+- **Did:** planned edge-staging rehearsal and deploy.yml gate; found staging secret names mismatch in db-deploy.yml. Nothing deployed, no database contacted.
+- **Files:** logs/HANDOFF.md, logs/AGENT_LOG.md
