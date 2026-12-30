@@ -85,3 +85,19 @@
 - **Decision:** the account part `manavbarad978` becomes `atparul` and the Worker `edge-parul` becomes `edge`. No domain is bought.
 - **Consequences:** the old address stops working when the account part changes, because a Cloudflare account has only one. QR codes and links made before that stop working on the web, everyone signs in once more, and the Android app needs a new build.
 - **Order:** add the new address to Supabase Auth, change the account part in Cloudflare, merge at once, check sign-in, then run mobile-build.
+
+## ADR-018 (2026-12-30): one campus event platform
+- **Status:** Accepted by the project owner. Spec: `docs/16_UNIVERSAL_PLATFORM_SPEC.md`.
+- **Context:** the director and the mentor asked for a full registration platform, with registration open for any event by 24 January 2027.
+- **Decision:** redesign web and app as one platform for every Parul event. Roles become Super admin, Admin (institute or department), Club admin, Event admin, Coordinator, Volunteer, Student. Events can run over several days with one scan per day and one certificate. Adds custom questions, team page, feedback, reports, student record and leaderboards. Guests may register where the organiser allows. No payments.
+- **Replaces:** the "technical and science events only" scope, the role names in ADR-012 (its approval and logging rules stay), and one check-in per event.
+- **Consequences:** new migrations, policies, tests and screens. Free tools stay.
+
+## ADR-019 (2026-12-30): full sign-up, web and app split, old APK
+- **Status:** Accepted by the project owner.
+- **Decision:** all student details are collected at first sign-up (replaces ADR-013); event registration asks only event questions. Organiser and admin work is on the web; student actions and scanning are in the app and web. The old APK stays in use until the new one is ready, then is withdrawn. The projector QR stays and records the day.
+
+## ADR-020 (2026-12-30): name, gender, pilot
+- **Status:** Accepted by the project owner.
+- **Decision:** the platform is called EDGE. Gender is collected again at first sign-up, with "prefer not to say" (reverses that part of ADR-013). The pilot starts with the Thinking Hub clubs.
+- **Consequences:** new column (T49); the privacy page must list gender.

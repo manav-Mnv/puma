@@ -68,3 +68,19 @@ Columns: **Backlog → Ready → In progress → Review → Verified → Done**.
 | 6 Grow | February | T36, T37 | T36, T38 |
 
 Only one open pull request may change the database at a time. In phase 2 the order is T28, T31, T29. No new features after 17 January.
+
+## One platform (ADR-018, spec `docs/16_UNIVERSAL_PLATFORM_SPEC.md`)
+
+| ID | Owner (proposed) | Task | Due | Status | Acceptance criteria (short) |
+|---|---|---|---|---|---|
+| T47 | Claude Code | Roles and scopes: Admin for institute or department | 6 Jan | Ready | Admin sees and approves only inside own scope. pgTAP green. |
+| T48 | Claude Code | Multi-day events and one check-in per day | 6 Jan | Ready | Same pass scans once on each day. Second scan that day says "already". |
+| T49 | Claude Code | Custom questions, answers, guests-allowed flag | 6 Jan | Ready | Required answers enforced in the database. Late question reaches earlier registrants. Full first sign-up fields (ADR-019). |
+| T50 | Antigravity | Create, set up and approve an event (draft, copy) | 13 Jan | Backlog | Draft is invisible to students until approved. |
+| T51 | Antigravity | New event page with agenda, speakers, team | 13 Jan | Backlog | Phone numbers only for registered users, after the person accepts. |
+| T52 | Codex | Data hooks and journey tests for T47 to T51 | 13 Jan | Backlog | Screens read only through `src/lib/api`. |
+| T53 | All | Per-day scanning, coordinator and volunteer levels, certificate rule | 17 Jan | Backlog | Organiser sets days needed; manual give or withhold is logged. |
+| T54 | All | Feedback and event report | After 24 Jan | Backlog | Only attendees answer. CSV download. |
+| T55 | All | Student record and leaderboards (students, batches, clubs, departments, institutes; `docs/17_RESTRUCTURE_PLAN.md`). Awards table is built in T48 | After 24 Jan | Backlog | Points come from scans only. |
+
+Tool prompts: `docs/18_KICKOFF_PROMPTS.md`.
