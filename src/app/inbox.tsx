@@ -1,10 +1,12 @@
 import { router, type Href } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Icon, type IconName } from '@/components/icon';
-import { Notice, Screen } from '@/components/screen';
+import { SAMPLE_PENDING_QUESTIONS } from '@/components/sample-t51-rest-data';
+import { Card, Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
@@ -13,8 +15,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { useMarkAllRead, useNotifications, useUnreadCount } from '@/lib/api/inbox';
 import { formatEventDate } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
+import { t51Rest } from '@/lib/strings/t51-rest';
 
 const t = strings.inbox;
+const pt = t51Rest.inbox;
 const ICONS: Record<string, IconName> = {
   registered: 'ticket',
   certificate: 'award',
@@ -30,6 +34,10 @@ export default function InboxScreen() {
   const notifications = useNotifications();
   const unread = useUnreadCount();
   const markRead = useMarkAllRead();
+  const [showSampleNotice, setShowSampleNotice] = useState(false);
+
+  const isEmptyLive = !!notifications.data && notifications.data.length === 0;
+  const pendingItem = SAMPLE_PENDING_QUESTIONS[0];
 
   return (
     <Screen title={t.title}>
@@ -38,7 +46,7 @@ export default function InboxScreen() {
       ) : null}
       {notifications.isPending ? <SkeletonList /> : null}
       {notifications.error ? <Notice tone="danger">{errorMessage(notifications.error)}</Notice> : null}
-      {notifications.data && !notifications.data.length ? <EmptyState title={t.empty} body={t.emptyBody} /> : null}
+      {isEmptyLive ? <EmptyState title={t.empty} body={t.emptyBody} /> : null}
       {notifications.data?.map((n) => (
         <Pressable
           key={n.id}
@@ -60,6 +68,38 @@ export default function InboxScreen() {
           </View>
         </Pressable>
       ))}
+
+      {!notifications.isPending && pendingItem ? (
+        <Button
+          label={showSampleNotice ? pt.hideSampleToggle : pt.showSampleToggle}
+          variant="plain"
+          onPress={() => setShowSampleNotice((prev) => !prev)}
+        />
+      ) : null}
+
+      {showSampleNotice && pendingItem ? (
+        <Card>
+          <View style={styles.noticeTop}>
+            <Tag label={pt.sampleTag} tone="warning" />
+            <ThemedText type="small" themeColor="textSecondary">
+              {formatEventDate(pendingItem.addedAt)}
+            </ThemedText>
+          </View>
+          <ThemedText type="smallBold">{pt.pendingTitle}</ThemedText>
+          <ThemedText type="small">{pt.pendingBody(pendingItem.eventTitle, pendingItem.questionCount)}</ThemedText>
+          <Button
+            label={pt.pendingAction}
+            variant="secondary"
+            style={styles.noticeBtn}
+            onPress={() =>
+              router.push({
+                pathname: '/event/[id]/register',
+                params: { id: pendingItem.eventId, mode: 'pending', from: 'inbox' },
+              } as Href)
+            }
+          />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
@@ -69,4 +109,6 @@ const styles = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, gap: 2 },
   pressed: { opacity: 0.7 },
+  noticeTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  noticeBtn: { alignSelf: 'flex-start' },
 });

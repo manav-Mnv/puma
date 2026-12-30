@@ -8,6 +8,7 @@ import { LegalLinks } from '@/components/legal';
 import { ListRow } from '@/components/list-row';
 import { Pile } from '@/components/pile';
 import { Card, Notice } from '@/components/screen';
+import { StudentRecordSection } from '@/components/student-record-section';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -145,7 +146,9 @@ function DeleteAccountSection() {
 
 export default function ProfileScreen() {
   const wide = useWide();
-  const unverified = useMyProfile().data?.verification_status === 'unverified';
+  const profile = useMyProfile().data;
+  const badges = useMyBadges();
+  const unverified = profile?.verification_status === 'unverified';
   const signOut = useSignOut();
   const access = usePortalAccess();
   const unread = useUnreadCount();
@@ -171,6 +174,12 @@ export default function ProfileScreen() {
                   <ListRow icon="bell" label={strings.inbox.title} count={unread} href="/inbox" />
                 </View>
                 {unverified ? <LinkParulEmail /> : null}
+                <StudentRecordSection
+                  studentName={profile?.full_name}
+                  studentId={profile?.student_id ?? profile?.staff_mis_id}
+                  role={profile?.role}
+                  badgeTitles={badges.titles}
+                />
                 {Platform.OS === 'web' ? (
                   <Card>
                     <ThemedText type="heading">{strings.install.title}</ThemedText>
