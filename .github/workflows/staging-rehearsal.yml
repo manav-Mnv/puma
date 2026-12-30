@@ -1,0 +1,28 @@
+# TEMPORARY. Runs staging/<phase>.sql on edge-staging only. Never merge.
+name: staging-rehearsal
+on:
+  push:
+    branches: [tmp/staging-rehearsal]
+jobs:
+  sql:
+    if: github.actor == 'manav-Mnv'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PGPASSWORD: ${{ secrets.SUPABASE_STAGING_DB_PASSWORD }}
+      PROJECT_REF: ${{ secrets.SUPABASE_STAGING_PROJECT_REF }}
+      PROD_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.121.0
+      - name: Run SQL on staging
+        run: |
+          [ -n "$PROJECT_REF" ] && [ "$PROJECT_REF" != "$PROD_REF" ] || { echo "::error::Not a staging ref."; exit 1; }
+          supabase link --project-ref "$PROJECT_REF" --password "$PGPASSWORD"
+          url=$(sed 's/:\[YOUR-PASSWORD\]//' supabase/.temp/pooler-url)
+          case "$url" in *"$PROJECT_REF"*) ;; *) echo "::error::Pooler URL is not for staging."; exit 1;; esac
+          phase=$(cat staging/phase)
+          psql "$url" -v ON_ERROR_STOP=1 -f "staging/$phase.sql"
