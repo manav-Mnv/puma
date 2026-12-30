@@ -6,7 +6,7 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { EventCard } from '@/components/event-card';
 import { ListRow } from '@/components/list-row';
-import { findSampleClub, type SampleClub } from '@/components/sample-t51-rest-data';
+import { SAMPLES_ENABLED, findSampleClub, type SampleClub } from '@/components/sample-t51-rest-data';
 import { Card, Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
@@ -293,7 +293,7 @@ function LiveClubDetail({ id }: { id: string }) {
 /** A club's own page: checks sample clubs first so no invalid UUID queries reach Supabase. */
 export default function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sample = findSampleClub(id);
+  const sample = SAMPLES_ENABLED ? findSampleClub(id) : undefined;
   if (sample) return <SampleClubDetail club={sample} />;
   if (!id || id.startsWith('sample-')) {
     return (

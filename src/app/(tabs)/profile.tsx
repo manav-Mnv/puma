@@ -17,9 +17,12 @@ import { ThemeScope } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useDeleteMyAccount, useSignOut } from '@/lib/api/auth';
 import { useMyBadges } from '@/lib/api/badges';
+import { useMyCertificates } from '@/lib/api/certificates';
+import { useMyActivityEvents } from '@/lib/api/days';
 import { useUnreadCount } from '@/lib/api/inbox';
 import { useLinkParulEmail, usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
+import { useMyRoles } from '@/lib/api/roles';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -146,12 +149,17 @@ function DeleteAccountSection() {
 
 export default function ProfileScreen() {
   const wide = useWide();
-  const profile = useMyProfile().data;
-  const badges = useMyBadges();
+  const profileQuery = useMyProfile();
+  const profile = profileQuery.data;
+  const activity = useMyActivityEvents();
+  const roles = useMyRoles();
+  const certificates = useMyCertificates();
   const unverified = profile?.verification_status === 'unverified';
   const signOut = useSignOut();
   const access = usePortalAccess();
   const unread = useUnreadCount();
+  const recordLoading =
+    profileQuery.isPending || activity.isPending || roles.isPending || certificates.isPending;
 
   return (
     <View style={styles.page}>
@@ -177,8 +185,10 @@ export default function ProfileScreen() {
                 <StudentRecordSection
                   studentName={profile?.full_name}
                   studentId={profile?.student_id ?? profile?.staff_mis_id}
-                  role={profile?.role}
-                  badgeTitles={badges.titles}
+                  loading={recordLoading}
+                  activityEvents={activity.data ?? []}
+                  scopedRoles={roles.data ?? []}
+                  certificates={certificates.data ?? []}
                 />
                 {Platform.OS === 'web' ? (
                   <Card>

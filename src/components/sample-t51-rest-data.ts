@@ -2,7 +2,10 @@
 // Register & Pending Questions, and Inbox follow-up notice).
 // Swap out cleanly once docs/19_API_CONTRACT.md names real functions.
 
+import { SAMPLE_EVENTS, SAMPLES_ENABLED } from '@/components/sample-t51-data';
 import type { ClubTeamRoleKey } from '@/lib/strings/t51-rest';
+
+export { SAMPLES_ENABLED };
 
 export type ClubScope = 'university' | 'institute' | 'department';
 
@@ -455,217 +458,27 @@ export type SampleRegisterEvent = {
   questions: SampleQuestion[];
 };
 
-export const SAMPLE_REGISTER_EVENTS: SampleRegisterEvent[] = [
-  {
-    id: 'sample-techfest',
-    title: 'PU TechFest 2027',
-    starts_at: '2027-01-16T04:30:00Z',
-    ends_at: '2027-01-18T11:30:00Z',
-    venue: 'Central Auditorium',
-    organizer: 'PU Open Source Collective',
-    daysLabel: '3 days · Jan 16 – 18',
-    guestsAllowed: true,
-    clashesWithTitle: 'AI Ethics Roundtable',
-    clashWindow: '10:30 am – 11:30 am IST',
-    questions: [
-      {
-        id: 'q-tf-team',
-        type: 'short_text',
-        prompt: 'Team name or solo handle',
-        hint: 'Shown on workshop lab sheets.',
-        required: true,
-      },
-      {
-        id: 'q-tf-goal',
-        type: 'long_text',
-        prompt: 'What would you like to build or learn over the 3 days?',
-        required: false,
-      },
-      {
-        id: 'q-tf-track',
-        type: 'single_choice',
-        prompt: 'Primary workshop track',
-        required: true,
-        isLate: true,
-        options: [
-          { value: 'systems', label: 'Linux & Systems' },
-          { value: 'mobile', label: 'Cross-platform Apps' },
-          { value: 'ai', label: 'Applied ML' },
-        ],
-      },
-      {
-        id: 'q-tf-days',
-        type: 'multiple_choice',
-        prompt: 'Which days do you plan to attend?',
-        required: true,
-        options: [
-          { value: 'day1', label: 'Day 1 — Talks' },
-          { value: 'day2', label: 'Day 2 — Hands-on Labs' },
-          { value: 'day3', label: 'Day 3 — Demo Day' },
-        ],
-      },
-      {
-        id: 'q-tf-laptop',
-        type: 'short_text',
-        prompt: 'Do you need a power strip or lab workstation?',
-        hint: 'Added after room capacity moved to Hall A.',
-        required: true,
-        isLate: true,
-      },
-      {
-        id: 'q-tf-repo',
-        type: 'link',
-        prompt: 'GitHub or portfolio link',
-        hint: 'Optional — helps mentors share starter repos.',
-        required: false,
-      },
-      {
-        id: 'q-tf-conduct',
-        type: 'checkbox',
-        prompt: 'Lab guidelines',
-        checkboxLabel: 'I will bring my college ID and follow lab safety guidelines.',
-        required: true,
-      },
-    ],
-  },
-  {
-    id: 'sample-robotics',
-    title: 'Autonomous Rover Sprint',
-    starts_at: '2027-01-12T04:30:00Z',
-    ends_at: '2027-01-13T11:30:00Z',
-    venue: 'Robotics Lab 2',
-    organizer: 'CSE Robotics Club',
-    daysLabel: '2 days · Jan 12 – 13',
-    guestsAllowed: false,
-    clashesWithTitle: null,
-    clashWindow: null,
-    questions: [
-      {
-        id: 'q-rob-exp',
-        type: 'single_choice',
-        prompt: 'Microcontroller experience level',
-        required: true,
-        options: [
-          { value: 'beginner', label: 'First time' },
-          { value: 'arduino', label: 'Arduino / ESP32' },
-          { value: 'ros', label: 'ROS / STM32' },
-        ],
-      },
-      {
-        id: 'q-rob-kit',
-        type: 'multiple_choice',
-        prompt: 'Hardware you can bring',
-        required: false,
-        options: [
-          { value: 'laptop', label: 'Laptop' },
-          { value: 'usb', label: 'USB-C cable' },
-          { value: 'multimeter', label: 'Multimeter' },
-        ],
-      },
-      {
-        id: 'q-rob-link',
-        type: 'link',
-        prompt: 'Previous bot or project link',
-        required: false,
-      },
-      {
-        id: 'q-rob-safety',
-        type: 'checkbox',
-        prompt: 'Battery safety check',
-        checkboxLabel: 'I understand LiPo battery handling rules inside Robotics Lab 2.',
-        required: true,
-      },
-    ],
-  },
-  {
-    id: 'sample-design-sprint',
-    title: 'PIET Design Sprint',
-    starts_at: '2027-01-20T05:30:00Z',
-    ends_at: '2027-01-21T11:30:00Z',
-    venue: 'PIET Studio B',
-    organizer: 'PIET Design & Makers',
-    daysLabel: '2 days · Jan 20 – 21',
-    guestsAllowed: true,
-    clashesWithTitle: 'CSE Robotics Weekly Sync',
-    clashWindow: '2:00 pm – 3:00 pm IST',
-    questions: [
-      {
-        id: 'q-des-role',
-        type: 'single_choice',
-        prompt: 'Preferred sprint role',
-        required: true,
-        options: [
-          { value: 'research', label: 'User Research' },
-          { value: 'ui', label: 'Interface Design' },
-          { value: 'prototype', label: 'Prototyping' },
-        ],
-      },
-      {
-        id: 'q-des-problem',
-        type: 'long_text',
-        prompt: 'Name one campus workflow you would redesign',
-        required: true,
-        isLate: true,
-      },
-      {
-        id: 'q-des-tools',
-        type: 'multiple_choice',
-        prompt: 'Tools you already use',
-        required: false,
-        options: [
-          { value: 'figma', label: 'Figma' },
-          { value: 'blender', label: 'Blender' },
-          { value: 'expo', label: 'Expo / React Native' },
-        ],
-      },
-      {
-        id: 'q-des-portfolio',
-        type: 'link',
-        prompt: 'Portfolio or Behance link',
-        required: false,
-      },
-      {
-        id: 'q-des-share',
-        type: 'checkbox',
-        prompt: 'Demo showcase',
-        checkboxLabel: 'I am comfortable presenting my team prototype during demo hour.',
-        required: true,
-      },
-    ],
-  },
-  {
-    id: 'sample-aiml-lab',
-    title: 'Edge Vision Workshop',
-    starts_at: '2027-01-23T05:30:00Z',
-    ends_at: '2027-01-23T09:30:00Z',
-    venue: 'Seminar Hall 2',
-    organizer: 'AI & ML Society',
-    daysLabel: '1 day · Jan 23',
-    guestsAllowed: false,
-    clashesWithTitle: null,
-    clashWindow: null,
-    questions: [
-      {
-        id: 'q-aiml-fw',
-        type: 'single_choice',
-        prompt: 'Preferred CV framework',
-        required: true,
-        options: [
-          { value: 'pytorch', label: 'PyTorch' },
-          { value: 'onnx', label: 'ONNX Runtime' },
-          { value: 'tflite', label: 'TFLite / MediaPipe' },
-        ],
-      },
-      {
-        id: 'q-aiml-laptop',
-        type: 'checkbox',
-        prompt: 'Hardware readiness',
-        checkboxLabel: 'I will bring a laptop with Python 3.11+ installed.',
-        required: true,
-      },
-    ],
-  },
-];
+export const SAMPLE_REGISTER_EVENTS: SampleRegisterEvent[] = SAMPLE_EVENTS.map((ev) => ({
+  id: ev.id,
+  title: ev.title,
+  starts_at: ev.starts_at,
+  ends_at: ev.ends_at,
+  venue: ev.venue,
+  organizer: ev.organizer_name,
+  daysLabel: ev.days.length === 1 ? '1 day' : `${ev.days.length} days`,
+  guestsAllowed: ev.guestsAllowed,
+  clashesWithTitle: ev.clashesWithTitle ?? null,
+  clashWindow: null,
+  questions: ev.questions.map((q) => ({
+    id: q.id,
+    type: q.type,
+    prompt: q.label,
+    required: q.required,
+    isLate: q.addedLate,
+    options: q.options?.map((opt) => ({ value: opt, label: opt })),
+    checkboxLabel: q.type === 'checkbox' ? q.label : undefined,
+  })),
+}));
 
 export function findSampleRegisterEvent(id: string | undefined): SampleRegisterEvent | undefined {
   if (!id) return undefined;

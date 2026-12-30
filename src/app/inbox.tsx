@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { EmptyState } from '@/components/empty-state';
 import { Icon, type IconName } from '@/components/icon';
-import { SAMPLE_PENDING_QUESTIONS } from '@/components/sample-t51-rest-data';
+import { SAMPLES_ENABLED, SAMPLE_PENDING_QUESTIONS } from '@/components/sample-t51-rest-data';
 import { Card, Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
@@ -69,7 +69,7 @@ export default function InboxScreen() {
         </Pressable>
       ))}
 
-      {!notifications.isPending && pendingItem ? (
+      {SAMPLES_ENABLED && !notifications.isPending && pendingItem ? (
         <Button
           label={showSampleNotice ? pt.hideSampleToggle : pt.showSampleToggle}
           variant="plain"
@@ -77,7 +77,7 @@ export default function InboxScreen() {
         />
       ) : null}
 
-      {showSampleNotice && pendingItem ? (
+      {SAMPLES_ENABLED && showSampleNotice && pendingItem ? (
         <Card>
           <View style={styles.noticeTop}>
             <Tag label={pt.sampleTag} tone="warning" />

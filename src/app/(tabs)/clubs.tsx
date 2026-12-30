@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
-import { SAMPLE_CLUBS, type ClubScope, type SampleClub } from '@/components/sample-t51-rest-data';
+import { SAMPLES_ENABLED, SAMPLE_CLUBS, type ClubScope, type SampleClub } from '@/components/sample-t51-rest-data';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TabScreen } from '@/components/tab-screen';
@@ -59,7 +59,7 @@ export default function ClubsScreen() {
   const [sampleJoined, setSampleJoined] = useState<Record<string, boolean>>({});
 
   const liveClubs = clubs.data ?? [];
-  const activeMode: ClubsMode = showSample ? 'sample' : 'live';
+  const activeMode: ClubsMode = SAMPLES_ENABLED && showSample ? 'sample' : 'live';
   const query = search.trim().toLowerCase();
 
   const deptLabel = (id: number | null) =>
@@ -110,13 +110,15 @@ export default function ClubsScreen() {
         />
         <View style={styles.filtersRow}>
           <ChipGroup label={ct.scopeLabel} hideLabel options={SCOPE_OPTIONS} value={scope} onChange={setScope} />
-          <ChipGroup
-            label={ct.modeLabel}
-            hideLabel
-            options={MODE_OPTIONS}
-            value={activeMode}
-            onChange={(next) => setShowSample(next === 'sample')}
-          />
+          {SAMPLES_ENABLED ? (
+            <ChipGroup
+              label={ct.modeLabel}
+              hideLabel
+              options={MODE_OPTIONS}
+              value={activeMode}
+              onChange={(next) => setShowSample(next === 'sample')}
+            />
+          ) : null}
         </View>
       </View>
 

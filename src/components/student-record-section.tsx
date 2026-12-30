@@ -7,14 +7,19 @@ import { Platform, Share, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_PENDING_QUESTIONS,
   SAMPLE_STUDENT_RECORD,
 } from '@/components/sample-t51-rest-data';
 import { Card, Notice, SectionTitle } from '@/components/screen';
+import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
 import { Paint, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { Certificate } from '@/lib/api/certificates';
+import type { MyActivityEvent } from '@/lib/api/days';
+import type { ScopedRole } from '@/lib/api/platform.types';
 import { formatEventDate } from '@/lib/datetime';
 import { strings } from '@/lib/strings';
 import { t51Rest, type ClubTeamRoleKey } from '@/lib/strings/t51-rest';
@@ -192,8 +197,19 @@ function statusMeta(status: DisplayEventItem['status']) {
 export type StudentRecordSectionProps = {
   studentName?: string | null;
   studentId?: string | null;
-  role?: string | null;
-  badgeTitles: string[];
+  loading?: boolean;
+  activityEvents: MyActivityEvent[];
+  scopedRoles: ScopedRole[];
+  certificates: Certificate[];
+};
+
+const SCOPED_ROLE_LABELS: Record<ScopedRole['role'], string> = {
+  super_admin: strings.admin.roles.super_admin,
+  admin: strings.admin.roles.admin,
+  club_admin: strings.admin.roles.club_lead,
+  event_admin: t.roleDefaultLabel,
+  coordinator: roleLabels.coordinator,
+  volunteer: roleLabels.volunteer,
 };
 
 /**
@@ -203,8 +219,10 @@ export type StudentRecordSectionProps = {
 export function StudentRecordSection({
   studentName,
   studentId,
-  role,
-  badgeTitles,
+  loading = false,
+  activityEvents,
+  scopedRoles,
+  certificates,
 }: StudentRecordSectionProps) {
   const theme = useTheme();
   const [mode, setMode] = useState<RecordMode>('live');
@@ -215,34 +233,33 @@ export function StudentRecordSection({
     text: string;
   } | null>(null);
 
-  const liveEvents: DisplayEventItem[] = badgeTitles.map((title, index) => ({
-    id: `live-ev-${index}-${title}`,
-    title,
-    starts_at: null,
-    venue: '',
-    status: 'attended',
-    daysAttended: 1,
-    totalDays: 1,
+  const liveEvents: DisplayEventItem[] = activityEvents.map((ev) => ({
+    id: ev.id,
+    title: ev.title,
+    starts_at: ev.starts_at,
+    venue: ev.venue,
+    status: ev.status,
+    daysAttended: ev.daysAttended,
+    totalDays: ev.totalDays,
   }));
 
-  const liveRoleLabel =
-    role && role !== 'student' && role in strings.admin.roles
-      ? strings.admin.roles[role as keyof typeof strings.admin.roles]
-      : null;
+  const liveRoles: DisplayRoleItem[] = scopedRoles.map((r, index) => ({
+    id: `${r.role}-${r.scope_type}-${r.scope_id ?? index}`,
+    roleLabel: SCOPED_ROLE_LABELS[r.role] ?? r.role,
+    where: r.scope_name ?? strings.university,
+    kindLabel: r.scope_type === 'event' ? t.rolePrefixEvent : t.rolePrefixClub,
+    period: '',
+  }));
 
-  const liveRoles: DisplayRoleItem[] = liveRoleLabel
-    ? [
-        {
-          id: `live-role-${role}`,
-          roleLabel: liveRoleLabel,
-          where: strings.university,
-          kindLabel: t.rolePrefixClub,
-          period: '',
-        },
-      ]
-    : [];
+  const liveCerts: DisplayCertItem[] = certificates.map((c) => ({
+    id: c.id,
+    eventTitle: c.snapshot.event_title,
+    serial: c.serial,
+    issuedAt: c.issued_at,
+    issuer: c.snapshot.issuer,
+  }));
 
-  const isSample = mode === 'sample';
+  const isSample = SAMPLES_ENABLED && mode === 'sample';
 
   const events: DisplayEventItem[] = isSample ? SAMPLE_STUDENT_RECORD.events : liveEvents;
   const roles: DisplayRoleItem[] = isSample
@@ -254,7 +271,7 @@ export function StudentRecordSection({
         period: r.period,
       }))
     : liveRoles;
-  const certs: DisplayCertItem[] = isSample ? SAMPLE_STUDENT_RECORD.certificates : [];
+  const certs: DisplayCertItem[] = isSample ? SAMPLE_STUDENT_RECORD.certificates : liveCerts;
 
   const attendedCount = events.filter((e) => e.daysAttended > 0).length;
   const registeredCount = events.length;
@@ -294,18 +311,22 @@ export function StudentRecordSection({
         {t.subtitle}
       </ThemedText>
 
-      <ChipGroup
-        label={t.modeLabel}
-        hideLabel
-        options={MODE_OPTIONS}
-        value={mode}
-        onChange={(next) => {
-          setExportNotice(null);
-          setMode(next);
-        }}
-      />
+      {SAMPLES_ENABLED ? (
+        <ChipGroup
+          label={t.modeLabel}
+          hideLabel
+          options={MODE_OPTIONS}
+          value={mode}
+          onChange={(next) => {
+            setExportNotice(null);
+            setMode(next);
+          }}
+        />
+      ) : null}
 
       {isSample ? <Notice tone="info">{t.sampleBanner}</Notice> : null}
+
+      {!isSample && loading ? <SkeletonList rows={3} /> : null}
 
       {pendingNotices.length > 0 ? (
         <View style={[styles.alertCard, { backgroundColor: theme.warningSoft }]}>
@@ -464,6 +485,7 @@ export function StudentRecordSection({
         label={t.exportButton}
         icon="download"
         variant="secondary"
+        disabled={!isSample && loading}
         loading={exporting}
         onPress={() => {
           handleExport().catch(() => {

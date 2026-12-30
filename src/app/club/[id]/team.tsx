@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { DepartmentPicker } from '@/components/department-picker';
-import { findSampleClub, type SampleClub, type SampleClubPerson } from '@/components/sample-t51-rest-data';
+import { SAMPLES_ENABLED, findSampleClub, type SampleClub, type SampleClubPerson } from '@/components/sample-t51-rest-data';
 import { Card, Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
@@ -219,7 +219,7 @@ function LiveClubTeam({ id }: { id: string }) {
 /** Who runs a club: checks sample clubs first so no invalid UUID queries reach Supabase. */
 export default function ClubTeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const sample = findSampleClub(id);
+  const sample = SAMPLES_ENABLED ? findSampleClub(id) : undefined;
   if (sample) return <SampleClubTeam club={sample} />;
   if (!id || id.startsWith('sample-')) {
     return (

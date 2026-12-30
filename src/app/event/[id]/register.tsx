@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChipGroup } from '@/components/chip-group';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_REGISTER_EVENTS,
   findSampleRegisterEvent,
   type SampleQuestion,
@@ -82,7 +83,7 @@ function formatAnswerSummary(question: SampleQuestion, value: AnswerValue | unde
 export default function RegisterScreen() {
   const { id, mode, from } = useLocalSearchParams<{ id?: string; mode?: string; from?: string }>();
   const isSample = !id || id.startsWith('sample-');
-  const event = isSample ? findSampleRegisterEvent(id) : undefined;
+  const event = isSample && SAMPLES_ENABLED ? findSampleRegisterEvent(id) : undefined;
 
   const [formMode, setFormMode] = useState<FormMode>(mode === 'pending' ? 'pending' : 'full');
   const [prevId, setPrevId] = useState<string | undefined>(id);
@@ -110,7 +111,7 @@ export default function RegisterScreen() {
       ? '/inbox'
       : from === 'profile' || mode === 'pending'
         ? '/profile'
-        : id
+        : SAMPLES_ENABLED && id
           ? ({ pathname: '/event/[id]', params: { id } } as const)
           : '/';
   const backLabel =
@@ -119,6 +120,10 @@ export default function RegisterScreen() {
       : from === 'profile' || mode === 'pending'
         ? t.backToProfile
         : strings.events.back;
+
+  if (!isSample && id) {
+    return <Redirect href={{ pathname: '/event/[id]', params: { id } }} />;
+  }
 
   function handleReturn() {
     if (from === 'inbox') {
@@ -140,16 +145,18 @@ export default function RegisterScreen() {
     return (
       <Screen title={t.title} backTo={backTo}>
         <Notice tone="warning">{t.notFound}</Notice>
-        <ThemedText type="small">{t.notFoundHint}</ThemedText>
-        {isSample ? (
-          <ChipGroup
-            label={t.switchLabel}
-            options={SAMPLE_EVENT_OPTIONS}
-            value={null}
-            onChange={(nextId) =>
-              router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href)
-            }
-          />
+        {SAMPLES_ENABLED ? (
+          <>
+            <ThemedText type="small">{t.notFoundHint}</ThemedText>
+            <ChipGroup
+              label={t.switchLabel}
+              options={SAMPLE_EVENT_OPTIONS}
+              value={null}
+              onChange={(nextId) =>
+                router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href)
+              }
+            />
+          </>
         ) : null}
       </Screen>
     );
