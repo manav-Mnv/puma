@@ -127,6 +127,7 @@ function RootNavigator({ restored }: { restored: boolean }) {
         <Stack.Screen name="privacy" />
         <Stack.Screen name="terms" />
         <Stack.Screen name="delete-account" />
+        <Stack.Screen name="first-signup" />
       </Stack>
     </WithLoadingPage>
   );
