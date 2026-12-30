@@ -209,3 +209,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** `20270104000001_roles_scopes.sql` + `020_roles_scopes.test.sql` (backend-dev), opus security review (2 medium, 4 low), fixed self-approval after leaving a team, faculty restore on revoke, coordinator list cutoff, overdue reminder count. PR #105. db-deploy staging target: PR #101.
 - **Evidence:** PR #105 CI run `52756129262`: `db` PASS, `secrets` PASS. `app` and `e2e` still running when written. Not rehearsed on a copy of live data.
 - **Next:** T48 stacked on `feat/T47-roles`.
+
+### [2026-12-30] Manager (Claude Code) · T48 · Event days, per-day check-in, awards
+- **Status:** DONE (not merged)
+- **Did:** `20270105000001_event_days.sql` + `021_event_days.test.sql` (backend-dev), opus security review; fixed whole-event delete, missing FK index, and stretching a started event without approval (`event_started`). PR #106, stacked on #105.
+- **Evidence:** PR #106 `db` and `secrets` PASS; local PGlite run: 021 70/70, 020 92/92 (only stub-related failures in 011/014). Backfill not rehearsed on live data.
+- **Next:** T49 stacked on `feat/T48-event-days`.
