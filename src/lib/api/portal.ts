@@ -21,15 +21,19 @@ export function usePortalAccess() {
   const isAD = role === 'ad';
   const adminDepartments = useMyAdminDepartments(isAD);
   const adminInstitutes = useMyAdminInstitutes(isAD);
-  const hasScopedAdmin =
-    (adminDepartments.data?.length ?? 0) > 0 || (adminInstitutes.data?.length ?? 0) > 0;
-  const scopesLoaded = !adminDepartments.isPending && !adminInstitutes.isPending;
+  const departmentIds = adminDepartments.data ?? (profile?.department_id ? [profile.department_id] : []);
+  const instituteIds = adminInstitutes.data ?? [];
+  const hasScopedAdmin = departmentIds.length > 0 || instituteIds.length > 0;
+  const scopeError = isAD ? (adminDepartments.error ?? adminInstitutes.error) : null;
+  const scopesLoaded = !adminDepartments.isPending && !adminInstitutes.isPending && !scopeError;
 
   return {
     role,
-    departmentId: profile?.department_id ?? adminDepartments.data?.[0] ?? null,
-    departmentIds: adminDepartments.data ?? (profile?.department_id ? [profile.department_id] : []),
-    instituteIds: adminInstitutes.data ?? [],
+    departmentId: departmentIds[0] ?? null,
+    departmentIds,
+    instituteIds,
+    scopeError,
+    refetchScopes: () => Promise.all([adminDepartments.refetch(), adminInstitutes.refetch()]),
     isStaff: !!role && STAFF.includes(role),
     canCreateDirect: !!role && ['faculty', 'ad', 'admin', 'super_admin'].includes(role),
     isAD,
@@ -45,21 +49,28 @@ function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-/** Events in one department (published, completed or cancelled; pending ones are in review_queue). */
-export function useDepartmentEvents(departmentId: number | null | undefined) {
+/** Events in one or more departments (published, completed or cancelled; pending ones are in review_queue). */
+export function useDepartmentEvents(departmentIds: number | number[] | null | undefined) {
+  const ids = Array.isArray(departmentIds)
+    ? departmentIds
+    : typeof departmentIds === 'number'
+      ? [departmentIds]
+      : [];
+  const sorted = [...ids].sort((a, b) => a - b);
   return usePrivateQuery(
-    ['department-events', departmentId],
+    ['department-events', ...sorted],
     async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from('event_feed')
         .select('*')
-        .eq('department_id', departmentId!)
         .order('starts_at', { ascending: false })
         .limit(100);
+      query = sorted.length === 1 ? query.eq('department_id', sorted[0]) : query.in('department_id', sorted);
+      const { data, error } = await query;
       if (error) throw error;
       return data as FeedEvent[];
     },
-    typeof departmentId === 'number',
+    sorted.length > 0,
   );
 }
 

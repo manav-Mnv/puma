@@ -124,10 +124,10 @@ function useInvalidateEvent() {
 export function useRegister() {
   const onSuccess = useInvalidateEvent();
   return useMutation({
-    mutationFn: async (eventId: string) => {
-      const { data, error } = await supabase.rpc('register_for_event', { p_event_id: eventId });
-      if (error) throw new Error(error.message);
-      return data;
+    mutationFn: (input: string | { eventId: string; answers?: Answers }) => {
+      const eventId = typeof input === 'string' ? input : input.eventId;
+      const answers = typeof input === 'string' ? {} : (input.answers ?? {});
+      return unwrap(supabase.rpc('register_with_answers', { p_event_id: eventId, p_answers: answers }));
     },
     onSuccess,
   });

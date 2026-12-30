@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { ListRow } from '@/components/list-row';
+import { SAMPLES_ENABLED } from '@/components/sample-t50-admin-data';
 import { Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
@@ -64,18 +65,22 @@ export default function SuperAdminConsole() {
               href="/manage"
             />
             <ListRow icon="clock" label={strings.portal.changeLog} href="/admin/log" />
-            <ListRow
-              icon="shield"
-              label={sl.sampleDossierLabel}
-              detail={sl.sampleDossierDetail}
-              href={{ pathname: '/manage/review/[id]', params: { id: 'sample-review-1' } }}
-            />
-            <ListRow
-              icon="download"
-              label={sl.sampleRegistrationsLabel}
-              detail={sl.sampleRegistrationsDetail}
-              href={{ pathname: '/event/[id]/registrations', params: { id: 'sample-techfest-2027' } }}
-            />
+            {SAMPLES_ENABLED ? (
+              <>
+                <ListRow
+                  icon="shield"
+                  label={sl.sampleDossierLabel}
+                  detail={sl.sampleDossierDetail}
+                  href={{ pathname: '/manage/review/[id]', params: { id: 'sample-review-1' } }}
+                />
+                <ListRow
+                  icon="download"
+                  label={sl.sampleRegistrationsLabel}
+                  detail={sl.sampleRegistrationsDetail}
+                  href={{ pathname: '/event/[id]/registrations', params: { id: 'sample-techfest-2027' } }}
+                />
+              </>
+            ) : null}
           </View>
           <ThemedText type="small" themeColor="textSecondary">
             {t.domains}

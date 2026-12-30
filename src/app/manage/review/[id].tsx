@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChipGroup } from '@/components/chip-group';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_REVIEW_EVENTS,
   type SampleReviewEvent,
 } from '@/components/sample-t50-admin-data';
@@ -19,17 +20,23 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import type { Database } from '@/lib/api/database.types';
 import { useReviewEvent } from '@/lib/api/events';
-import { useDecide, usePortalAccess } from '@/lib/api/portal';
+import type { ReviewEvent } from '@/lib/api/platform.types';
+import { useClubs, useDecide, usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
-import { useCanReviewEvent } from '@/lib/api/roles';
+import { useCanReviewEvent, useEventTeam, useMyRoles } from '@/lib/api/roles';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
 
-type EventRow = Database['public']['Tables']['events']['Row'];
+type TeamMemberRow = {
+  user_id: string;
+  full_name: string | null;
+  id_ending: string | null;
+  role: string;
+  is_team_lead: boolean;
+};
 
 const t = t50Admin.review;
 const w = t50Admin.webFirst;
@@ -199,21 +206,22 @@ function DecisionPanel({
 
 function LiveEventDossier({
   liveData,
+  team,
   wide,
   decisionPanel,
 }: {
-  liveData: EventRow;
+  liveData: ReviewEvent;
+  team: TeamMemberRow[];
   wide: boolean;
   decisionPanel: React.ReactNode;
 }) {
+  const theme = useTheme();
   const statusKey = liveData.status ?? '';
   const statusLabel = strings.portal.status[statusKey] ?? statusKey;
   const title = liveData.title ?? '';
 
   return (
     <>
-      <Notice>{t.extendedPendingNote}</Notice>
-
       <Card>
         <View style={styles.headerRow}>
           <Badge badge={badgeFor(title)} size={64} onWhite />
@@ -236,12 +244,30 @@ function LiveEventDossier({
         <View style={wide ? styles.colMain : styles.stack}>
           <SectionTitle>{t.sections.schedule}</SectionTitle>
           <Card>
-            {liveData.starts_at && liveData.ends_at ? (
+            {liveData.days?.length ? (
+              liveData.days.map((d) => (
+                <View key={d.id} style={[styles.rowBlock, { borderColor: theme.border }]}>
+                  <ThemedText type="smallBold">
+                    {t50Admin.registrations.dayLabel(d.day_no)} · {formatEventDate(d.starts_at)} ·{' '}
+                    {strings.events.istTime(formatEventTimeRange(d.starts_at, d.ends_at))}
+                  </ThemedText>
+                  {d.label ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {d.label}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              ))
+            ) : liveData.starts_at && liveData.ends_at ? (
               <ThemedText type="smallBold">
                 {formatEventDate(liveData.starts_at)} ·{' '}
                 {strings.events.istTime(formatEventTimeRange(liveData.starts_at, liveData.ends_at))}
               </ThemedText>
-            ) : null}
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.daysEmpty}
+              </ThemedText>
+            )}
           </Card>
 
           <SectionTitle>{t.sections.venue}</SectionTitle>
@@ -257,6 +283,38 @@ function LiveEventDossier({
               </Card>
             </>
           ) : null}
+
+          <SectionTitle>{t.sections.questions}</SectionTitle>
+          <Card>
+            {liveData.questions?.length ? (
+              liveData.questions.map((q) => (
+                <View key={q.id} style={[styles.rowBlock, { borderColor: theme.border }]}>
+                  <ThemedText type="smallBold">{q.label}</ThemedText>
+                  {q.help ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {q.help}
+                    </ThemedText>
+                  ) : null}
+                  <View style={styles.tags}>
+                    <Tag label={q.kind} />
+                    <Tag
+                      label={q.required ? t.requiredTag : t.optionalTag}
+                      tone={q.required ? 'warning' : 'info'}
+                    />
+                  </View>
+                  {q.options?.length ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {q.options.join(', ')}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              ))
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.questionsEmpty}
+              </ThemedText>
+            )}
+          </Card>
         </View>
 
         <View style={wide ? styles.colSide : styles.stack}>
@@ -279,9 +337,37 @@ function LiveEventDossier({
               value={liveData.late_registration ? t.lateRegAllowed : t.lateRegClosed}
             />
             <KeyValue
-              label={t.helperLimit(liveData.helper_limit)}
-              value={String(liveData.cert_min_days)}
+              label={t.helperLimitLabel}
+              value={t.helperLimitValue(liveData.helper_limit)}
             />
+            <KeyValue
+              label={t.certRuleLabel}
+              value={t.certMinDaysValue(liveData.cert_min_days)}
+            />
+          </Card>
+
+          <SectionTitle>{t.sections.team}</SectionTitle>
+          <Card>
+            <ThemedText type="smallBold">{t.helperLimit(liveData.helper_limit)}</ThemedText>
+            {team.length ? (
+              team.map((member) => (
+                <View key={member.user_id} style={[styles.rowBlock, { borderColor: theme.border }]}>
+                  <ThemedText type="smallBold">
+                    {member.full_name ?? strings.team.noName} · {member.role}
+                    {member.is_team_lead ? ' (lead)' : ''}
+                  </ThemedText>
+                  {member.id_ending ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {strings.team.idEnding(member.id_ending)}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              ))
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.teamEmpty}
+              </ThemedText>
+            )}
           </Card>
           {decisionPanel}
         </View>
@@ -446,14 +532,17 @@ function SampleEventDossier({
 export default function ReviewEventDossierScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
-  const isSample = !id || id.startsWith('sample-');
-  const liveId = isSample ? '' : id;
+  const isSample = SAMPLES_ENABLED && (!id || id.startsWith('sample-'));
+  const liveId = !id || id.startsWith('sample-') ? '' : id;
 
   const access = usePortalAccess();
   const profile = useMyProfile();
+  const myClubs = useClubs();
+  const myRoles = useMyRoles();
   const canReviewQuery = useCanReviewEvent(liveId);
   const canReview = isSample || canReviewQuery.data === true;
   const liveEvent = useReviewEvent(liveId, !isSample && canReviewQuery.data === true);
+  const liveTeam = useEventTeam(liveId, !isSample && canReviewQuery.data === true);
   const decide = useDecide();
 
   const initialSample =
@@ -469,11 +558,19 @@ export default function ReviewEventDossierScreen() {
     SAMPLE_REVIEW_EVENTS.find((item) => item.id === selectedSampleId) ?? SAMPLE_REVIEW_EVENTS[0];
   const liveData = !isSample ? liveEvent.data : null;
 
+  const myUserId = profile.data?.id;
+  const onEventAdminTeam = (liveTeam.data ?? []).some(
+    (member) => member.user_id === myUserId && member.role === 'event_admin'
+  );
+  const onClubTeam = !!liveData?.club_id && (
+    (myClubs.data ?? []).some((club) => club.id === liveData.club_id && (club.onTeam || club.lead_id === myUserId)) ||
+    (myRoles.data ?? []).some((role) => role.role === 'club_admin' && role.scope_id === liveData.club_id)
+  );
   const isOwnRequest = isSample
     ? simulateOwn !== null
       ? simulateOwn
       : sampleDossier.isOwnRequest
-    : !!liveData?.creator_id && liveData.creator_id === profile.data?.id;
+    : !!myUserId && (liveData?.creator_id === myUserId || onEventAdminTeam || onClubTeam);
 
   const canUseEmergencyOverride = isSample || access.isSuperAdmin;
   const overrideReasonValid = overrideReason.trim().length >= 3;
@@ -499,13 +596,18 @@ export default function ReviewEventDossierScreen() {
   function handleApprove() {
     if (selfBlocked || !isPendingStatus) return;
     const reasonUsed = isOwnRequest && emergencyOverride ? overrideReason.trim() : undefined;
+    const trimmedRemarks = remarks.trim();
+    const combinedRemarks =
+      reasonUsed && trimmedRemarks
+        ? `${reasonUsed} — ${trimmedRemarks}`
+        : reasonUsed || trimmedRemarks;
     if (!isSample && liveData?.id) {
       decide.mutate(
         {
           kind: 'event',
           id: liveData.id,
           approve: true,
-          remarks: reasonUsed || remarks.trim(),
+          remarks: combinedRemarks,
         },
         {
           onSuccess: () =>
@@ -613,7 +715,7 @@ export default function ReviewEventDossierScreen() {
       ) : null}
 
       {!isLoading && canReview && !isSample && liveData ? (
-        <LiveEventDossier liveData={liveData} wide={wide} decisionPanel={decisionPanel} />
+        <LiveEventDossier liveData={liveData} team={liveTeam.data ?? []} wide={wide} decisionPanel={decisionPanel} />
       ) : null}
     </Screen>
   );

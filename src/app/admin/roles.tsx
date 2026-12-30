@@ -1,18 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { DepartmentPicker } from '@/components/department-picker';
-import {
-  SAMPLE_ADMIN_CANDIDATES,
-  SAMPLE_BATCH_STUDENTS,
-  SAMPLE_DEPARTMENTS,
-  SAMPLE_INSTITUTES,
-  SAMPLE_SCOPED_ADMINS,
-  type SampleBatchStudent,
-  type SampleScopedAdmin,
-} from '@/components/sample-t50-admin-data';
 import { Card, Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
@@ -31,7 +22,8 @@ import {
   type AppRole,
 } from '@/lib/api/admin';
 import { usePortalAccess } from '@/lib/api/portal';
-import { useInstitutes } from '@/lib/api/profile';
+import { useAdminSetBatch, useInstitutes } from '@/lib/api/profile';
+import { useGrantAdmin, useListAdmins, useRevokeAdmin } from '@/lib/api/roles';
 import { formatDateTime } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
@@ -176,103 +168,94 @@ function PersonRow({ person }: { person: AdminProfile }) {
   );
 }
 
-function ScopedAdminsPreview() {
+function ScopedAdminsSection() {
   const theme = useTheme();
-  const nextAdminIdRef = useRef(1);
   const institutes = useInstitutes();
   const departments = useDepartments();
-  const [admins, setAdmins] = useState<SampleScopedAdmin[]>(SAMPLE_SCOPED_ADMINS);
-  const [candidateId, setCandidateId] = useState<string>(SAMPLE_ADMIN_CANDIDATES[0].id);
+  const admins = useListAdmins(true);
+  const grant = useGrantAdmin();
+  const revoke = useRevokeAdmin();
+
+  const [staffQuery, setStaffQuery] = useState('');
+  const candidates = useAdminFindProfiles(staffQuery);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [scopeType, setScopeType] = useState<'institute' | 'department'>('institute');
   const [instituteId, setInstituteId] = useState<number | null>(null);
   const [departmentId, setDepartmentId] = useState<number | null>(null);
-  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+  const [lastAction, setLastAction] = useState<string | null>(null);
 
-  const liveInstitutes = (institutes.data ?? []).filter((i) => !i.is_other);
-  const instituteOptions: readonly { id: number; name: string }[] = institutes.isPending
-    ? []
-    : liveInstitutes.length > 0
-      ? liveInstitutes
-      : SAMPLE_INSTITUTES;
-  const departmentOptions: readonly { id: number; label: string }[] = departments.isPending
-    ? []
-    : departments.data && departments.data.length > 0
-      ? departments.data
-      : SAMPLE_DEPARTMENTS;
-
-  const selectedCandidate =
-    SAMPLE_ADMIN_CANDIDATES.find((c) => c.id === candidateId) ?? SAMPLE_ADMIN_CANDIDATES[0];
-
+  const instituteOptions = (institutes.data ?? []).filter((i) => !i.is_other);
+  const departmentOptions = departments.data ?? [];
+  const selectedCandidate = (candidates.data ?? []).find((c) => c.id === selectedUserId) ?? null;
   const selectedScopeLabel =
     scopeType === 'institute'
       ? instituteOptions.find((i) => i.id === instituteId)?.name
       : departmentOptions.find((d) => d.id === departmentId)?.label;
 
-  const isDuplicateGrant =
+  const canGrant =
     !!selectedCandidate &&
-    admins.some(
-      (a) =>
-        a.email === selectedCandidate.email &&
-        a.scopeType === scopeType &&
-        (scopeType === 'institute' ? a.instituteId === instituteId : a.departmentId === departmentId)
-    );
-
-  const canGrant = !!selectedCandidate && !!selectedScopeLabel && !isDuplicateGrant;
-
-  function handleScopeTypeChange(next: 'institute' | 'department') {
-    setScopeType(next);
-    if (next === 'institute') {
-      setDepartmentId(null);
-    } else {
-      setInstituteId(null);
-    }
-  }
+    (scopeType === 'institute' ? instituteId != null : departmentId != null);
 
   function handleGrant() {
-    if (!selectedCandidate || !selectedScopeLabel) return;
-    if (isDuplicateGrant) {
-      setStatusNotice(s.duplicateNotice(selectedCandidate.name, selectedScopeLabel));
-      return;
-    }
-    const nextAdmin: SampleScopedAdmin = {
-      id: `sa-${nextAdminIdRef.current++}`,
-      name: selectedCandidate.name,
-      email: selectedCandidate.email,
-      misId: selectedCandidate.misId,
-      scopeType,
-      instituteId: scopeType === 'institute' ? instituteId : null,
-      departmentId: scopeType === 'department' ? departmentId : null,
-      scopeLabel: selectedScopeLabel,
-      grantedAt: formatDateTime(new Date().toISOString()),
-    };
-    setAdmins((prev) => [nextAdmin, ...prev]);
-    setStatusNotice(s.grantedNotice(selectedCandidate.name, selectedScopeLabel));
-    setInstituteId(null);
-    setDepartmentId(null);
-  }
-
-  function handleRevoke(admin: SampleScopedAdmin) {
-    setAdmins((prev) => prev.filter((item) => item.id !== admin.id));
-    setStatusNotice(s.revokedNotice(admin.name, admin.scopeLabel));
+    if (!selectedCandidate || !canGrant) return;
+    setLastAction(null);
+    const label = selectedScopeLabel ?? '';
+    const candidateName = selectedCandidate.full_name ?? selectedCandidate.parul_email ?? selectedCandidate.id;
+    const args =
+      scopeType === 'institute'
+        ? { userId: selectedCandidate.id, instituteId: instituteId! }
+        : { userId: selectedCandidate.id, departmentId: departmentId! };
+    grant.mutate(args, {
+      onSuccess: () => {
+        setLastAction(s.grantedNotice(candidateName, label));
+        setInstituteId(null);
+        setDepartmentId(null);
+      },
+    });
   }
 
   return (
     <Card>
-      <Tag label={w.sampleBadge} />
       <SectionTitle>{s.title}</SectionTitle>
       <ThemedText type="small" themeColor="textSecondary">
         {s.hint}
       </ThemedText>
 
-      <ChipGroup
-        label={s.candidateLabel}
-        options={SAMPLE_ADMIN_CANDIDATES.map((c) => ({
-          value: c.id,
-          label: `${c.name} (${c.misId})`,
-        }))}
-        value={candidateId}
-        onChange={setCandidateId}
+      <TextField
+        label={s.candidateSearchLabel}
+        icon="search"
+        value={staffQuery}
+        onChangeText={(next) => {
+          setStaffQuery(next);
+          setSelectedUserId(null);
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
       />
+
+      {staffQuery.trim().length >= 3 ? (
+        candidates.isPending ? (
+          <SkeletonList rows={2} />
+        ) : candidates.error ? (
+          <Notice tone="danger">{errorMessage(candidates.error)}</Notice>
+        ) : candidates.data?.length ? (
+          <ChipGroup
+            label={s.candidateLabel}
+            options={candidates.data.map((c) => ({
+              value: c.id,
+              label: c.full_name ?? c.parul_email ?? c.personal_email ?? c.id,
+            }))}
+            value={selectedUserId}
+            onChange={setSelectedUserId}
+          />
+        ) : (
+          <Notice>{s.noCandidates}</Notice>
+        )
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t.hint}
+        </ThemedText>
+      )}
 
       <ChipGroup
         label={s.scopeTypeLabel}
@@ -281,7 +264,11 @@ function ScopedAdminsPreview() {
           { value: 'department', label: s.scopeTypes.department },
         ]}
         value={scopeType}
-        onChange={handleScopeTypeChange}
+        onChange={(next) => {
+          setScopeType(next);
+          setInstituteId(null);
+          setDepartmentId(null);
+        }}
       />
 
       {scopeType === 'institute' ? (
@@ -289,123 +276,142 @@ function ScopedAdminsPreview() {
           label={s.chooseInstitute}
           options={instituteOptions.map((i) => ({ value: i.id, label: i.name }))}
           value={instituteId}
-          onChange={(next) => {
-            setInstituteId(next);
-            setDepartmentId(null);
-          }}
+          onChange={setInstituteId}
         />
       ) : (
         <ChipGroup
           label={s.chooseDepartment}
           options={departmentOptions.map((d) => ({ value: d.id, label: d.label }))}
           value={departmentId}
-          onChange={(next) => {
-            setDepartmentId(next);
-            setInstituteId(null);
-          }}
+          onChange={setDepartmentId}
         />
       )}
 
-      <Button label={s.grantButton} disabled={!canGrant} onPress={handleGrant} />
+      {grant.error ? <Notice tone="danger">{errorMessage(grant.error)}</Notice> : null}
+      {revoke.error ? <Notice tone="danger">{errorMessage(revoke.error)}</Notice> : null}
+      {lastAction ? <Notice tone="success">{lastAction}</Notice> : null}
 
-      {statusNotice ? <Notice tone="success">{statusNotice}</Notice> : null}
+      <Button label={s.grantButton} disabled={!canGrant} loading={grant.isPending} onPress={handleGrant} />
 
       <ThemedText type="smallBold">{s.activeTitle}</ThemedText>
-      {!admins.length ? <Notice>{s.empty}</Notice> : null}
-      {admins.map((admin) => (
-        <View key={admin.id} style={[styles.scopedRow, { borderColor: theme.border }]}>
-          <View style={styles.flex}>
-            <Tag label={s.scopeTag[admin.scopeType]} />
-            <ThemedText type="smallBold">{admin.name}</ThemedText>
-            <ThemedText type="small">{admin.scopeLabel}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {admin.misId} · {admin.email} · {admin.grantedAt}
-            </ThemedText>
+      {admins.isPending ? <SkeletonList rows={2} /> : null}
+      {admins.error ? <Notice tone="danger">{errorMessage(admins.error)}</Notice> : null}
+      {admins.data && !admins.data.length ? <Notice>{s.empty}</Notice> : null}
+      {admins.data?.map((admin) => {
+        const displayName = admin.full_name ?? admin.parul_email ?? admin.user_id;
+        return (
+          <View key={admin.scope_id} style={[styles.scopedRow, { borderColor: theme.border }]}>
+            <View style={styles.flex}>
+              <Tag label={admin.institute_id != null ? s.scopeTag.institute : s.scopeTag.department} />
+              <ThemedText type="smallBold">{displayName}</ThemedText>
+              <ThemedText type="small">{admin.scope_name}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {admin.parul_email ?? ''} · {formatDateTime(admin.created_at)}
+              </ThemedText>
+            </View>
+            <Button
+              label={s.revoke}
+              accessibilityLabel={s.revokeFor(displayName)}
+              variant="danger"
+              loading={revoke.isPending && revoke.variables === admin.scope_id}
+              onPress={() => {
+                setLastAction(null);
+                revoke.mutate(admin.scope_id, {
+                  onSuccess: () => setLastAction(s.revokedNotice(displayName, admin.scope_name)),
+                });
+              }}
+            />
           </View>
-          <Button
-            label={s.revoke}
-            accessibilityLabel={s.revokeFor(admin.name)}
-            variant="danger"
-            onPress={() => handleRevoke(admin)}
-          />
-        </View>
-      ))}
+        );
+      })}
     </Card>
   );
 }
 
-function BatchCorrectionPreview() {
-  const theme = useTheme();
-  const [students, setStudents] = useState<SampleBatchStudent[]>(SAMPLE_BATCH_STUDENTS);
-  const [selectedId, setSelectedId] = useState<string>(SAMPLE_BATCH_STUDENTS[0].id);
-  const [targetBatch, setTargetBatch] = useState<number>(SAMPLE_BATCH_STUDENTS[0].currentBatchYear - 1);
+function BatchCorrectionSection() {
+  const [studentQuery, setStudentQuery] = useState('');
+  const students = useAdminFindProfiles(studentQuery);
+  const setBatch = useAdminSetBatch();
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [batchText, setBatchText] = useState('');
   const [reason, setReason] = useState('');
-  const [logs, setLogs] = useState<
-    { id: string; summary: string; when: string }[]
-  >([]);
-  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [lastSaved, setLastSaved] = useState<string | null>(null);
 
-  const selected = students.find((st) => st.id === selectedId) ?? students[0];
-  const batchYears = [2021, 2022, 2023, 2024, 2025, 2026, 2027];
+  const selected = (students.data ?? []).find((st) => st.id === selectedUserId) ?? null;
+  const parsedBatch = Number(batchText.trim());
+  const batchValid = Number.isInteger(parsedBatch) && parsedBatch >= 2000 && parsedBatch <= 2099;
   const trimmedReason = reason.trim();
-  const canSubmit = trimmedReason.length >= 3 && targetBatch !== selected.currentBatchYear;
-
-  function handleSelectStudent(nextId: string) {
-    setSelectedId(nextId);
-    const nextStudent = students.find((st) => st.id === nextId);
-    if (nextStudent) {
-      setTargetBatch(nextStudent.currentBatchYear - 1);
-    }
-    setSavedNotice(null);
-  }
+  const canSubmit = !!selected && batchValid && trimmedReason.length >= 3;
 
   function handleSaveBatch() {
-    if (!canSubmit) return;
-    const fromBatch = selected.currentBatchYear;
-    setStudents((prev) =>
-      prev.map((st) => (st.id === selected.id ? { ...st, currentBatchYear: targetBatch } : st))
+    if (!selected || !canSubmit) return;
+    setLastSaved(null);
+    const name = selected.full_name ?? selected.student_id ?? selected.id;
+    setBatch.mutate(
+      { userId: selected.id, batch: parsedBatch, reason: trimmedReason },
+      {
+        onSuccess: () => {
+          setLastSaved(b.savedNotice(name, parsedBatch, trimmedReason));
+          setReason('');
+        },
+      },
     );
-    const message = b.savedNotice(selected.fullName, fromBatch, targetBatch, trimmedReason);
-    setSavedNotice(message);
-    setLogs((prev) => [
-      { id: `${Date.now()}-${prev.length}`, summary: message, when: formatDateTime(new Date().toISOString()) },
-      ...prev,
-    ]);
-    setReason('');
   }
 
   return (
     <Card>
-      <Tag label={w.sampleBadge} />
       <SectionTitle>{b.title}</SectionTitle>
       <ThemedText type="small" themeColor="textSecondary">
         {b.hint}
       </ThemedText>
 
-      <ChipGroup
-        label={b.studentLabel}
-        options={students.map((st) => ({
-          value: st.id,
-          label: `${st.fullName} · ${st.studentId}`,
-        }))}
-        value={selected.id}
-        onChange={handleSelectStudent}
+      <TextField
+        label={b.studentSearchLabel}
+        icon="search"
+        value={studentQuery}
+        onChangeText={(next) => {
+          setStudentQuery(next);
+          setSelectedUserId(null);
+          setLastSaved(null);
+        }}
+        autoCapitalize="none"
+        autoCorrect={false}
       />
 
-      <ThemedText type="smallBold">
-        {b.studentSummary(
-          selected.programme,
-          selected.programmeLengthYears,
-          selected.currentBatchYear,
-          selected.department
-        )}
-      </ThemedText>
+      {studentQuery.trim().length >= 3 ? (
+        students.isPending ? (
+          <SkeletonList rows={2} />
+        ) : students.error ? (
+          <Notice tone="danger">{errorMessage(students.error)}</Notice>
+        ) : students.data?.length ? (
+          <ChipGroup
+            label={b.studentLabel}
+            options={students.data.map((st) => ({
+              value: st.id,
+              label: `${st.full_name ?? st.parul_email ?? st.id}${st.student_id ? ` · ${st.student_id}` : ''}`,
+            }))}
+            value={selectedUserId}
+            onChange={(next) => {
+              setSelectedUserId(next);
+              setLastSaved(null);
+            }}
+          />
+        ) : (
+          <Notice>{b.noStudents}</Notice>
+        )
+      ) : (
+        <ThemedText type="small" themeColor="textSecondary">
+          {t.hint}
+        </ThemedText>
+      )}
 
-      <ChipGroup
-        label={b.batchYearLabel}
-        options={batchYears.map((yr) => ({ value: yr, label: String(yr) }))}
-        value={targetBatch}
-        onChange={setTargetBatch}
+      <TextField
+        label={b.batchInputLabel}
+        value={batchText}
+        onChangeText={setBatchText}
+        keyboardType="number-pad"
+        inputMode="numeric"
+        maxLength={4}
       />
 
       <ChipGroup<string>
@@ -422,23 +428,10 @@ function BatchCorrectionPreview() {
         onChangeText={setReason}
       />
 
-      <Button label={b.submit} disabled={!canSubmit} onPress={handleSaveBatch} />
+      {setBatch.error ? <Notice tone="danger">{errorMessage(setBatch.error)}</Notice> : null}
+      {lastSaved ? <Notice tone="success">{lastSaved}</Notice> : null}
 
-      {savedNotice ? <Notice tone="success">{savedNotice}</Notice> : null}
-
-      {logs.length ? (
-        <View style={styles.logBox}>
-          <ThemedText type="smallBold">{b.logTitle}</ThemedText>
-          {logs.map((entry) => (
-            <View key={entry.id} style={[styles.logRow, { borderColor: theme.border }]}>
-              <ThemedText type="small">{entry.summary}</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {entry.when}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      ) : null}
+      <Button label={b.submit} disabled={!canSubmit} loading={setBatch.isPending} onPress={handleSaveBatch} />
     </Card>
   );
 }
@@ -487,11 +480,11 @@ export default function AdminRolesScreen() {
           <View style={wide ? styles.previewGrid : styles.previewStack}>
             {access.isSuperAdmin ? (
               <View style={styles.flex}>
-                <ScopedAdminsPreview />
+                <ScopedAdminsSection />
               </View>
             ) : null}
             <View style={styles.flex}>
-              <BatchCorrectionPreview />
+              <BatchCorrectionSection />
             </View>
           </View>
         </>
@@ -515,6 +508,4 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     borderTopWidth: 1,
   },
-  logBox: { gap: Spacing.one, paddingTop: Spacing.one },
-  logRow: { gap: 2, paddingTop: Spacing.one, borderTopWidth: 1 },
 });

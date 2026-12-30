@@ -21,6 +21,13 @@ jest.mock('expo-router', () => ({
 jest.mock('@/lib/api/profile', () => ({
   useInstitutes: () => ({ data: [{ id: 1, name: 'PIET' }] }),
   useMyProfile: () => ({ data: { id: 'u1' } }),
+  useAdminSetBatch: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+}));
+
+jest.mock('@/lib/api/roles', () => ({
+  useListAdmins: () => ({ isPending: false, data: [], error: null }),
+  useGrantAdmin: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useRevokeAdmin: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
 
 jest.mock('@/lib/api/admin', () => ({

@@ -1,47 +1,79 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { DepartmentPicker } from '@/components/department-picker';
-import { SAMPLE_INSTITUTES } from '@/components/sample-t50-admin-data';
-import { Card, Notice, Screen } from '@/components/screen';
-import { Tag } from '@/components/tag';
+import { Notice, Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
 import { useWide } from '@/hooks/use-wide';
-import { useAddClub, usePortalAccess } from '@/lib/api/portal';
+import { useDepartments } from '@/lib/api/admin';
+import { usePortalAccess } from '@/lib/api/portal';
 import { useInstitutes } from '@/lib/api/profile';
+import { useCreateClub } from '@/lib/api/roles';
 import { errorMessage, strings } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
 
 const t = strings.addClub;
 const w = t50Admin.webFirst;
-const sc = t50Admin.addClubScope;
+
+type ScopeKind = 'department' | 'institute';
 
 /** For approvers and Admins. The student has already met them in person. */
 export default function AddClubScreen() {
   const wide = useWide();
-  const { isReviewer, isAD, isAdmin, needsDepartment } = usePortalAccess();
-  const add = useAddClub();
+  const access = usePortalAccess();
+  const { isReviewer, isAD, isAdmin, needsDepartment, scopeError, refetchScopes } = access;
+  const departmentIds = access.departmentIds ?? (access.departmentId != null ? [access.departmentId] : []);
+  const instituteIds = access.instituteIds ?? [];
+  const create = useCreateClub();
+  const departments = useDepartments();
   const institutes = useInstitutes();
+
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [lead, setLead] = useState('');
-  const [scope, setScope] = useState<'department' | 'institute'>('department');
+  const [scopeChoice, setScopeChoice] = useState<ScopeKind | null>(null);
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [instituteId, setInstituteId] = useState<number | null>(null);
-  const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const backTo = isAD ? '/ad' : '/clubs';
   const needsWebNotice = !wide || Platform.OS !== 'web';
-  const liveInstitutes = (institutes.data ?? []).filter((i) => !i.is_other);
-  const instituteOptions: readonly { id: number; name: string }[] = institutes.isPending
-    ? []
-    : liveInstitutes.length > 0
-      ? liveInstitutes
-      : SAMPLE_INSTITUTES;
+
+  const canPickDepartment = isAdmin || departmentIds.length > 0;
+  const canPickInstitute = isAdmin || instituteIds.length > 0;
+  const scope: ScopeKind =
+    scopeChoice && (scopeChoice === 'department' ? canPickDepartment : canPickInstitute)
+      ? scopeChoice
+      : canPickDepartment
+        ? 'department'
+        : 'institute';
+
+  const allowedDepartments = isAdmin
+    ? (departments.data ?? [])
+    : (departments.data ?? []).filter((d) => departmentIds.includes(d.id));
+  const allowedInstitutes = isAdmin
+    ? (institutes.data ?? []).filter((i) => !i.is_other)
+    : (institutes.data ?? []).filter((i) => instituteIds.includes(i.id));
+
+  const resolvedDepartmentId =
+    scope === 'department'
+      ? departmentId ?? (!isAdmin && departmentIds.length === 1 ? departmentIds[0] : null)
+      : null;
+  const resolvedInstituteId =
+    scope === 'institute'
+      ? instituteId ?? (!isAdmin && instituteIds.length === 1 ? instituteIds[0] : null)
+      : null;
+
+  if (scopeError) {
+    return (
+      <Screen title={t.title} backTo={backTo}>
+        <Notice tone="danger">{errorMessage(scopeError)}</Notice>
+        <Button label={strings.common.retry} variant="secondary" onPress={() => void refetchScopes?.()} />
+      </Screen>
+    );
+  }
 
   if (!isReviewer || needsDepartment) {
     return (
@@ -51,25 +83,8 @@ export default function AddClubScreen() {
     );
   }
 
-  const instituteScope = isAdmin && scope === 'institute';
-  const selectedInstitute = instituteOptions.find((i) => i.id === instituteId);
-  const submitDisabled =
-    name.trim().length < 3 ||
-    !lead.trim() ||
-    (isAdmin && !instituteScope && !departmentId) ||
-    (instituteScope && !instituteId);
-
-  function handleSubmit() {
-    if (instituteScope && selectedInstitute) {
-      setPreviewNotice(sc.previewSubmitted(name.trim(), selectedInstitute.name));
-      return;
-    }
-    setPreviewNotice(null);
-    add.mutate(
-      { name, description, lead, departmentId: departmentId ?? undefined },
-      { onSuccess: (club) => router.replace({ pathname: '/club/[id]', params: { id: club.id } }) }
-    );
-  }
+  const missingScope =
+    scope === 'department' ? resolvedDepartmentId == null : resolvedInstituteId == null;
 
   return (
     <Screen title={t.title} backTo={backTo}>
@@ -85,59 +100,69 @@ export default function AddClubScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {t.leadHint}
       </ThemedText>
-      {isAdmin ? (
-        <View style={styles.scopeBox}>
+
+      {canPickDepartment && canPickInstitute ? (
+        <ChipGroup
+          label={t.scope}
+          options={[
+            { value: 'department' as ScopeKind, label: t.scopeDepartment },
+            { value: 'institute' as ScopeKind, label: t.scopeInstitute },
+          ]}
+          value={scope}
+          onChange={setScopeChoice}
+        />
+      ) : null}
+
+      {scope === 'department' ? (
+        isAdmin ? (
+          <DepartmentPicker label={t.department} value={resolvedDepartmentId} onChange={setDepartmentId} />
+        ) : departmentIds.length > 1 ? (
           <ChipGroup
-            label={sc.scopeLabel}
-            options={[
-              { value: 'department', label: sc.scopes.department },
-              { value: 'institute', label: sc.scopes.institute },
-            ]}
-            value={scope}
-            onChange={(next) => {
-              setScope(next);
-              if (next === 'institute') {
-                setDepartmentId(null);
-              } else {
-                setInstituteId(null);
-              }
-              setPreviewNotice(null);
-            }}
+            label={t.department}
+            options={
+              allowedDepartments.length
+                ? allowedDepartments.map((d) => ({ value: d.id, label: d.label }))
+                : departmentIds.map((id) => ({ value: id, label: `${t.department} ${id}` }))
+            }
+            value={resolvedDepartmentId}
+            onChange={setDepartmentId}
           />
-          {scope === 'department' ? (
-            <DepartmentPicker label={t.department} value={departmentId} onChange={setDepartmentId} />
-          ) : (
-            <Card>
-              <Tag label={w.sampleBadge} />
-              <ThemedText type="small" themeColor="textSecondary">
-                {sc.instituteNote}
-              </ThemedText>
-              <ChipGroup
-                label={sc.instituteLabel}
-                options={instituteOptions.map((i) => ({ value: i.id, label: i.name }))}
-                value={instituteId}
-                onChange={setInstituteId}
-              />
-            </Card>
-          )}
-        </View>
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            {t.ownDepartment}
+          </ThemedText>
+        )
+      ) : isAdmin || instituteIds.length > 1 ? (
+        <ChipGroup
+          label={t.institute}
+          options={
+            allowedInstitutes.length
+              ? allowedInstitutes.map((i) => ({ value: i.id, label: i.name }))
+              : instituteIds.map((id) => ({ value: id, label: `${t.institute} ${id}` }))
+          }
+          value={resolvedInstituteId}
+          onChange={setInstituteId}
+        />
       ) : (
         <ThemedText type="small" themeColor="textSecondary">
-          {t.ownDepartment}
+          {t.ownInstitute}
         </ThemedText>
       )}
-      {add.error ? <Notice tone="danger">{errorMessage(add.error)}</Notice> : null}
-      {previewNotice ? <Notice tone="success">{previewNotice}</Notice> : null}
+
+      {create.error ? <Notice tone="danger">{errorMessage(create.error)}</Notice> : null}
       <Button
         label={t.submit}
-        disabled={submitDisabled}
-        loading={add.isPending}
-        onPress={handleSubmit}
+        disabled={name.trim().length < 3 || !lead.trim() || missingScope}
+        loading={create.isPending}
+        onPress={() =>
+          create.mutate(
+            scope === 'institute'
+              ? { name, description, lead, institute_id: resolvedInstituteId, department_id: null }
+              : { name, description, lead, department_id: resolvedDepartmentId, institute_id: null },
+            { onSuccess: (club) => router.replace({ pathname: '/club/[id]', params: { id: club.id } }) }
+          )
+        }
       />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  scopeBox: { gap: Spacing.two },
-});

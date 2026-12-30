@@ -6,6 +6,7 @@ import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import {
+  SAMPLES_ENABLED,
   SAMPLE_EVENT_REGISTRATIONS,
   type SampleRegistration,
 } from '@/components/sample-t50-admin-data';
@@ -17,9 +18,11 @@ import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
+import { useEventDays } from '@/lib/api/days';
 import { useEvent } from '@/lib/api/events';
 import { usePortalAccess } from '@/lib/api/portal';
 import {
+  useEventQuestions,
   useEventRegistrations,
   useExportEventRegistrations,
   type RegistrationRow,
@@ -34,8 +37,12 @@ import { t50Admin } from '@/lib/strings/t50-admin';
 
 type RoleView = 'admin' | 'coordinator' | 'volunteer';
 type StatusFilter = 'all' | 'registered' | 'waiting';
-type DayFilter = 'all' | 1 | 2;
+type DayFilter = 'all' | number;
 type ResidenceFilter = 'all' | 'Hosteller' | 'Day scholar' | 'Guest';
+type DisplayResidence = 'Hosteller' | 'Day scholar' | 'Guest' | 'Unknown';
+type DisplayRegistration = Omit<SampleRegistration, 'residence'> & { residence: DisplayResidence };
+
+const PAGE_SIZE = 50;
 
 type AuditEntry = {
   id: string;
@@ -80,14 +87,17 @@ function csvSafe(value: unknown): string {
   return CSV_FORMULA_PREFIX.test(text) ? `'${text}` : text;
 }
 
-function formatLiveRegistration(row: RegistrationRow): SampleRegistration {
-  const residence: SampleRegistration['residence'] = row.is_guest
+function formatLiveRegistration(
+  row: RegistrationRow,
+  questionLabels: Map<string, string>,
+): DisplayRegistration {
+  const residence: DisplayResidence = row.is_guest
     ? 'Guest'
     : row.residence === 'hosteller'
       ? 'Hosteller'
       : row.residence === 'day_scholar'
         ? 'Day scholar'
-        : 'Guest';
+        : 'Unknown';
   return {
     id: row.user_id,
     fullName: row.full_name ?? '—',
@@ -103,17 +113,22 @@ function formatLiveRegistration(row: RegistrationRow): SampleRegistration {
     residence,
     status: row.status === 'waiting' ? 'waiting' : 'registered',
     daysAttended: row.days_attended ?? [],
-    answers: Object.entries(row.answers ?? {}).map(([question, value]) => ({
-      question,
+    answers: Object.entries(row.answers ?? {}).map(([questionId, value]) => ({
+      question: questionLabels.get(questionId) ?? t.archivedQuestion,
       answer: Array.isArray(value)
         ? value.join(', ')
         : typeof value === 'boolean'
           ? value
-            ? 'Yes'
-            : 'No'
+            ? t.answerYes
+            : t.answerNo
           : String(value ?? ''),
     })),
   };
+}
+
+function residenceLabel(residence: DisplayResidence): string {
+  if (residence === 'Unknown') return t.residenceUnknown;
+  return t.residenceOptions[residence];
 }
 
 function formatAttendance(days: number[]): string {
@@ -121,7 +136,7 @@ function formatAttendance(days: number[]): string {
   return days.map((d) => t.dayAttended(d)).join(' · ');
 }
 
-function AdminRow({ item }: { item: SampleRegistration }) {
+function AdminRow({ item }: { item: DisplayRegistration }) {
   const theme = useTheme();
   return (
     <Card>
@@ -152,7 +167,7 @@ function AdminRow({ item }: { item: SampleRegistration }) {
           {t.programmeLabel}: {item.programme} · {t.batchSemester(item.batch, item.semester)}
         </ThemedText>
         <ThemedText type="small">
-          {t.phoneLabel}: {item.phone} · {t.residenceLabel}: {item.residence}
+          {t.phoneLabel}: {item.phone} · {t.residenceLabel}: {residenceLabel(item.residence)}
         </ThemedText>
         <ThemedText type="smallBold">
           {t.attendanceLabel}: {formatAttendance(item.daysAttended)}
@@ -177,7 +192,7 @@ function AdminRow({ item }: { item: SampleRegistration }) {
   );
 }
 
-function CoordinatorRow({ item }: { item: SampleRegistration }) {
+function CoordinatorRow({ item }: { item: DisplayRegistration }) {
   return (
     <Card>
       <View style={styles.rowHeader}>
@@ -200,7 +215,7 @@ function CoordinatorRow({ item }: { item: SampleRegistration }) {
   );
 }
 
-function VolunteerRow({ item }: { item: SampleRegistration }) {
+function VolunteerRow({ item }: { item: DisplayRegistration }) {
   return (
     <Card>
       <View style={styles.rowHeader}>
@@ -216,22 +231,30 @@ function VolunteerRow({ item }: { item: SampleRegistration }) {
 export default function EventRegistrationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
-  const isSample = !id || id.startsWith('sample-');
-  const liveId = isSample ? '' : id;
+  const isSample = SAMPLES_ENABLED && (!id || id.startsWith('sample-'));
+  const liveId = !id || id.startsWith('sample-') ? '' : id;
   const access = usePortalAccess();
-  const event = useEvent(isSample ? undefined : id);
+  const event = useEvent(isSample || !liveId ? undefined : liveId);
+  const eventDays = useEventDays(liveId);
+  const eventQuestions = useEventQuestions(liveId);
   const canSee = useCanSeeRegistrations(liveId);
-  const organizer = useIsEventOrganizer(isSample ? undefined : id);
+  const organizer = useIsEventOrganizer(isSample || !liveId ? undefined : liveId);
   const myRoles = useMyRoles();
 
   const [roleView, setRoleView] = useState<RoleView>('admin');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [dayFilter, setDayFilter] = useState<DayFilter>('all');
   const [residenceFilter, setResidenceFilter] = useState<ResidenceFilter>('all');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
+
+  const questionLabels = useMemo(
+    () => new Map((eventQuestions.data ?? []).map((q) => [q.id, q.label])),
+    [eventQuestions.data],
+  );
 
   const hasElevatedRole =
     access.isSuperAdmin ||
@@ -249,18 +272,37 @@ export default function EventRegistrationsScreen() {
   const liveRosterEnabled = !isSample && hasRealAccess && hasElevatedRole;
   const liveRegistrations = useEventRegistrations(liveId, {
     search: search.trim(),
-    limit: 200,
+    limit: PAGE_SIZE,
+    offset: page * PAGE_SIZE,
     enabled: liveRosterEnabled,
   });
   const exportMutation = useExportEventRegistrations(liveId);
   const activeRoleView: RoleView = isSample ? roleView : hasElevatedRole ? 'admin' : 'coordinator';
   const needsWebNotice = !wide || Platform.OS !== 'web';
-  const backTo = isSample ? ('/manage' as const) : ({ pathname: '/event/[id]', params: { id } } as const);
+  const backTo = isSample || !liveId ? ('/manage' as const) : ({ pathname: '/event/[id]', params: { id: liveId } } as const);
 
-  const sourceRows = useMemo(() => {
+  const sourceRows: DisplayRegistration[] = useMemo(() => {
     if (isSample) return SAMPLE_EVENT_REGISTRATIONS;
-    return (liveRegistrations.data ?? []).map(formatLiveRegistration);
-  }, [isSample, liveRegistrations.data]);
+    return (liveRegistrations.data ?? []).map((row) => formatLiveRegistration(row, questionLabels));
+  }, [isSample, liveRegistrations.data, questionLabels]);
+
+  const dayOptions = useMemo<{ value: DayFilter; label: string }[]>(() => {
+    if (isSample) {
+      const sampleDays = Array.from(new Set(sourceRows.flatMap((r) => r.daysAttended))).sort((a, b) => a - b);
+      return [{ value: 'all', label: t.dayAll }, ...sampleDays.map((d) => ({ value: d, label: t.dayLabel(d) }))];
+    }
+    const realDays = eventDays.data ?? [];
+    if (realDays.length) {
+      return [
+        { value: 'all', label: t.dayAll },
+        ...realDays.map((d) => ({ value: d.day_no, label: d.label || t.dayLabel(d.day_no) })),
+      ];
+    }
+    return DAY_OPTIONS;
+  }, [isSample, sourceRows, eventDays.data]);
+
+  const serverTotal = isSample ? sourceRows.length : (liveRegistrations.data?.[0]?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(serverTotal / PAGE_SIZE));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -309,7 +351,7 @@ export default function EventRegistrationsScreen() {
     try {
       const exportSource = isSample
         ? filtered
-        : (await exportMutation.mutateAsync()).map(formatLiveRegistration);
+        : (await exportMutation.mutateAsync()).map((row) => formatLiveRegistration(row, questionLabels));
       const rows = exportSource.map((reg) => ({
         name: csvSafe(reg.fullName),
         type: csvSafe(reg.isGuest ? t.guestTag : t.parulTag),
@@ -389,7 +431,10 @@ export default function EventRegistrationsScreen() {
                 placeholder={t.searchPlaceholder}
                 icon="search"
                 value={search}
-                onChangeText={setSearch}
+                onChangeText={(next) => {
+                  setSearch(next);
+                  setPage(0);
+                }}
                 autoCapitalize="none"
                 autoCorrect={false}
               />
@@ -404,7 +449,7 @@ export default function EventRegistrationsScreen() {
                   />
                   <ChipGroup
                     label={t.dayFilterLabel}
-                    options={DAY_OPTIONS}
+                    options={dayOptions}
                     value={dayFilter}
                     onChange={setDayFilter}
                   />
@@ -457,8 +502,28 @@ export default function EventRegistrationsScreen() {
               {(isSample || (!liveRegistrations.isPending && !liveRegistrations.error)) ? (
                 <>
                   <SectionTitle>
-                    {t.summary(filtered.length, sourceRows.length, totalRegistered, totalWaiting)}
+                    {t.summary(filtered.length, serverTotal, totalRegistered, totalWaiting)}
                   </SectionTitle>
+
+                  {!isSample && serverTotal > PAGE_SIZE ? (
+                    <View style={styles.exportRow}>
+                      <Button
+                        label={t.previousPage}
+                        variant="secondary"
+                        disabled={page === 0}
+                        onPress={() => setPage((p) => Math.max(0, p - 1))}
+                      />
+                      <ThemedText type="small">
+                        {t.pageSummary(page + 1, totalPages, serverTotal)}
+                      </ThemedText>
+                      <Button
+                        label={t.nextPage}
+                        variant="secondary"
+                        disabled={page + 1 >= totalPages}
+                        onPress={() => setPage((p) => p + 1)}
+                      />
+                    </View>
+                  ) : null}
 
                   {!filtered.length ? (
                     <Notice>{!isSample && !sourceRows.length ? t.emptyLive : t.empty}</Notice>

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,6 +11,7 @@ import { ThemedText } from './themed-text';
 import { Spacing } from '@/constants/theme';
 import { useDecide, type QueueItem } from '@/lib/api/portal';
 import { errorMessage, strings } from '@/lib/strings';
+import { t50Admin } from '@/lib/strings/t50-admin';
 
 const t = strings.portal;
 
@@ -32,6 +34,13 @@ export function QueueCard({ item }: { item: QueueItem }) {
         </ThemedText>
       ) : null}
       {item.detail ? <ThemedText type="small">{item.detail}</ThemedText> : null}
+      {item.kind === 'event' ? (
+        <Button
+          label={t50Admin.review.openFullReview}
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/manage/review/[id]', params: { id: item.id } })}
+        />
+      ) : null}
       <TextField label={t.remarks} value={remarks} onChangeText={setRemarks} />
       {decide.error ? <Notice tone="danger">{errorMessage(decide.error)}</Notice> : null}
       <View style={styles.row}>

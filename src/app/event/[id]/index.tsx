@@ -42,6 +42,7 @@ import {
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
+import { t50Admin } from '@/lib/strings/t50-admin';
 import { isValidPhone } from '@/lib/validation/student-id';
 
 const t = strings.events;
@@ -218,7 +219,7 @@ function OrganizerPanel({
   const [started] = useState(() => new Date(startsAt).getTime() <= Date.now());
   const [beforeEnd] = useState(() => Date.now() < new Date(endsAt).getTime());
   const error = csv.error ?? complete.error ?? cancelEvent.error;
-  const to = (screen: 'scan' | 'display' | 'edit') => `/event/${eventId}/${screen}` as Href;
+  const to = (screen: 'scan' | 'display' | 'edit' | 'registrations') => `/event/${eventId}/${screen}` as Href;
 
   return (
     <View style={styles.panel}>
@@ -228,6 +229,12 @@ function OrganizerPanel({
       ) : null}
       {editable ? <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} /> : null}
       {editable ? <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} /> : null}
+      <ListRow
+        icon="users"
+        label={t50Admin.review.openRegistrations}
+        detail={t50Admin.review.openRegistrationsDetail}
+        href={to('registrations')}
+      />
       {editable ? <ListRow icon="edit" label={strings.organizer.edit} href={to('edit')} /> : null}
       <Button
         label={strings.organizer.csv}

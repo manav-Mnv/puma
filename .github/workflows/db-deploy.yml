@@ -1,18 +1,24 @@
 name: db-deploy
 
-# Applies pending supabase/migrations to the live database (edge-prod).
+# Applies pending supabase/migrations to staging (rehearsal) or to the live
+# database (edge-prod). Rehearse on staging first; staging is the default.
 # Manual only, and only Party A can run it: this replaces Environment
 # "required reviewers" (docs/08, ADR-008). Always takes a backup first.
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: 'Which database'
+        type: choice
+        options: [staging, production]
+        default: staging
       dry_run:
         description: 'Only list what would be applied'
         type: boolean
         default: false
 
 concurrency:
-  group: db-deploy
+  group: db-deploy-${{ inputs.target }}
   cancel-in-progress: false
 
 jobs:
@@ -22,14 +28,33 @@ jobs:
     timeout-minutes: 20
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      # The target picks the secret name first, so a missing secret stays empty and never falls back.
+      SUPABASE_DB_PASSWORD: ${{ secrets[inputs.target == 'production' && 'SUPABASE_DB_PASSWORD' || 'STAGING_SUPABASE_DB_PASSWORD'] }}
+      PROJECT_REF: ${{ secrets[inputs.target == 'production' && 'SUPABASE_PROJECT_REF' || 'STAGING_SUPABASE_PROJECT_REF'] }}
     steps:
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v3
         with:
           version: 2.121.0
+      - name: Check secrets for the target
+        env:
+          TARGET: ${{ inputs.target }}
+          PROD_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Secrets for $TARGET are not set (see docs/08)."
+            exit 1
+          fi
+          if [ "$TARGET" = production ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Production is deployed from main only."
+            exit 1
+          fi
+          if [ "$TARGET" = staging ] && [ "$PROJECT_REF" = "$PROD_REF" ]; then
+            echo "::error::The staging project ref is the production one."
+            exit 1
+          fi
       - name: Link project
-        run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --password "$SUPABASE_DB_PASSWORD"
+        run: supabase link --project-ref "$PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
       - name: Pending migrations
         run: supabase migration list --linked --password "$SUPABASE_DB_PASSWORD"
       - name: Backup before changing the schema
@@ -45,7 +70,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: ${{ !inputs.dry_run }}
         with:
-          name: pre-deploy-backup-${{ github.run_id }}
+          name: pre-deploy-backup-${{ inputs.target }}-${{ github.run_id }}
           path: pre-deploy-backup.tgz.enc
           retention-days: 30
       - name: Apply migrations

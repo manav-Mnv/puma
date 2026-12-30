@@ -1,3 +1,6 @@
+/** Gate all sample-preview UI behind EXPO_PUBLIC_SAMPLES=true (off by default in production). */
+export const SAMPLES_ENABLED = process.env.EXPO_PUBLIC_SAMPLES === 'true';
+
 export type ReviewEventLevel = 'club' | 'department' | 'institute';
 
 export type SampleReviewEvent = {

@@ -126,6 +126,11 @@ type EventArgs = { p_event_id: string };
 type Rpc<Args, Returns> = { Args: Args; Returns: Returns };
 export type CertificateDecision = 'give' | 'withhold' | 'clear';
 
+export type ReviewEvent = Omit<Tables<'events'>, 'checkin_code' | 'reminded_at'> & {
+  questions: Omit<EventQuestion, 'archived_at'>[];
+  days: EventDay[];
+};
+
 export type PlatformFunctions = {
   my_roles: Rpc<never, ScopedRole[]>;
   my_admin_departments: Rpc<never, number[]>;
@@ -142,7 +147,7 @@ export type PlatformFunctions = {
   create_club: Rpc<{ p: ClubInput }, Tables<'clubs'>>;
   create_event_draft: Rpc<{ p: DraftInput }, Tables<'events'>>;
   submit_event: Rpc<EventArgs, Tables<'events'>>;
-  review_event: Rpc<EventArgs, Tables<'events'>>;
+  review_event: Rpc<EventArgs, ReviewEvent>;
   event_team: Rpc<EventArgs, (TeamMember & { avatar_url: string | null; added_at: string })[]>;
   set_event_role: Rpc<EventArgs & {
     p_person: string; p_role: EventRole; p_is_team_lead?: boolean;
@@ -168,7 +173,7 @@ export type PlatformFunctions = {
   set_event_options: Rpc<EventArgs & { p_guests_allowed?: boolean; p_late_registration?: boolean }, undefined>;
   register_with_answers: Rpc<EventArgs & { p_answers?: Answers }, Tables<'registrations'>>;
   answer_event_questions: Rpc<EventArgs & { p_answers: Answers }, number>;
-  my_pending_questions: Rpc<{ p_event_id?: string }, (Omit<EventQuestion, 'id'> & {
+  my_pending_questions: Rpc<{ p_event_id?: string }, (Omit<EventQuestion, 'id' | 'archived_at' | 'created_at'> & {
     event_title: string; question_id: string;
   })[]>;
   event_registrations: Rpc<EventArgs & { p_search?: string; p_limit?: number; p_offset?: number }, RegistrationRow[]>;
