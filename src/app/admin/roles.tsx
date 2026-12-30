@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -30,6 +30,7 @@ import {
   type AdminProfile,
   type AppRole,
 } from '@/lib/api/admin';
+import { usePortalAccess } from '@/lib/api/portal';
 import { useInstitutes } from '@/lib/api/profile';
 import { formatDateTime } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
@@ -177,6 +178,7 @@ function PersonRow({ person }: { person: AdminProfile }) {
 
 function ScopedAdminsPreview() {
   const theme = useTheme();
+  const nextAdminIdRef = useRef(1);
   const institutes = useInstitutes();
   const departments = useDepartments();
   const [admins, setAdmins] = useState<SampleScopedAdmin[]>(SAMPLE_SCOPED_ADMINS);
@@ -186,10 +188,17 @@ function ScopedAdminsPreview() {
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
-  const instituteOptions: readonly { id: number; name: string }[] =
-    institutes.data && institutes.data.length > 0 ? institutes.data : SAMPLE_INSTITUTES;
-  const departmentOptions: readonly { id: number; label: string }[] =
-    departments.data && departments.data.length > 0 ? departments.data : SAMPLE_DEPARTMENTS;
+  const liveInstitutes = (institutes.data ?? []).filter((i) => !i.is_other);
+  const instituteOptions: readonly { id: number; name: string }[] = institutes.isPending
+    ? []
+    : liveInstitutes.length > 0
+      ? liveInstitutes
+      : SAMPLE_INSTITUTES;
+  const departmentOptions: readonly { id: number; label: string }[] = departments.isPending
+    ? []
+    : departments.data && departments.data.length > 0
+      ? departments.data
+      : SAMPLE_DEPARTMENTS;
 
   const selectedCandidate =
     SAMPLE_ADMIN_CANDIDATES.find((c) => c.id === candidateId) ?? SAMPLE_ADMIN_CANDIDATES[0];
@@ -199,7 +208,16 @@ function ScopedAdminsPreview() {
       ? instituteOptions.find((i) => i.id === instituteId)?.name
       : departmentOptions.find((d) => d.id === departmentId)?.label;
 
-  const canGrant = !!selectedCandidate && !!selectedScopeLabel;
+  const isDuplicateGrant =
+    !!selectedCandidate &&
+    admins.some(
+      (a) =>
+        a.email === selectedCandidate.email &&
+        a.scopeType === scopeType &&
+        (scopeType === 'institute' ? a.instituteId === instituteId : a.departmentId === departmentId)
+    );
+
+  const canGrant = !!selectedCandidate && !!selectedScopeLabel && !isDuplicateGrant;
 
   function handleScopeTypeChange(next: 'institute' | 'department') {
     setScopeType(next);
@@ -211,9 +229,13 @@ function ScopedAdminsPreview() {
   }
 
   function handleGrant() {
-    if (!canGrant || !selectedScopeLabel) return;
+    if (!selectedCandidate || !selectedScopeLabel) return;
+    if (isDuplicateGrant) {
+      setStatusNotice(s.duplicateNotice(selectedCandidate.name, selectedScopeLabel));
+      return;
+    }
     const nextAdmin: SampleScopedAdmin = {
-      id: `sa-${Date.now()}-${admins.length}`,
+      id: `sa-${nextAdminIdRef.current++}`,
       name: selectedCandidate.name,
       email: selectedCandidate.email,
       misId: selectedCandidate.misId,
@@ -324,7 +346,7 @@ function BatchCorrectionPreview() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const selected = students.find((st) => st.id === selectedId) ?? students[0];
-  const batchYears = [2021, 2022, 2023, 2024, 2025, 2026];
+  const batchYears = [2021, 2022, 2023, 2024, 2025, 2026, 2027];
   const trimmedReason = reason.trim();
   const canSubmit = trimmedReason.length >= 3 && targetBatch !== selected.currentBatchYear;
 
@@ -423,6 +445,7 @@ function BatchCorrectionPreview() {
 
 export default function AdminRolesScreen() {
   const isAdmin = useIsAdmin();
+  const access = usePortalAccess();
   const wide = useWide();
   const [query, setQuery] = useState('');
   const results = useAdminFindProfiles(query);
@@ -462,9 +485,11 @@ export default function AdminRolesScreen() {
           )}
 
           <View style={wide ? styles.previewGrid : styles.previewStack}>
-            <View style={styles.flex}>
-              <ScopedAdminsPreview />
-            </View>
+            {access.isSuperAdmin ? (
+              <View style={styles.flex}>
+                <ScopedAdminsPreview />
+              </View>
+            ) : null}
             <View style={styles.flex}>
               <BatchCorrectionPreview />
             </View>

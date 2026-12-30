@@ -19,10 +19,17 @@ import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useEvent } from '@/lib/api/events';
 import { usePortalAccess } from '@/lib/api/portal';
+import {
+  useEventRegistrations,
+  useExportEventRegistrations,
+  type RegistrationRow,
+} from '@/lib/api/questions';
+import { useCanSeeRegistrations, useMyRoles } from '@/lib/api/roles';
 import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { shareCsv, toCsv } from '@/lib/csv';
 import { formatDateTime } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
+import { errorMessage } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
 
 type RoleView = 'admin' | 'coordinator' | 'volunteer';
@@ -65,6 +72,49 @@ const RESIDENCE_OPTIONS: { value: ResidenceFilter; label: string }[] = [
   { value: 'Day scholar', label: t.residenceOptions['Day scholar'] },
   { value: 'Guest', label: t.residenceOptions.Guest },
 ];
+
+const CSV_FORMULA_PREFIX = /^[\t\r ]*[=+\-@]/;
+
+function csvSafe(value: unknown): string {
+  const text = String(value ?? '');
+  return CSV_FORMULA_PREFIX.test(text) ? `'${text}` : text;
+}
+
+function formatLiveRegistration(row: RegistrationRow): SampleRegistration {
+  const residence: SampleRegistration['residence'] = row.is_guest
+    ? 'Guest'
+    : row.residence === 'hosteller'
+      ? 'Hosteller'
+      : row.residence === 'day_scholar'
+        ? 'Day scholar'
+        : 'Guest';
+  return {
+    id: row.user_id,
+    fullName: row.full_name ?? '—',
+    isGuest: row.is_guest,
+    studentId: row.student_id,
+    guestCollege: row.college,
+    institute: row.institute ?? '—',
+    department: row.department ?? '—',
+    programme: row.programme ?? '—',
+    batch: row.batch !== null ? String(row.batch) : '—',
+    semester: row.semester ?? 0,
+    phone: row.phone ?? '—',
+    residence,
+    status: row.status === 'waiting' ? 'waiting' : 'registered',
+    daysAttended: row.days_attended ?? [],
+    answers: Object.entries(row.answers ?? {}).map(([question, value]) => ({
+      question,
+      answer: Array.isArray(value)
+        ? value.join(', ')
+        : typeof value === 'boolean'
+          ? value
+            ? 'Yes'
+            : 'No'
+          : String(value ?? ''),
+    })),
+  };
+}
 
 function formatAttendance(days: number[]): string {
   if (!days.length) return t.noAttendance;
@@ -167,9 +217,12 @@ export default function EventRegistrationsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
   const isSample = !id || id.startsWith('sample-');
+  const liveId = isSample ? '' : id;
   const access = usePortalAccess();
   const event = useEvent(isSample ? undefined : id);
+  const canSee = useCanSeeRegistrations(liveId);
   const organizer = useIsEventOrganizer(isSample ? undefined : id);
+  const myRoles = useMyRoles();
 
   const [roleView, setRoleView] = useState<RoleView>('admin');
   const [search, setSearch] = useState('');
@@ -180,16 +233,38 @@ export default function EventRegistrationsScreen() {
   const [exportError, setExportError] = useState<string | null>(null);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
 
-  const hasRealAccess = access.isReviewer || access.isAdmin || access.isSuperAdmin || organizer.data === true;
+  const hasElevatedRole =
+    access.isSuperAdmin ||
+    organizer.data === true ||
+    (myRoles.data ?? []).some(
+      (r) =>
+        r.role === 'super_admin' ||
+        r.role === 'admin' ||
+        r.role === 'club_admin' ||
+        (r.role === 'event_admin' && r.scope_id === liveId)
+    );
+  const hasRealAccess = canSee.data === true;
   const canRenderContent = isSample || hasRealAccess;
-  const isLoadingAccess = !isSample && (event.isPending || organizer.isPending);
-  const activeRoleView: RoleView = isSample ? roleView : 'admin';
+  const isLoadingAccess = !isSample && (event.isPending || canSee.isPending || organizer.isPending);
+  const liveRosterEnabled = !isSample && hasRealAccess && hasElevatedRole;
+  const liveRegistrations = useEventRegistrations(liveId, {
+    search: search.trim(),
+    limit: 200,
+    enabled: liveRosterEnabled,
+  });
+  const exportMutation = useExportEventRegistrations(liveId);
+  const activeRoleView: RoleView = isSample ? roleView : hasElevatedRole ? 'admin' : 'coordinator';
   const needsWebNotice = !wide || Platform.OS !== 'web';
   const backTo = isSample ? ('/manage' as const) : ({ pathname: '/event/[id]', params: { id } } as const);
 
+  const sourceRows = useMemo(() => {
+    if (isSample) return SAMPLE_EVENT_REGISTRATIONS;
+    return (liveRegistrations.data ?? []).map(formatLiveRegistration);
+  }, [isSample, liveRegistrations.data]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return SAMPLE_EVENT_REGISTRATIONS.filter((reg) => {
+    return sourceRows.filter((reg) => {
       if (activeRoleView !== 'volunteer') {
         if (statusFilter !== 'all' && reg.status !== statusFilter) return false;
         if (dayFilter !== 'all' && !reg.daysAttended.includes(dayFilter)) return false;
@@ -219,31 +294,36 @@ export default function EventRegistrationsScreen() {
         .toLowerCase()
         .includes(q);
     });
-  }, [activeRoleView, dayFilter, residenceFilter, search, statusFilter]);
+  }, [activeRoleView, dayFilter, residenceFilter, search, sourceRows, statusFilter]);
 
-  const totalRegistered = SAMPLE_EVENT_REGISTRATIONS.filter((r) => r.status === 'registered').length;
-  const totalWaiting = SAMPLE_EVENT_REGISTRATIONS.filter((r) => r.status === 'waiting').length;
+  const totalRegistered = sourceRows.filter((r) => r.status === 'registered').length;
+  const totalWaiting = sourceRows.filter((r) => r.status === 'waiting').length;
 
   async function handleDownloadCsv() {
-    if (activeRoleView !== 'admin' || !filtered.length) return;
+    if (activeRoleView !== 'admin') return;
+    if (isSample && !filtered.length) return;
+    if (!isSample && !sourceRows.length) return;
     setExportError(null);
     setExporting(true);
     const filename = `edge-registrations-${(id ?? 'sample').slice(0, 12)}.csv`;
     try {
-      const rows = filtered.map((reg) => ({
-        name: reg.fullName,
-        type: reg.isGuest ? t.guestTag : t.parulTag,
-        student_id_or_college: reg.isGuest ? (reg.guestCollege ?? '') : (reg.studentId ?? ''),
-        institute: reg.institute,
-        department: reg.department,
-        programme: reg.programme,
-        batch: reg.batch,
+      const exportSource = isSample
+        ? filtered
+        : (await exportMutation.mutateAsync()).map(formatLiveRegistration);
+      const rows = exportSource.map((reg) => ({
+        name: csvSafe(reg.fullName),
+        type: csvSafe(reg.isGuest ? t.guestTag : t.parulTag),
+        student_id_or_college: csvSafe(reg.isGuest ? (reg.guestCollege ?? '') : (reg.studentId ?? '')),
+        institute: csvSafe(reg.institute),
+        department: csvSafe(reg.department),
+        programme: csvSafe(reg.programme),
+        batch: csvSafe(reg.batch),
         semester: reg.semester,
-        phone: reg.phone,
-        residence: reg.residence,
-        status: reg.status,
-        days_attended: reg.daysAttended.join(', '),
-        answers: reg.answers.map((a) => `${a.question}: ${a.answer}`).join(' | '),
+        phone: csvSafe(reg.phone),
+        residence: csvSafe(reg.residence),
+        status: csvSafe(reg.status),
+        days_attended: csvSafe(reg.daysAttended.join(', ')),
+        answers: csvSafe(reg.answers.map((a) => `${a.question}: ${a.answer}`).join(' | ')),
       }));
       await shareCsv(filename, toCsv(rows));
       setAuditLog((prev) => [
@@ -273,16 +353,20 @@ export default function EventRegistrationsScreen() {
 
       {isLoadingAccess ? <SkeletonList /> : null}
 
-      {!isLoadingAccess && !canRenderContent ? <Notice tone="warning">{t.noAccess}</Notice> : null}
+      {!isLoadingAccess && canSee.error && !isSample ? (
+        <Notice tone="danger">{errorMessage(canSee.error)}</Notice>
+      ) : null}
+
+      {!isLoadingAccess && !canSee.error && !canRenderContent ? <Notice tone="warning">{t.noAccess}</Notice> : null}
 
       {!isLoadingAccess && canRenderContent ? (
         <>
           <View style={styles.metaRow}>
-            <Tag label={w.sampleBadge} />
+            <Tag label={isSample ? w.sampleBadge : t.liveBadge} />
             {event.data?.title ? <ThemedText type="heading">{event.data.title}</ThemedText> : null}
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            {w.sampleNotice}
+            {isSample ? w.sampleNotice : t.liveNotice}
           </ThemedText>
 
           {isSample ? (
@@ -296,90 +380,105 @@ export default function EventRegistrationsScreen() {
               }}
             />
           ) : null}
-          <Notice>{t.roleDescriptions[activeRoleView]}</Notice>
+          <Notice>{!isSample && !hasElevatedRole ? t.coordinatorNotice : t.roleDescriptions[activeRoleView]}</Notice>
 
-          <TextField
-            label={t.searchLabel}
-            placeholder={t.searchPlaceholder}
-            icon="search"
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-
-          {activeRoleView !== 'volunteer' ? (
-            <View style={styles.filters}>
-              <ChipGroup
-                label={t.statusFilterLabel}
-                options={STATUS_OPTIONS}
-                value={statusFilter}
-                onChange={setStatusFilter}
+          {isSample || hasElevatedRole ? (
+            <>
+              <TextField
+                label={t.searchLabel}
+                placeholder={t.searchPlaceholder}
+                icon="search"
+                value={search}
+                onChangeText={setSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
               />
-              <ChipGroup
-                label={t.dayFilterLabel}
-                options={DAY_OPTIONS}
-                value={dayFilter}
-                onChange={setDayFilter}
-              />
-              {activeRoleView === 'admin' ? (
-                <ChipGroup
-                  label={t.residenceFilterLabel}
-                  options={RESIDENCE_OPTIONS}
-                  value={residenceFilter}
-                  onChange={setResidenceFilter}
-                />
-              ) : null}
-            </View>
-          ) : null}
 
-          {activeRoleView === 'admin' ? (
-            <Card>
-              <View style={styles.exportRow}>
-                <Button
-                  label={t.downloadCsv}
-                  icon="download"
-                  variant="secondary"
-                  disabled={!filtered.length}
-                  loading={exporting}
-                  onPress={() => {
-                    handleDownloadCsv().catch(() => undefined);
-                  }}
-                />
-                <Button label={t.readPrivacy} variant="plain" onPress={() => router.push('/privacy')} />
-              </View>
-              <Notice tone="warning">{t.privacyNotice}</Notice>
-              {exportError ? <Notice tone="danger">{exportError}</Notice> : null}
-              {auditLog.length ? (
-                <View style={styles.auditBox}>
-                  <ThemedText type="smallBold">{t.auditTitle}</ThemedText>
-                  {auditLog.map((entry) => (
-                    <ThemedText key={entry.id} type="small" themeColor="textSecondary">
-                      {t.auditEntry(entry.when, entry.filename, entry.rows, entry.roleLabel)}
-                    </ThemedText>
-                  ))}
+              {activeRoleView !== 'volunteer' ? (
+                <View style={styles.filters}>
+                  <ChipGroup
+                    label={t.statusFilterLabel}
+                    options={STATUS_OPTIONS}
+                    value={statusFilter}
+                    onChange={setStatusFilter}
+                  />
+                  <ChipGroup
+                    label={t.dayFilterLabel}
+                    options={DAY_OPTIONS}
+                    value={dayFilter}
+                    onChange={setDayFilter}
+                  />
+                  {activeRoleView === 'admin' ? (
+                    <ChipGroup
+                      label={t.residenceFilterLabel}
+                      options={RESIDENCE_OPTIONS}
+                      value={residenceFilter}
+                      onChange={setResidenceFilter}
+                    />
+                  ) : null}
                 </View>
               ) : null}
-            </Card>
+
+              {activeRoleView === 'admin' ? (
+                <Card>
+                  <View style={styles.exportRow}>
+                    <Button
+                      label={t.downloadCsv}
+                      icon="download"
+                      variant="secondary"
+                      disabled={!filtered.length}
+                      loading={exporting}
+                      onPress={() => {
+                        handleDownloadCsv().catch(() => undefined);
+                      }}
+                    />
+                    <Button label={t.readPrivacy} variant="plain" onPress={() => router.push('/privacy')} />
+                  </View>
+                  <Notice tone="warning">{t.privacyNotice}</Notice>
+                  {exportError ? <Notice tone="danger">{exportError}</Notice> : null}
+                  {auditLog.length ? (
+                    <View style={styles.auditBox}>
+                      <ThemedText type="smallBold">{t.auditTitle}</ThemedText>
+                      {auditLog.map((entry) => (
+                        <ThemedText key={entry.id} type="small" themeColor="textSecondary">
+                          {t.auditEntry(entry.when, entry.filename, entry.rows, entry.roleLabel)}
+                        </ThemedText>
+                      ))}
+                    </View>
+                  ) : null}
+                </Card>
+              ) : null}
+
+              {!isSample && liveRegistrations.isPending ? <SkeletonList /> : null}
+              {!isSample && liveRegistrations.error ? (
+                <Notice tone="danger">{errorMessage(liveRegistrations.error)}</Notice>
+              ) : null}
+
+              {(isSample || (!liveRegistrations.isPending && !liveRegistrations.error)) ? (
+                <>
+                  <SectionTitle>
+                    {t.summary(filtered.length, sourceRows.length, totalRegistered, totalWaiting)}
+                  </SectionTitle>
+
+                  {!filtered.length ? (
+                    <Notice>{!isSample && !sourceRows.length ? t.emptyLive : t.empty}</Notice>
+                  ) : null}
+
+                  <View style={styles.list}>
+                    {filtered.map((item) =>
+                      activeRoleView === 'admin' ? (
+                        <AdminRow key={item.id} item={item} />
+                      ) : activeRoleView === 'coordinator' ? (
+                        <CoordinatorRow key={item.id} item={item} />
+                      ) : (
+                        <VolunteerRow key={item.id} item={item} />
+                      )
+                    )}
+                  </View>
+                </>
+              ) : null}
+            </>
           ) : null}
-
-          <SectionTitle>
-            {t.summary(filtered.length, SAMPLE_EVENT_REGISTRATIONS.length, totalRegistered, totalWaiting)}
-          </SectionTitle>
-
-          {!filtered.length ? <Notice>{t.empty}</Notice> : null}
-
-          <View style={styles.list}>
-            {filtered.map((item) =>
-              activeRoleView === 'admin' ? (
-                <AdminRow key={item.id} item={item} />
-              ) : activeRoleView === 'coordinator' ? (
-                <CoordinatorRow key={item.id} item={item} />
-              ) : (
-                <VolunteerRow key={item.id} item={item} />
-              )
-            )}
-          </View>
         </>
       ) : null}
     </Screen>

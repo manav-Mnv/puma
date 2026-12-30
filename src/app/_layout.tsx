@@ -100,13 +100,11 @@ function RootNavigator({ restored }: { restored: boolean }) {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="event/[id]/index" />
           <Stack.Screen name="event/[id]/scan" />
-          <Stack.Screen name="event/[id]/registrations" />
           <Stack.Screen name="admin/roles" />
           <Stack.Screen name="admin/log" />
           <Stack.Screen name="certificates/index" />
           <Stack.Screen name="certificates/[serial]" />
           <Stack.Screen name="manage/index" />
-          <Stack.Screen name="manage/review/[id]" />
           <Stack.Screen name="ad" />
           <Stack.Screen name="super" />
           <Stack.Screen name="manage/add-club" />
@@ -117,6 +115,8 @@ function RootNavigator({ restored }: { restored: boolean }) {
           <Stack.Screen name="checkin/index" />
           <Stack.Screen name="checkin/[id]" />
           <Stack.Screen name="event/[id]/edit" />
+          <Stack.Screen name="event/[id]/registrations" />
+          <Stack.Screen name="manage/review/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !onboarded}>
           <Stack.Screen name="onboarding" />

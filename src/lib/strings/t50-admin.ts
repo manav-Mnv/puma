@@ -8,6 +8,11 @@ export const t50Admin = {
   registrations: {
     title: 'Registrations & answers',
     noAccess: 'Only event organisers and scope admins can open the registration list.',
+    liveBadge: 'Live roster',
+    liveNotice: 'Showing live event registrations.',
+    coordinatorNotice:
+      'Coordinator access only: private answers, phone numbers, and CSV exports require Event Organizer, Club Admin, or Scope Admin permissions.',
+    emptyLive: 'No registrations recorded for this event yet.',
     previewSample: 'Open sample preview',
     roleViewLabel: 'Role view',
     roles: {
@@ -141,6 +146,7 @@ export const t50Admin = {
     revokeFor: (name: string) => `Revoke ${name}`,
     empty: 'No scoped Admins yet.',
     grantedNotice: (name: string, scopeLabel: string) => `Granted Admin (${scopeLabel}) to ${name} in sample preview.`,
+    duplicateNotice: (name: string, scopeLabel: string) => `${name} already has Admin (${scopeLabel}) in this list.`,
     revokedNotice: (name: string, scopeLabel: string) => `Revoked Admin (${scopeLabel}) from ${name} in sample preview.`,
     scopeTag: {
       institute: 'Institute scope',

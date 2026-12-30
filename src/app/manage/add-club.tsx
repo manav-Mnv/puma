@@ -36,8 +36,12 @@ export default function AddClubScreen() {
   const [previewNotice, setPreviewNotice] = useState<string | null>(null);
   const backTo = isAD ? '/ad' : '/clubs';
   const needsWebNotice = !wide || Platform.OS !== 'web';
-  const instituteOptions: readonly { id: number; name: string }[] =
-    institutes.data && institutes.data.length > 0 ? institutes.data : SAMPLE_INSTITUTES;
+  const liveInstitutes = (institutes.data ?? []).filter((i) => !i.is_other);
+  const instituteOptions: readonly { id: number; name: string }[] = institutes.isPending
+    ? []
+    : liveInstitutes.length > 0
+      ? liveInstitutes
+      : SAMPLE_INSTITUTES;
 
   if (!isReviewer || needsDepartment) {
     return (

@@ -19,16 +19,29 @@ import { VerifiedBadge } from '@/components/verified-badge';
 import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import { useEvent, type FeedEvent } from '@/lib/api/events';
+import type { Database } from '@/lib/api/database.types';
+import { useReviewEvent } from '@/lib/api/events';
 import { useDecide, usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
+import { useCanReviewEvent } from '@/lib/api/roles';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
 
+type EventRow = Database['public']['Tables']['events']['Row'];
+
 const t = t50Admin.review;
 const w = t50Admin.webFirst;
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 type DecisionState =
   | { kind: 'approved'; title: string; overrideReason?: string }
@@ -189,7 +202,7 @@ function LiveEventDossier({
   wide,
   decisionPanel,
 }: {
-  liveData: FeedEvent;
+  liveData: EventRow;
   wide: boolean;
   decisionPanel: React.ReactNode;
 }) {
@@ -257,6 +270,18 @@ function LiveEventDossier({
                   : t.capacityUnlimited
               }
             />
+            <KeyValue
+              label={t.guestsLabel}
+              value={liveData.guests_allowed ? t.guestsAllowed : t.guestsNotAllowed}
+            />
+            <KeyValue
+              label={t.lateRegLabel}
+              value={liveData.late_registration ? t.lateRegAllowed : t.lateRegClosed}
+            />
+            <KeyValue
+              label={t.helperLimit(liveData.helper_limit)}
+              value={String(liveData.cert_min_days)}
+            />
           </Card>
           {decisionPanel}
         </View>
@@ -314,14 +339,16 @@ function SampleEventDossier({
           <SectionTitle>{t.sections.venue}</SectionTitle>
           <Card>
             <ThemedText type="heading">{dossier.venue}</ThemedText>
-            <Button
-              label={t.openMap}
-              icon="pin"
-              variant="secondary"
-              onPress={() => {
-                Linking.openURL(dossier.mapLink).catch(() => undefined);
-              }}
-            />
+            {isValidHttpUrl(dossier.mapLink) ? (
+              <Button
+                label={t.openMap}
+                icon="pin"
+                variant="secondary"
+                onPress={() => {
+                  Linking.openURL(dossier.mapLink.trim()).catch(() => undefined);
+                }}
+              />
+            ) : null}
           </Card>
 
           <SectionTitle>{t.sections.about}</SectionTitle>
@@ -420,10 +447,13 @@ export default function ReviewEventDossierScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
   const isSample = !id || id.startsWith('sample-');
+  const liveId = isSample ? '' : id;
 
   const access = usePortalAccess();
   const profile = useMyProfile();
-  const liveEvent = useEvent(isSample ? undefined : id);
+  const canReviewQuery = useCanReviewEvent(liveId);
+  const canReview = isSample || canReviewQuery.data === true;
+  const liveEvent = useReviewEvent(liveId, !isSample && canReviewQuery.data === true);
   const decide = useDecide();
 
   const initialSample =
@@ -449,8 +479,9 @@ export default function ReviewEventDossierScreen() {
   const overrideReasonValid = overrideReason.trim().length >= 3;
   const selfBlocked = isOwnRequest && !(canUseEmergencyOverride && emergencyOverride && overrideReasonValid);
   const needsWebNotice = !wide || Platform.OS !== 'web';
-  const canReview = isSample || access.isReviewer;
-  const isLoading = !isSample && liveEvent.isPending;
+  const isLoading =
+    !isSample &&
+    (canReviewQuery.isPending || (canReviewQuery.data === true && liveEvent.isPending) || profile.isPending);
   const isPendingStatus = isSample ? true : liveData?.status === 'pending';
   const liveStatusKey = liveData?.status ?? '';
   const liveStatusLabel = strings.portal.status[liveStatusKey] ?? liveStatusKey;
@@ -547,7 +578,11 @@ export default function ReviewEventDossierScreen() {
 
       {isLoading ? <SkeletonList /> : null}
 
-      {!isLoading && !canReview ? <Notice tone="warning">{t.noAccess}</Notice> : null}
+      {!isLoading && canReviewQuery.error && !isSample ? (
+        <Notice tone="danger">{errorMessage(canReviewQuery.error)}</Notice>
+      ) : null}
+
+      {!isLoading && !canReviewQuery.error && !canReview ? <Notice tone="warning">{t.noAccess}</Notice> : null}
 
       {!isLoading && canReview && !isSample && liveEvent.error ? (
         <Notice tone="danger">{errorMessage(liveEvent.error)}</Notice>
