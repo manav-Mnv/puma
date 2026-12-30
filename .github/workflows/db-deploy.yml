@@ -45,6 +45,10 @@ jobs:
             echo "::error::Secrets for $TARGET are not set (see docs/08)."
             exit 1
           fi
+          if [ "$TARGET" = production ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Production is deployed from main only."
+            exit 1
+          fi
           if [ "$TARGET" = staging ] && [ "$PROJECT_REF" = "$PROD_REF" ]; then
             echo "::error::The staging project ref is the production one."
             exit 1
