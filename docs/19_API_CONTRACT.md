@@ -24,7 +24,7 @@ Event level: `club_id`, else `department_id`, else `institute_id`, else universi
 | `create_club(p jsonb)` with `name, description, lead, institute_id, department_id` | `clubs` row | Scope admin |
 | `create_event_draft(p jsonb)`, same keys as `create_event` plus `institute_id`; send your own `id` so a retry is safe | `events` row, status `draft` | Club team, or staff and scope admins |
 | `submit_event(p_event_id uuid)` | `events` row, status `pending` | Organiser (`club_needs_team`, `event_in_past`) |
-| `review_event(p_event_id uuid)` | `jsonb` full event | The approver. Decide with the existing `decide_request` |
+| `review_event(p_event_id uuid)` | `jsonb` full event | The approver. Includes `questions` and `days`; the approver can also read `event_questions` and `event_days`. Decide with the existing `decide_request` |
 | `event_team(p_event_id uuid)` | `user_id uuid, full_name text, avatar_url text, id_ending text, role, is_team_lead boolean, added_at timestamptz` | Organiser or scope admin |
 | `set_event_role(p_event_id uuid, p_person text, p_role, p_is_team_lead boolean = false)`; `p_person` is a student ID, staff ID or Parul email | `jsonb` | Organiser. Remove with `remove_event_helper` |
 | `set_event_helper_limit(p_event_id uuid, p_limit smallint)` | `void` | Scope admin (`invalid_helper_limit`, `helper_limit_below_count`) |
@@ -55,7 +55,7 @@ Columns added: `events.guests_allowed`, `events.late_registration`; profile `gen
 | `complete_guest_signup(p jsonb)` with `full_name, college, phone, consent` | `profiles` row | Guest (`guest_has_parul_email`, `already_onboarded`) |
 | `signup_missing_fields()` | `text[]` | Empty means complete |
 | `admin_set_batch(p_user_id uuid, p_batch smallint, p_reason text)` | `void` | Admin in scope |
-| `set_event_questions(p_event_id uuid, p_questions jsonb)`, full ordered list `[{id, kind, label, help?, options?, required}]`, at most 30 | set of `event_questions` | Organiser (`question_has_answers`) |
+| `set_event_questions(p_event_id uuid, p_questions jsonb)`, full ordered list `[{id, kind, label, help?, options?, required}]`, at most 30 | set of `event_questions` | Organiser (`invalid_questions`, `event_not_editable` on completed or cancelled events). If an answered question's kind, label or choices change (choice order aside), the old version and its answers are archived under a new id, the same client id holds the new version with no answers, and people are asked again. On an approved published event a change is logged and the approver notified |
 | `set_event_options(p_event_id uuid, p_guests_allowed boolean = null, p_late_registration boolean = null)` | `void` | Organiser |
 | `register_with_answers(p_event_id uuid, p_answers jsonb = {})`, `{question_id: value}` | `registrations` row | Signed-in (`answers_required`, `invalid_answer`, `guests_not_allowed`, `registration_closed`) |
 | `answer_event_questions(p_event_id uuid, p_answers jsonb)` | `integer` required answers still missing | Registered or waiting |
@@ -64,3 +64,10 @@ Columns added: `events.guests_allowed`, `events.late_registration`; profile `gen
 | `export_event_registrations(p_event_id uuid)` | same columns | Same, and the download is logged |
 
 Changed: `register_for_event` raises `answers_required` for an event with required questions.
+
+## Review fixes (20270107000001)
+
+- `register_with_answers` and `answer_event_questions` raise `answers_required` when a given required answer would be cleared (null, blank, empty list or unticked box).
+- Points are awarded only for events approved through review. Events published or completed before the migration count. `create_event` direct publishing earns none.
+- `update_event` raises `event_in_past` only when `starts_at` changes.
+- `delete_my_account` raises `cannot_delete_account_with_records` for someone who scanned an event day.

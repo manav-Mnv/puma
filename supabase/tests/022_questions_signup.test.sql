@@ -1,7 +1,7 @@
 -- T49: custom questions, guests, full first sign-up, registration list.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(110);
+select plan(109);
 
 -- f0 host (faculty). 01 student 25UG, 02 student 2503..., 03 old short sign-up, 04 no sign-up,
 -- ad global admin, da scope admin of department A, db scope admin of department B,
@@ -213,9 +213,7 @@ select public.set_event_questions(pg_temp.event('T49 Ask'), jsonb_build_array(
     pg_temp.question(5, 'checkbox'), pg_temp.question(6, 'link'),
     pg_temp.question(7, 'short_text', true), pg_temp.question(8, 'checkbox', true)));
 select is(pg_temp.notes('02', 'event_questions'), 1, 'One notification per call, not per question');
-select throws_ok($$ select public.set_event_questions(pg_temp.event('T49 Ask'),
-  jsonb_build_array(pg_temp.question(1, 'long_text', true))) $$,
-  '22023', 'question_has_answers', 'Answered question keeps its kind');
+-- Changing the kind of an answered question is covered in 023.
 
 select pg_temp.act_as('01');
 select is((select count(*)::int from public.my_pending_questions(pg_temp.event('T49 Ask'))), 2, 'Two questions pending');
@@ -330,7 +328,7 @@ join public.registrations r on r.id = a.registration_id
 join public.event_days d on d.event_id = r.event_id
 where r.event_id = pg_temp.event('T49 Plain')
 on conflict do nothing;
-update public.events set status = 'completed' where id = pg_temp.event('T49 Plain');
+update public.events set status = 'completed', approved_by_review = true where id = pg_temp.event('T49 Plain');
 select public.award_event_points(pg_temp.event('T49 Plain'));
 select is((select count(*)::int from public.point_awards where event_id = pg_temp.event('T49 Plain')), 1,
   'Guests get no points');
@@ -352,7 +350,7 @@ update public.registrations set status = 'cancelled' where event_id = pg_temp.ev
 select pg_temp.act_as('f0');
 select is((select count(*)::int from public.event_registrations(pg_temp.event('T49 Ask'))), 0,
   'People who cancelled are not listed');
-select throws_ok($$ select public.set_event_questions(pg_temp.event('T49 Plain'), jsonb_build_array(
+select throws_ok($$ select public.set_event_questions(pg_temp.event('T49 Other'), jsonb_build_array(
     jsonb_build_object('id', pg_temp.q(9), 'kind', 'single_choice', 'label', 'Pick one', 'options', '[1,2]'::jsonb))) $$,
   '22023', 'invalid_questions', 'Choices must be text');
 

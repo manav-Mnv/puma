@@ -73,6 +73,8 @@ $$;
 insert into public.events (title, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified, checkin_code)
 values ('T48 Camp', 'Hall 1', now() - interval '30 minutes', now() + interval '30 minutes',
         pg_temp.pid('f0'), 'faculty', 'published', true, 'secret48');
+-- Only reviewed events earn points (023).
+update public.events set approved_by_review = true where title = 'T48 Camp';
 insert into public.registrations (event_id, user_id, ticket_code)
 select pg_temp.event('T48 Camp'), pg_temp.pid(k), 't48tkt' || k
 from unnest(array['01','02','03','04','05','06','07','08','09']) k;

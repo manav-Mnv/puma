@@ -110,3 +110,15 @@
 Added after the T47 security review: a coordinator sees the registration list until 7 days after the event ends. Anyone who was an event admin of an event, or left its club team after it was created, cannot approve it. Known limits: an organiser can name a reviewer as event admin, which removes that reviewer (the next level is alerted and the Super Admin can always approve); the old `set_role` cannot narrow an institute admin to a department (use `revoke_admin`).
 
 Added after the T49 security review: people who cancelled are left out of the organiser's registration list. `set_role` and `admin_update_student_id` return no gender.
+
+Added after the second review (migration 20270107000001):
+
+- Approvers can read the questions and days of events they may approve.
+- A question change after approval keeps the event published, is logged, and the approver is notified.
+- Only events approved through review earn points; events live before the migration still count.
+- A started event can be edited when its start time does not change.
+- Someone who scanned an event day cannot delete their account.
+- An old point award only takes a department of its own institute.
+- A required answer can be changed but not cleared.
+- Changing an answered question archives the old version with its answers and asks again; completed and cancelled events are closed to question changes.
+- Faculty who were already admins go back to faculty when admin rights are removed.
