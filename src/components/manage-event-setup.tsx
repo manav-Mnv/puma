@@ -11,7 +11,6 @@ import {
   SAMPLE_CERTIFICATE_ROSTER,
   SAMPLE_HOSTS,
   SAMPLE_MANAGED_EVENTS,
-  SAMPLE_ROLE_PRESETS,
   SAMPLE_TEAM_ROSTER,
   type CertificateOverride,
   type QuestionType,
@@ -21,7 +20,6 @@ import {
   type SampleEventStatus,
   type SampleManagedEvent,
   type SampleQuestion,
-  type SampleRolePreset,
   type SampleSpeaker,
   type SampleTeamMember,
   type SampleTeamRole,
@@ -60,8 +58,13 @@ const STATUS_TONE: Record<SampleEventStatus, 'info' | 'success' | 'warning' | 'd
 
 const T = t50.setup;
 
-function findRolePreset(roleId: string | undefined): SampleRolePreset | undefined {
-  return roleId ? SAMPLE_ROLE_PRESETS.find((p) => p.id === roleId) : undefined;
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value.trim());
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }
 
 function istNowLabel(): string {
@@ -143,20 +146,18 @@ function initialEventState(
 type ManageEventSetupProps = {
   initialCopyId?: string;
   initialDraftId?: string;
-  initialRole?: string;
   isAdmin: boolean;
 };
 
 /** Full T50 Event Set-up workspace: Create/Copy Draft, 6 setup tabs, and Approval simulation. */
-export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, isAdmin }: ManageEventSetupProps) {
+export function ManageEventSetup({ initialCopyId, initialDraftId, isAdmin }: ManageEventSetupProps) {
   const wide = useWide();
   const theme = useTheme();
   const showWebFirstNotice = !wide || Platform.OS !== 'web';
   const nextIdRef = useRef(1);
   const makeId = (prefix: string) => `${prefix}-${nextIdRef.current++}`;
 
-  const activePreset = findRolePreset(initialRole);
-  const canRaiseLimit = isAdmin || !!activePreset?.canRaiseHelperLimit;
+  const canRaiseLimit = isAdmin;
 
   const [initial] = useState(() => initialEventState(initialCopyId, initialDraftId, canRaiseLimit));
   const [resetCount, setResetCount] = useState(0);
@@ -249,8 +250,22 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
     setSavedAt('');
   }
 
-  const hasInvalidDay = days.some((d) => !!d.startTime && !!d.endTime && d.endTime <= d.startTime);
-  const draftValid = title.trim().length >= 3 && venue.trim().length >= 2 && days.length > 0 && !hasInvalidDay;
+  const trimmedMapLink = mapLink.trim();
+  const mapLinkInvalid = trimmedMapLink.length > 0 && !isValidHttpUrl(trimmedMapLink);
+  const trimmedCapacity = capacityText.trim();
+  const capacityInvalid = trimmedCapacity.length > 0 && (!/^\d+$/.test(trimmedCapacity) || Number(trimmedCapacity) <= 0);
+  const hasInvalidDay = days.some(
+    (d) => !d.date.trim() || !d.startTime || !d.endTime || d.endTime <= d.startTime
+  );
+  const hasDuplicateDates = new Set(days.map((d) => d.date.trim()).filter(Boolean)).size !== days.length;
+  const draftValid =
+    title.trim().length >= 3 &&
+    venue.trim().length >= 2 &&
+    days.length > 0 &&
+    !hasInvalidDay &&
+    !hasDuplicateDates &&
+    !mapLinkInvalid &&
+    !capacityInvalid;
   const effectiveMinDays = Math.min(minDaysForCert, Math.max(days.length, 1));
 
   return (
@@ -294,12 +309,15 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
             onChangeMapLink={setMapLink}
             capacityText={capacityText}
             onChangeCapacityText={setCapacityText}
+            capacityInvalid={capacityInvalid}
+            mapLinkInvalid={mapLinkInvalid}
             guestsAllowed={guestsAllowed}
             onChangeGuestsAllowed={setGuestsAllowed}
             draftValid={draftValid}
             savedAt={savedAt}
             onSaveDraft={() => {
-              setStatus('draft');
+              if (!draftValid) return;
+              if (status === 'returned') setStatus('draft');
               setSavedAt(istNowLabel());
             }}
           />
@@ -337,7 +355,9 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
 
           {activeTab === 'days' ? (
             <DaysTab
+              key={`days-${resetCount}`}
               days={days}
+              hasDuplicateDates={hasDuplicateDates}
               onAdd={() => {
                 const lastDate = days[days.length - 1]?.date ?? istToday();
                 setDays((prev) => [
@@ -352,6 +372,7 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
                 if (days.length <= 1) return;
                 const nextLength = days.length - 1;
                 setDays((prev) => prev.filter((row) => row.id !== id));
+                setAgenda((prev) => prev.filter((item) => item.dayNumber <= nextLength));
                 setMinDaysForCert((current) => Math.min(current, nextLength));
               }}
             />
@@ -395,7 +416,10 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
               helperLimit={helperLimit}
               canRaiseLimit={canRaiseLimit}
               makeId={makeId}
-              onRaiseLimit={() => setHelperLimit((n) => n + 5)}
+              onRaiseLimit={() => {
+                if (!canRaiseLimit) return;
+                setHelperLimit((n) => n + 5);
+              }}
               onChangeRole={(id, nextRole) => {
                 setTeam((prev) => {
                   const target = prev.find((m) => m.id === id);
@@ -408,7 +432,9 @@ export function ManageEventSetup({ initialCopyId, initialDraftId, initialRole, i
                 });
               }}
               onAdd={(member) => setTeam((prev) => [...prev, member])}
-              onRemove={(id) => setTeam((prev) => prev.filter((m) => m.id !== id))}
+              onRemove={(id) => {
+                setTeam((prev) => (prev.length <= 1 ? prev : prev.filter((m) => m.id !== id)));
+              }}
             />
           ) : null}
 
@@ -459,6 +485,8 @@ type SetupDraftSectionProps = {
   onChangeMapLink: (v: string) => void;
   capacityText: string;
   onChangeCapacityText: (v: string) => void;
+  capacityInvalid: boolean;
+  mapLinkInvalid: boolean;
   guestsAllowed: boolean;
   onChangeGuestsAllowed: (v: boolean) => void;
   draftValid: boolean;
@@ -528,6 +556,7 @@ function SetupDraftSection(props: SetupDraftSectionProps) {
       <TextField
         label={T.draft.mapLinkLabel}
         placeholder={T.draft.mapLinkPlaceholder}
+        hint={props.mapLinkInvalid ? T.draft.invalidMapLink : undefined}
         value={props.mapLink}
         onChangeText={props.onChangeMapLink}
         autoCapitalize="none"
@@ -536,6 +565,7 @@ function SetupDraftSection(props: SetupDraftSectionProps) {
       <TextField
         label={T.draft.capacityLabel}
         placeholder={T.draft.capacityPlaceholder}
+        hint={props.capacityInvalid ? T.draft.invalidCapacity : undefined}
         value={props.capacityText}
         onChangeText={props.onChangeCapacityText}
         keyboardType="number-pad"
@@ -562,11 +592,13 @@ function SetupDraftSection(props: SetupDraftSectionProps) {
 
 function DaysTab({
   days,
+  hasDuplicateDates,
   onAdd,
   onUpdate,
   onRemove,
 }: {
   days: SampleDayRow[];
+  hasDuplicateDates: boolean;
   onAdd: () => void;
   onUpdate: (id: string, patch: Partial<SampleDayRow>) => void;
   onRemove: (id: string) => void;
@@ -579,6 +611,7 @@ function DaysTab({
         {T.days.hint}
       </ThemedText>
       {days.length === 0 ? <Notice>{T.days.empty}</Notice> : null}
+      {hasDuplicateDates ? <Notice tone="danger">{T.days.duplicateDate}</Notice> : null}
       {days.map((day, index) => {
         const dayLabel = T.days.dayTitle(index);
         const invalidRange = !!day.startTime && !!day.endTime && day.endTime <= day.startTime;
@@ -920,6 +953,9 @@ function TeamTab({
   // Spec §3: only Coordinators and Volunteers count against the helper limit; Team lead does not.
   const helperCount = team.filter((m) => m.role !== 'Team lead').length;
   const helpersFull = helperCount >= helperLimit;
+  const normalizedStudentId = studentId.trim().toLowerCase();
+  const duplicateMember =
+    normalizedStudentId.length > 0 && team.some((m) => m.studentId.trim().toLowerCase() === normalizedStudentId);
   const addBlockedByLimit = role !== 'Team lead' && helpersFull;
 
   return (
@@ -940,6 +976,7 @@ function TeamTab({
       </View>
 
       {helpersFull ? <Notice tone="warning">{T.team.limitReachedNotice}</Notice> : null}
+      {team.length <= 1 ? <Notice>{T.team.minTeamNotice}</Notice> : null}
 
       {team.map((member) => (
         <View key={member.id} style={[styles.subCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
@@ -950,12 +987,14 @@ function TeamTab({
                 {member.studentId} · {T.team.roleHints[member.role]}
               </ThemedText>
             </View>
-            <Button
-              label={T.team.removeMember}
-              accessibilityLabel={T.team.removeMemberFor(member.name)}
-              variant="plain"
-              onPress={() => onRemove(member.id)}
-            />
+            {team.length > 1 ? (
+              <Button
+                label={T.team.removeMember}
+                accessibilityLabel={T.team.removeMemberFor(member.name)}
+                variant="plain"
+                onPress={() => onRemove(member.id)}
+              />
+            ) : null}
           </View>
           <View style={styles.tagRow}>
             <Tag label={member.role} />
@@ -982,6 +1021,7 @@ function TeamTab({
       <TextField
         label={T.team.addIdLabel}
         placeholder={T.team.addIdPlaceholder}
+        hint={duplicateMember ? T.team.duplicateMember : undefined}
         value={studentId}
         onChangeText={setStudentId}
       />
@@ -991,7 +1031,7 @@ function TeamTab({
         label={T.team.addMember}
         icon="plus"
         variant="secondary"
-        disabled={addBlockedByLimit || !name.trim() || !studentId.trim()}
+        disabled={addBlockedByLimit || duplicateMember || !name.trim() || !studentId.trim()}
         onPress={() => {
           onAdd({
             id: makeId('tm'),
@@ -1172,7 +1212,7 @@ function SetupApprovalSection({
 
       <Button
         label={T.approval.sendForApproval}
-        disabled={!draftValid || status === 'published'}
+        disabled={!draftValid || status === 'pending' || status === 'published'}
         onPress={onSendForApproval}
       />
 

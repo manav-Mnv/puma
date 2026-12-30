@@ -16,10 +16,9 @@ function firstParam(value: string | string[] | undefined): string | undefined {
 export default function ManageSetupScreen() {
   const access = usePortalAccess();
   const wide = useWide();
-  const params = useLocalSearchParams<{ copy?: string | string[]; draft?: string | string[]; role?: string | string[] }>();
+  const params = useLocalSearchParams<{ copy?: string | string[]; draft?: string | string[] }>();
   const copy = firstParam(params.copy);
   const draft = firstParam(params.draft);
-  const role = firstParam(params.role);
 
   if (!access.isStaff) {
     return (
@@ -32,10 +31,9 @@ export default function ManageSetupScreen() {
   return (
     <Screen title={t50.setup.title} backTo="/manage" width={wide ? MaxContentWidth : ReadingWidth}>
       <ManageEventSetup
-        key={`${copy ?? ''}-${draft ?? ''}-${role ?? ''}`}
+        key={`${copy ?? ''}-${draft ?? ''}`}
         initialCopyId={copy}
         initialDraftId={draft}
-        initialRole={role}
         isAdmin={access.isAdmin}
       />
     </Screen>

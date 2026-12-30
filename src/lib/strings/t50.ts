@@ -85,6 +85,8 @@ export const t50 = {
       mapLinkPlaceholder: 'https://maps.google.com/?q=Parul+University',
       capacityLabel: 'Capacity (optional)',
       capacityPlaceholder: 'Leave blank for unlimited seats',
+      invalidMapLink: 'Enter a valid http:// or https:// map link.',
+      invalidCapacity: 'Capacity must be a whole number greater than 0.',
       guestsAllowed: 'Guests allowed (external attendees or plus-ones)',
       saveDraft: 'Save Draft',
       savedSuccess: (when: string) => `Draft saved at ${when}. Drafts are invisible to students until approved.`,
@@ -110,6 +112,7 @@ export const t50 = {
       removeDay: 'Remove day',
       removeDayFor: (dayLabel: string) => `Remove ${dayLabel}`,
       invalidRange: 'End time must be later than start time.',
+      duplicateDate: 'Each event day must have a unique date.',
       empty: 'Add at least one day for this event.',
     },
     agenda: {
@@ -198,6 +201,8 @@ export const t50 = {
       addMember: 'Add team member',
       removeMember: 'Remove',
       removeMemberFor: (name: string) => `Remove team member ${name}`,
+      duplicateMember: 'This Student / MIS ID is already on the team.',
+      minTeamNotice: 'Keep at least one member on the team.',
       limitReachedNotice: 'Helper limit reached (Coordinators + Volunteers). An Admin can raise the limit above 10.',
     },
     certificates: {

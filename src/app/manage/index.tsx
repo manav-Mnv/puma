@@ -173,7 +173,7 @@ export default function ManagePortal() {
             label={T.actionBar.createDraft}
             icon="plus"
             style={styles.flexMin}
-            onPress={() => router.push({ pathname: '/manage/setup', params: { role: activePresetId } })}
+            onPress={() => router.push('/manage/setup')}
           />
           <Button
             label={T.actionBar.copyPast}
@@ -183,7 +183,7 @@ export default function ManagePortal() {
             onPress={() =>
               router.push({
                 pathname: '/manage/setup',
-                params: { copy: 'sample-past-hackathon', role: activePresetId },
+                params: { copy: 'sample-past-hackathon' },
               })
             }
           />
@@ -247,7 +247,7 @@ export default function ManagePortal() {
               }
             />
           ))}
-          {sampleQueue.some((q) => q.status !== 'pending') ? (
+          {scopedSampleQueue.some((q) => q.status !== 'pending') ? (
             <Button
               label={T.sampleQueue.resetSample}
               variant="secondary"
@@ -316,7 +316,7 @@ export default function ManagePortal() {
                 onPress={() =>
                   router.push({
                     pathname: '/manage/setup',
-                    params: { draft: item.id, role: activePresetId },
+                    params: { draft: item.id },
                   })
                 }
               />
@@ -329,7 +329,7 @@ export default function ManagePortal() {
               onPress={() =>
                 router.push({
                   pathname: '/manage/setup',
-                  params: { copy: item.id, role: activePresetId },
+                  params: { copy: item.id },
                 })
               }
             />
