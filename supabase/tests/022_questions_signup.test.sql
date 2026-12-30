@@ -1,7 +1,7 @@
 -- T49: custom questions, guests, full first sign-up, registration list.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(105);
+select plan(110);
 
 -- f0 host (faculty). 01 student 25UG, 02 student 2503..., 03 old short sign-up, 04 no sign-up,
 -- ad global admin, da scope admin of department A, db scope admin of department B,
@@ -338,6 +338,30 @@ select is((select batch::int from public.point_awards where user_id = pg_temp.pi
 update public.profiles set home_department_id = pg_temp.dept('A') where id = pg_temp.pid('03');
 select is((select department_id from public.point_awards where user_id = pg_temp.pid('03')), pg_temp.dept('A'),
   'A later department fills the empty award');
+
+-- Review findings.
+reset role;
+update public.profiles set gender = 'female', institute_id = 1, home_department_id = pg_temp.dept('A')
+where id = pg_temp.pid('01');
+select pg_temp.act_as('ad');
+select is((public.set_role(pg_temp.pid('01'), 'student')).gender::text, null, 'set_role does not return gender');
+update public.profiles set institute_id = 2 where id = pg_temp.pid('01');
+select is((pg_temp.profile('01')).home_department_id, null, 'A new institute drops the old department');
+
+update public.registrations set status = 'cancelled' where event_id = pg_temp.event('T49 Ask');
+select pg_temp.act_as('f0');
+select is((select count(*)::int from public.event_registrations(pg_temp.event('T49 Ask'))), 0,
+  'People who cancelled are not listed');
+select throws_ok($$ select public.set_event_questions(pg_temp.event('T49 Plain'), jsonb_build_array(
+    jsonb_build_object('id', pg_temp.q(9), 'kind', 'single_choice', 'label', 'Pick one', 'options', '[1,2]'::jsonb))) $$,
+  '22023', 'invalid_questions', 'Choices must be text');
+
+update public.profiles set is_guest = true, full_name = 'Guest', guest_college = 'Other College', phone = '9876543210',
+  consent_at = now(), onboarded_at = now()
+where id = pg_temp.pid('e2');
+select pg_temp.act_as('ad');
+select lives_ok($$ select public.admin_update_student_id(pg_temp.pid('e2'), '25UG490099', 'Joined Parul') $$,
+  'A guest can be given a student ID');
 
 select * from finish();
 rollback;

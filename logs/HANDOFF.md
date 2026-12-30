@@ -6,7 +6,7 @@
 - `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
 - `docs/18_KICKOFF_PROMPTS.md`: start prompt and folders for each tool. Next for Claude Code: T47.
 - `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
-- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). T48 done: PR #106 (`feat/T48-event-days`, stacked on #105). Next: T49 on a branch stacked on T48.
+- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). T48 done: PR #106 (`feat/T48-event-days`, stacked on #105). T49 done: PR #109 (stacked on #106). Merge order #105, #106, #109 (retarget each to `main`), then rehearse on staging with a copy of live data before `db-deploy` to production. Before live use the privacy page must list gender and the organiser phone access.
 
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
@@ -30,7 +30,7 @@
 - New icons: `node scripts/make-icons.mjs`.
 
 ## Next up
-1. T47 to T49 (database), then T50 to T53. See `logs/TASKS.md`.
+1. Merge T47 to T49, then T50 to T53. See `logs/TASKS.md`.
 2. Older open items: `#40` load test, `#46` campus setup, `#48`, `#21`, `#23`, `#83`.
 3. Practice week (`#41`, 18 to 24 Jan).
 

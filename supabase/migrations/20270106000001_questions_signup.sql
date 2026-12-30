@@ -185,12 +185,22 @@ begin
   elsif new.batch is null then
     new.batch := public.batch_from_student_id(new.student_id);
   end if;
+  -- The old sign-up changes the institute only, so a department of another one is dropped.
+  if new.home_department_id is not null and not exists (
+    select 1 from public.departments d where d.id = new.home_department_id and d.institute_id = new.institute_id
+  ) then
+    new.home_department_id := null;
+  end if;
+  -- A guest who is given a student ID has no institute yet, so they sign up again.
+  if tg_op = 'UPDATE' and old.is_guest and new.student_id is not null and new.institute_id is null then
+    new.onboarded_at := null;
+  end if;
   return new;
 end;
 $$;
 
 create trigger profiles_derive
-before insert or update of student_id, is_staff on public.profiles
+before insert or update of student_id, is_staff, institute_id, home_department_id on public.profiles
 for each row execute function public.profiles_derive();
 
 create function public.profiles_fill_awards()
@@ -542,6 +552,16 @@ begin
       end if;
       v_kept := v_kept || v_id;
 
+      -- Answers are matched as text, so every choice must be its own non-blank text.
+      if v_kind in ('single_choice', 'multiple_choice')
+         and jsonb_typeof(v_item -> 'options') = 'array'
+         and (select count(*) filter (where jsonb_typeof(o) = 'string'
+                        and trim(o #>> '{}') <> '' and length(o #>> '{}') <= 100) <> count(*)
+                     or count(distinct o) <> count(*)
+              from jsonb_array_elements(v_item -> 'options') o) then
+        raise exception 'invalid_questions' using errcode = '22023';
+      end if;
+
       select * into v_old from public.event_questions where id = v_id;
       if found then
         if v_old.event_id <> p_event_id then
@@ -888,6 +908,8 @@ as $$
   left join public.institutes i on i.id = p.institute_id
   left join public.departments d on d.id = p.home_department_id
   where r.event_id = p_event_id
+    -- Someone who cancelled no longer shares their details with the organiser.
+    and r.status in ('registered', 'waiting')
     and (nullif(trim(p_search), '') is null
          or strpos(lower(coalesce(p.full_name, '')), lower(trim(p_search))) > 0
          or strpos(lower(coalesce(p.student_id, '')), lower(trim(p_search))) > 0)
@@ -1055,3 +1077,146 @@ grant execute on function
   public.event_registrations(uuid, text, integer, integer),
   public.export_event_registrations(uuid)
 to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- These two return a whole profile row, which now holds gender.
+-- ---------------------------------------------------------------------------
+create or replace function public.set_role(p_user_id uuid, p_role public.app_role, p_department_id smallint default null)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me public.app_role := public.my_role();
+  v_profile public.profiles;
+begin
+  if v_me is null or v_me not in ('admin', 'super_admin') then
+    raise exception 'not_allowed_to_set_role' using errcode = '42501';
+  end if;
+  if p_role = 'super_admin' or (p_role = 'admin' and v_me <> 'super_admin') then
+    raise exception 'not_allowed_to_set_role' using errcode = '42501';
+  end if;
+  if p_role = 'club_lead' then
+    raise exception 'host_comes_from_team' using errcode = '22023';
+  end if;
+  if p_role = 'ad' and not exists (select 1 from public.departments where id = p_department_id) then
+    raise exception 'department_required' using errcode = '22023';
+  end if;
+
+  select * into v_profile from public.profiles where id = p_user_id for update;
+  if not found then
+    raise exception 'profile_missing' using errcode = 'P0002';
+  end if;
+  if v_profile.role = 'super_admin' or (v_profile.role = 'admin' and v_me <> 'super_admin') then
+    raise exception 'not_allowed_to_set_role' using errcode = '42501';
+  end if;
+  if p_role <> 'student' and v_profile.verification_status <> 'verified' then
+    raise exception 'staff_requires_parul_email' using errcode = '22023';
+  end if;
+  -- Only the one Super Admin gets here, so two requests cannot pass this together.
+  if p_role = 'admin' and v_profile.role <> 'admin'
+     and (select count(*) from public.profiles where role = 'admin') >= 3 then
+    raise exception 'too_many_admins' using errcode = '22023';
+  end if;
+
+  update public.profiles
+  set role = p_role, department_id = case when p_role = 'ad' then p_department_id end
+  where id = p_user_id;
+  -- A student who is on a club team stays a host.
+  perform public.sync_host_role(p_user_id);
+  select * into v_profile from public.profiles where id = p_user_id;
+  v_profile.gender := null;  -- only the person themself sees it (ADR-021)
+  return v_profile;
+end;
+$$;
+
+create or replace function public.admin_update_student_id(
+  p_user_id uuid,
+  p_student_id text default null,
+  p_reason text default null
+)
+returns public.profiles
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_me public.app_role := public.my_role();
+  v_target public.profiles;
+  v_updated public.profiles;
+  v_reason text := trim(coalesce(p_reason, ''));
+  v_next text := upper(regexp_replace(coalesce(p_student_id, ''), '\s', '', 'g'));
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '28000';
+  end if;
+  if v_me is null or v_me not in ('admin', 'super_admin') then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+
+  select * into v_target from public.profiles where id = p_user_id for update;
+  if not found then
+    raise exception 'profile_missing' using errcode = 'P0002';
+  end if;
+  if v_target.role = 'super_admin' or (v_target.role = 'admin' and v_me <> 'super_admin') then
+    raise exception 'not_allowed_to_set_role' using errcode = '42501';
+  end if;
+
+  if length(v_reason) < 3 then
+    raise exception 'reason_required' using errcode = '22023';
+  end if;
+
+  if v_next = '' then
+    if v_target.student_id is null then
+      raise exception 'student_id_already_free' using errcode = '22023';
+    end if;
+    -- Clearing a non-staff student's ID must also clear onboarded_at to satisfy
+    -- profiles_onboarded_requires_fields and send them back through onboarding.
+    update public.profiles
+    set student_id = null,
+        onboarded_at = case when is_staff then onboarded_at else null end
+    where id = p_user_id
+    returning * into v_updated;
+  else
+    if v_next !~ '^([0-9]{2}[A-Z]{2,5}[0-9]{3,8}|[0-9]{10,15})$' then
+      raise exception 'invalid_student_id' using errcode = '22023';
+    end if;
+    if left(v_next, 2)::int > (extract(year from now())::int % 100) then
+      raise exception 'invalid_student_id_year' using errcode = '22023';
+    end if;
+    if v_next = v_target.student_id then
+      raise exception 'student_id_unchanged' using errcode = '22023';
+    end if;
+    if exists (select 1 from public.profiles where student_id = v_next and id <> p_user_id) then
+      raise exception 'student_id_taken' using errcode = '23505';
+    end if;
+
+    begin
+      update public.profiles
+      set student_id = v_next
+      where id = p_user_id
+      returning * into v_updated;
+    exception when unique_violation then
+      raise exception 'student_id_taken' using errcode = '23505';
+    end;
+  end if;
+
+  perform public.log_change(
+    'student_id_changed',
+    null,
+    null,
+    p_user_id,
+    jsonb_strip_nulls(jsonb_build_object(
+      'freed', (v_next = ''),
+      'from_ending', right(v_target.student_id, 4),
+      'to_ending', nullif(right(v_next, 4), ''),
+      'remarks', v_reason
+    ))
+  );
+
+  v_updated.gender := null;  -- only the person themself sees it (ADR-021)
+  return v_updated;
+end;
+$$;

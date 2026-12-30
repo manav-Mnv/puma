@@ -215,3 +215,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** `20270105000001_event_days.sql` + `021_event_days.test.sql` (backend-dev), opus security review; fixed whole-event delete, missing FK index, and stretching a started event without approval (`event_started`). PR #106, stacked on #105.
 - **Evidence:** PR #106 `db` and `secrets` PASS; local PGlite run: 021 70/70, 020 92/92 (only stub-related failures in 011/014). Backfill not rehearsed on live data.
 - **Next:** T49 stacked on `feat/T48-event-days`.
+
+### [2026-12-30] Manager (Claude Code) · T49 · Questions, guests flag, full sign-up
+- **Status:** DONE (not merged)
+- **Did:** `20270106000001_questions_signup.sql` + `022_questions_signup.test.sql`, two assertions in `014` (backend-dev), opus security review (3 medium, 2 low), all five fixed. PR #109, stacked on #106.
+- **Evidence:** local PGlite run: 022 110/110; only stub-related failures (011 tests 3,4,5,8; 014 `plan(integer)`). CI result on the PR. Not rehearsed on live data.
+- **Next:** merge #105, #106, #109 in order; rehearse on staging; T52 hooks.
