@@ -2,7 +2,7 @@
 -- now() is fixed inside a test, so "the next day" is made by moving the event_days rows back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(70);
 
 -- f0 host (faculty). 01 comes all three days, 02 self check-in and scan, 03 one day, 04 one day,
 -- 05 never comes, 06 coordinator, 07 volunteer, 08 volunteer never scanned, 09 added by hand.
@@ -306,6 +306,14 @@ select lives_ok($$ delete from public.events where id = pg_temp.event('T48 Camp'
 select is(
   (select count(*)::int from public.attendance_days) + (select count(*)::int from public.point_awards), 0,
   'Its days and points go with it');
+
+insert into public.events (title, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, decided_at)
+values ('T48 Running', 'Lab', now() - interval '5 minutes', now() + interval '1 hour', pg_temp.pid('01'), 'student', 'x', 'published', now());
+select pg_temp.act_as('01');
+select throws_ok($$ select public.set_event_days(pg_temp.event('T48 Running'), jsonb_build_array(
+    jsonb_build_object('starts_at', now() - interval '5 minutes', 'ends_at', now() + interval '1 hour'),
+    jsonb_build_object('starts_at', now() + interval '2 days', 'ends_at', now() + interval '2 days 1 hour'))) $$,
+  '22023', 'event_started', 'Days cannot be added to an approved event that has started');
 
 select * from finish();
 rollback;

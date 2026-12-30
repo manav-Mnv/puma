@@ -37,7 +37,7 @@ New tables readable by clients: `event_days` (`id, event_id, day_no, label, star
 
 | Function and inputs | Returns | Who and notes |
 |---|---|---|
-| `set_event_days(p_event_id uuid, p_days jsonb)`, ordered `[{starts_at, ends_at, label?}]` | set of `event_days` | Organiser (`invalid_days`, `day_has_checkins`) |
+| `set_event_days(p_event_id uuid, p_days jsonb)`, ordered `[{starts_at, ends_at, label?}]` | set of `event_days` | Organiser (`invalid_days`, `day_has_checkins`, `event_started`: once an approved event has started, only its approver may add days, end later or move a begun day) |
 | `event_day_counts(p_event_id uuid)` | `day_id bigint, day_no smallint, label text, starts_at timestamptz, ends_at timestamptz, checked_in integer` | Scanners and those who see registrations |
 | `set_certificate_rule(p_event_id uuid, p_min_days smallint)` | `void` | Organiser (`min_days_too_high`) |
 | `certificate_list(p_event_id uuid)` | `user_id uuid, full_name text, student_id text, days_attended integer, days_total integer, qualifies boolean, decision text, reason text, serial text` | Organiser or scope admin |

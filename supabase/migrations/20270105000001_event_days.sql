@@ -389,6 +389,27 @@ begin
          or d.ends_at is distinct from (x.d ->> 'ends_at')::timestamptz
     );
 
+  -- Once an approved event has started it cannot go back to review without closing check-in,
+  -- so only its approver may add days, end later or move a day that has begun.
+  if v_changed
+     and (v_event.club_id is not null or v_event.decided_at is not null)
+     and v_event.status = 'published'
+     and v_event.starts_at <= now()
+     and not public.can_review_event(p_event_id)
+     and (
+       v_count > (select count(*) from public.event_days where event_id = p_event_id)
+       or v_last > v_event.ends_at
+       or exists (
+         select 1 from public.event_days d
+         left join jsonb_array_elements(p_days) with ordinality as x(d, n) on x.n = d.day_no
+         where d.event_id = p_event_id and d.starts_at <= now()
+           and (d.starts_at is distinct from (x.d ->> 'starts_at')::timestamptz
+                or d.ends_at is distinct from (x.d ->> 'ends_at')::timestamptz)
+       )
+     ) then
+    raise exception 'event_started' using errcode = '22023';
+  end if;
+
   delete from public.event_days where event_id = p_event_id and day_no > v_count;
 
   insert into public.event_days (event_id, day_no, label, starts_at, ends_at)
