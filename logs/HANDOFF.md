@@ -6,7 +6,7 @@
 - `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
 - `docs/18_KICKOFF_PROMPTS.md`: start prompt and folders for each tool. Next for Claude Code: T47.
 - `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
-- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). Next: T48 then T49, stacked branches.
+- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). T48 done: PR #106 (`feat/T48-event-days`, stacked on #105). Next: T49 on a branch stacked on T48.
 
 ## Start here
 - Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
