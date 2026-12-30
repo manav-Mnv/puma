@@ -5,7 +5,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import {
+  EventAgendaSection,
+  EventContactSection,
+  EventFaqSection,
+  EventMetaTags,
+  EventQuestionsModal,
+  EventScheduleSection,
+  EventSpeakersSection,
+  EventTeamSection,
+} from '@/components/event-detail-sections';
 import { ListRow } from '@/components/list-row';
+import { findSampleEvent } from '@/components/sample-t51-data';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
@@ -42,10 +53,12 @@ import {
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
+import { t51Strings } from '@/lib/strings/t51';
 import { isValidPhone } from '@/lib/validation/student-id';
 
 const t = strings.events;
 const o = strings.onboarding;
+const d = t51Strings.eventDetail;
 const YEARS = [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: String(n) }));
 const SEMESTERS = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 const RESIDENCES = [
@@ -295,22 +308,29 @@ function Fact({ label, value, clubId }: { label: string; value: string; clubId?:
 
 export default function EventDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const sample = findSampleEvent(id);
+  const liveId = sample ? undefined : id;
   const wide = useWide();
   const profile = useMyProfile();
-  const event = useEvent(id);
-  const registration = useMyRegistration(id);
+  const event = useEvent(liveId);
+  const registration = useMyRegistration(liveId);
   const register = useRegister();
   const cancel = useCancelRegistration();
-  const isOrganizer = useIsEventOrganizer(id).data === true;
-  const canCheckIn = useCanCheckIn(id).data === true;
+  const isOrganizer = useIsEventOrganizer(liveId).data === true;
+  const canCheckIn = useCanCheckIn(liveId).data === true;
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [needsDetails, setNeedsDetails] = useState(false);
+  const [questionsOpen, setQuestionsOpen] = useState(false);
+  const [sampleRegistered, setSampleRegistered] = useState(false);
+  const [sampleWaitlistPosition, setSampleWaitlistPosition] = useState<number | null>(null);
+  const [hiddenPhoneIds, setHiddenPhoneIds] = useState<Record<string, boolean>>({});
 
+  const isSignedIn = Boolean(profile.data?.id);
   const data = event.data;
-  const title = data?.title ?? '';
+  const title = sample ? sample.title : (data?.title ?? '');
   const isRegistered = registration.data?.status === 'registered';
   const isWaiting = registration.data?.status === 'waiting';
-  const waitingPosition = useWaitingPosition(id, isWaiting);
+  const waitingPosition = useWaitingPosition(liveId, isWaiting);
   const isCheckedIn = useIsCheckedIn(isRegistered ? registration.data?.id : undefined).data === true;
   const registeredCount = data?.registered_count ?? 0;
   const waitingCount = data?.waiting_count ?? 0;
@@ -320,7 +340,19 @@ export default function EventDetailScreen() {
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
+  const sampleSeatLimit = sample?.seat_limit ?? null;
+  const sampleSeatsLeft =
+    sample && sampleSeatLimit !== null
+      ? Math.max(0, sampleSeatLimit - sample.registered_count - (sampleRegistered ? 1 : 0))
+      : null;
+  const sampleIsFull = Boolean(sample && sampleSeatLimit !== null && sampleSeatsLeft === 0);
+  const sampleIsWaiting = sampleWaitlistPosition !== null;
+
   function onRegisterPress() {
+    if (sample) {
+      setQuestionsOpen(true);
+      return;
+    }
     if (!data?.id) return;
     if (!hasRegistrationDetails(profile.data)) {
       setNeedsDetails(true);
@@ -335,7 +367,50 @@ export default function EventDetailScreen() {
     });
   }
 
-  const action =
+  function toggleOwnPhone(memberId: string) {
+    setHiddenPhoneIds((prev) => ({ ...prev, [memberId]: !prev[memberId] }));
+  }
+
+  const sampleAction = sample ? (
+    <View style={styles.actionInner}>
+      <View style={styles.action}>
+        <View style={styles.flex}>
+          {sampleRegistered ? (
+            <ThemedText style={styles.factValue} accessibilityRole="alert">
+              {d.sampleRegistered}
+            </ThemedText>
+          ) : sampleIsWaiting ? (
+            <ThemedText style={styles.factValue} accessibilityRole="alert">
+              {t.onWaitlist(sampleWaitlistPosition)}
+            </ThemedText>
+          ) : sampleSeatsLeft !== null ? (
+            <ThemedText style={styles.factValue}>
+              {sampleIsFull ? t.full : t.seatsLeft(sampleSeatsLeft)}
+            </ThemedText>
+          ) : null}
+          <ThemedText type="small">
+            {sampleIsWaiting ? t.waitlistHint : sampleRegistered ? d.sampleRegisteredNote : t.winBadge}
+          </ThemedText>
+        </View>
+        {sampleRegistered ? (
+          <Button label={d.viewSamplePass} icon="ticket" onPress={() => router.push('/tickets')} />
+        ) : sampleIsWaiting ? (
+          <Button
+            label={t.leaveWaitlist}
+            variant="secondary"
+            onPress={() => setSampleWaitlistPosition(null)}
+          />
+        ) : (
+          <Button
+            label={sampleIsFull ? t.joinWaitlist : t.register}
+            onPress={onRegisterPress}
+          />
+        )}
+      </View>
+    </View>
+  ) : null;
+
+  const liveAction =
     data && (isRegistered || isWaiting || !closed) ? (
       <View style={styles.actionInner}>
         {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
@@ -379,93 +454,189 @@ export default function EventDetailScreen() {
       </View>
     ) : null;
 
+  const action = sample ? sampleAction : liveAction;
+
   return (
     <StagePage title={title} action={action}>
-      {event.isPending ? <SkeletonList rows={2} /> : null}
-      {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
-
-      {data?.starts_at && data.ends_at ? (
+      {sample ? (
         <>
-          <StageTitle>{title}</StageTitle>
-          {data.is_verified ? <VerifiedBadge /> : null}
-          {data.status === 'pending' ? (
-            <Notice tone="warning">{isOrganizer ? strings.organizer.pendingApproval : t.pendingApproval}</Notice>
-          ) : null}
-          {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
-          {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
-
-          <View style={styles.facts}>
-            <Fact
-              label={t.whenLabel}
-              value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
-            />
-            <Fact label={t.whereLabel} value={data.venue ?? ''} />
-            {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} clubId={data.club_id} /> : null}
+          {/* 1. Cover/badge stage & name */}
+          <StageTitle>{sample.title}</StageTitle>
+          <View style={styles.badgeLine}>
+            {sample.is_verified ? <VerifiedBadge /> : null}
+            <EventMetaTags dayCount={sample.days.length} guestsAllowed={sample.guestsAllowed} />
           </View>
+          <Notice tone="info">{d.sampleNotice}</Notice>
 
-          {data.description ? <ThemedText>{data.description}</ThemedText> : null}
-          <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
-          {wide ? action : null}
+          {/* 2. Dates, venue & tappable map link */}
+          <EventScheduleSection
+            days={sample.days}
+            venue={sample.venue}
+            mapUrl={sample.mapUrl}
+            organizerName={sample.clubName}
+            instituteName={sample.instituteName}
+            departmentName={sample.departmentName}
+            guestsAllowed={sample.guestsAllowed}
+          />
 
+          {/* 3. Clash warning & Register button */}
+          {sample.clashesWithTitle ? (
+            <Notice tone="warning">{`${d.clashTitle}: ${d.clashBody(sample.clashesWithTitle)}`}</Notice>
+          ) : null}
+          <ThemedText type="heading">{t.going(sample.registered_count + (sampleRegistered ? 1 : 0))}</ThemedText>
+          {wide ? sampleAction : null}
+          {sampleRegistered ? (
+            <Button
+              label={d.sampleCancel}
+              variant="plain"
+              onPress={() => setSampleRegistered(false)}
+            />
+          ) : null}
           <Button
             label={t.share}
             icon="share"
             variant="secondary"
             onPress={() =>
-              shareEvent(data.id!, title)
+              shareEvent(sample.id, sample.title)
                 .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
                 .catch(() => setShareNote(null))
             }
           />
           {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
-          {isRegistered && !closed && !isCheckedIn ? (
-            <Button
-              label={t.cancel}
-              variant="plain"
-              loading={cancel.isPending}
-              onPress={() => cancel.mutate(data.id!)}
-            />
-          ) : null}
-          {isRegistered && !closed && isCheckedIn ? (
-            <Notice tone="success">{strings.tickets.checkedIn}</Notice>
-          ) : null}
-          {isOrganizer ? (
-            <OrganizerPanel
-              eventId={data.id!}
-              startsAt={data.starts_at}
-              endsAt={data.ends_at}
-              status={data.status ?? ''}
-              seatLimit={seatLimit}
-              registeredCount={registeredCount}
-              waitingCount={waitingCount}
-            />
-          ) : canCheckIn ? (
-            <View style={styles.panel}>
-              <ThemedText type="small">{strings.helpers.helperAccess}</ThemedText>
-              <Button
-                label={strings.scan.open}
-                icon="scan"
-                onPress={() => router.push(`/event/${data.id!}/scan` as Href)}
-              />
-            </View>
-          ) : null}
-        </>
-      ) : null}
 
-      <RegistrationDetailsModal
-        visible={needsDetails}
-        onClose={() => setNeedsDetails(false)}
-        onSaved={() => {
-          setNeedsDetails(false);
-          if (data?.id) register.mutate(data.id);
-        }}
-      />
+          {/* 4. About */}
+          <SectionTitle>{d.aboutTitle}</SectionTitle>
+          <ThemedText>{sample.description}</ThemedText>
+
+          {/* 5. Agenda */}
+          <EventAgendaSection days={sample.days} agenda={sample.agenda} />
+
+          {/* 6. Speakers */}
+          <EventSpeakersSection speakers={sample.speakers} />
+
+          {/* 7. Who is running this (phone privacy enforced) */}
+          <EventTeamSection
+            team={sample.team}
+            isSignedIn={isSignedIn}
+            isRegistered={sampleRegistered}
+            hiddenPhoneIds={hiddenPhoneIds}
+            onToggleOwnPhone={toggleOwnPhone}
+          />
+
+          {/* 8. FAQ */}
+          <EventFaqSection faqs={sample.faqs} />
+
+          {/* 9. Contact */}
+          <EventContactSection contact={sample.contact} />
+
+          <EventQuestionsModal
+            visible={questionsOpen}
+            eventTitle={sample.title}
+            questions={sample.questions}
+            clashesWithTitle={sample.clashesWithTitle}
+            onClose={() => setQuestionsOpen(false)}
+            onSubmit={() => {
+              setQuestionsOpen(false);
+              if (sampleIsFull) {
+                setSampleWaitlistPosition(sample.waiting_count + 1);
+              } else {
+                setSampleRegistered(true);
+              }
+            }}
+          />
+        </>
+      ) : (
+        <>
+          {event.isPending ? <SkeletonList rows={2} /> : null}
+          {!event.isPending && !data ? <Notice>{event.error ? errorMessage(event.error) : t.notFound}</Notice> : null}
+
+          {data?.starts_at && data.ends_at ? (
+            <>
+              <StageTitle>{title}</StageTitle>
+              {data.is_verified ? <VerifiedBadge /> : null}
+              {data.status === 'pending' ? (
+                <Notice tone="warning">{isOrganizer ? strings.organizer.pendingApproval : t.pendingApproval}</Notice>
+              ) : null}
+              {data.status === 'cancelled' ? <Notice tone="danger">{strings.organizer.cancelled}</Notice> : null}
+              {data.status === 'completed' ? <Notice>{strings.complete.completed}</Notice> : null}
+
+              <View style={styles.facts}>
+                <Fact
+                  label={t.whenLabel}
+                  value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
+                />
+                <Fact label={t.whereLabel} value={data.venue ?? ''} />
+                {data.organizer_name ? (
+                  <Fact label={t.hostLabel} value={data.organizer_name} clubId={data.club_id} />
+                ) : null}
+              </View>
+
+              {wide ? liveAction : null}
+              {data.description ? <ThemedText>{data.description}</ThemedText> : null}
+              <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
+
+              <Button
+                label={t.share}
+                icon="share"
+                variant="secondary"
+                onPress={() =>
+                  shareEvent(data.id!, title)
+                    .then((how) => setShareNote(how === 'copied' ? t.linkCopied : null))
+                    .catch(() => setShareNote(null))
+                }
+              />
+              {shareNote ? <Notice tone="success">{shareNote}</Notice> : null}
+              {isRegistered && !closed && !isCheckedIn ? (
+                <Button
+                  label={t.cancel}
+                  variant="plain"
+                  loading={cancel.isPending}
+                  onPress={() => cancel.mutate(data.id!)}
+                />
+              ) : null}
+              {isRegistered && !closed && isCheckedIn ? (
+                <Notice tone="success">{strings.tickets.checkedIn}</Notice>
+              ) : null}
+              {isOrganizer ? (
+                <OrganizerPanel
+                  eventId={data.id!}
+                  startsAt={data.starts_at}
+                  endsAt={data.ends_at}
+                  status={data.status ?? ''}
+                  seatLimit={seatLimit}
+                  registeredCount={registeredCount}
+                  waitingCount={waitingCount}
+                />
+              ) : canCheckIn ? (
+                <View style={styles.panel}>
+                  <ThemedText type="small">{strings.helpers.helperAccess}</ThemedText>
+                  <Button
+                    label={strings.scan.open}
+                    icon="scan"
+                    onPress={() => router.push(`/event/${data.id!}/scan` as Href)}
+                  />
+                </View>
+              ) : null}
+            </>
+          ) : null}
+
+          <RegistrationDetailsModal
+            visible={needsDetails}
+            onClose={() => setNeedsDetails(false)}
+            onSaved={() => {
+              setNeedsDetails(false);
+              if (data?.id) register.mutate(data.id);
+            }}
+          />
+        </>
+      )}
     </StagePage>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  badgeLine: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, alignItems: 'center' },
   facts: { gap: 6, marginVertical: Spacing.one },
   fact: { flexDirection: 'row' },
   factLabel: { width: 70, fontWeight: 500 },
