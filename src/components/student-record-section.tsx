@@ -160,8 +160,7 @@ async function exportActivityRecord(payload: ExportPayload): Promise<'ok' | 'pop
     tab.document.write(html);
     tab.document.close();
     tab.focus();
-    tab.onload = triggerPrint;
-    setTimeout(triggerPrint, 400);
+    setTimeout(triggerPrint, 250);
     return 'ok';
   }
   const { uri } = await Print.printToFileAsync({ html });
@@ -208,7 +207,7 @@ export function StudentRecordSection({
   badgeTitles,
 }: StudentRecordSectionProps) {
   const theme = useTheme();
-  const [modeOverride, setModeOverride] = useState<RecordMode | null>(null);
+  const [mode, setMode] = useState<RecordMode>('live');
   const [tab, setTab] = useState<RecordTab>('events');
   const [exporting, setExporting] = useState(false);
   const [exportNotice, setExportNotice] = useState<{
@@ -243,9 +242,7 @@ export function StudentRecordSection({
       ]
     : [];
 
-  const hasLiveData = liveEvents.length > 0 || liveRoles.length > 0;
-  const activeMode: RecordMode = modeOverride ?? (hasLiveData ? 'live' : 'sample');
-  const isSample = activeMode === 'sample';
+  const isSample = mode === 'sample';
 
   const events: DisplayEventItem[] = isSample ? SAMPLE_STUDENT_RECORD.events : liveEvents;
   const roles: DisplayRoleItem[] = isSample
@@ -301,10 +298,10 @@ export function StudentRecordSection({
         label={t.modeLabel}
         hideLabel
         options={MODE_OPTIONS}
-        value={activeMode}
+        value={mode}
         onChange={(next) => {
           setExportNotice(null);
-          setModeOverride(next);
+          setMode(next);
         }}
       />
 

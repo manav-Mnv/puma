@@ -55,13 +55,11 @@ export default function ClubsScreen() {
 
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState<ScopeFilter>('all');
-  const [modeOverride, setModeOverride] = useState<ClubsMode | null>(null);
+  const [showSample, setShowSample] = useState(false);
   const [sampleJoined, setSampleJoined] = useState<Record<string, boolean>>({});
 
   const liveClubs = clubs.data ?? [];
-  // Auto-activate sample preview when live clubs are empty, keeping it active through search/filter.
-  const activeMode: ClubsMode =
-    modeOverride ?? (!clubs.isPending && !clubs.error && liveClubs.length === 0 ? 'sample' : 'live');
+  const activeMode: ClubsMode = showSample ? 'sample' : 'live';
   const query = search.trim().toLowerCase();
 
   const deptLabel = (id: number | null) =>
@@ -77,8 +75,11 @@ export default function ClubsScreen() {
   });
 
   const filteredLive = liveClubs.filter((club) => {
+    const instituteId =
+      'institute_id' in club && typeof club.institute_id === 'number' ? club.institute_id : null;
     if (scope === 'department' && club.department_id === null) return false;
-    if (scope === 'institute' || scope === 'university') return false;
+    if (scope === 'institute' && (instituteId === null || club.department_id !== null)) return false;
+    if (scope === 'university' && (instituteId !== null || club.department_id !== null)) return false;
     if (!query) return true;
     const dept = deptLabel(club.department_id) ?? '';
     return `${club.name} ${club.description ?? ''} ${dept}`.toLowerCase().includes(query);
@@ -114,7 +115,7 @@ export default function ClubsScreen() {
             hideLabel
             options={MODE_OPTIONS}
             value={activeMode}
-            onChange={setModeOverride}
+            onChange={(next) => setShowSample(next === 'sample')}
           />
         </View>
       </View>

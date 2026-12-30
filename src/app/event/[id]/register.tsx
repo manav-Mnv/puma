@@ -81,25 +81,38 @@ function formatAnswerSummary(question: SampleQuestion, value: AnswerValue | unde
 
 export default function RegisterScreen() {
   const { id, mode, from } = useLocalSearchParams<{ id?: string; mode?: string; from?: string }>();
-  const event = findSampleRegisterEvent(id);
+  const isSample = !id || id.startsWith('sample-');
+  const event = isSample ? findSampleRegisterEvent(id) : undefined;
 
   const [formMode, setFormMode] = useState<FormMode>(mode === 'pending' ? 'pending' : 'full');
+  const [prevId, setPrevId] = useState<string | undefined>(id);
   const [prevMode, setPrevMode] = useState<string | undefined>(mode);
   const [audience, setAudience] = useState<AudienceRole>('student');
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [validationError, setValidationError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  // Sync form mode immediately when the route `mode` query param changes (no effect cascade).
-  if (mode !== prevMode) {
+  // Sync form state immediately when the route `id` or `mode` query param changes (no effect cascade).
+  if (id !== prevId || mode !== prevMode) {
+    setPrevId(id);
     setPrevMode(mode);
     setFormMode(mode === 'pending' ? 'pending' : 'full');
+    if (id !== prevId) {
+      setAudience('student');
+      setAnswers({});
+    }
     setSubmitted(false);
     setValidationError(null);
   }
 
   const backTo: Href =
-    from === 'inbox' ? '/inbox' : from === 'profile' || mode === 'pending' ? '/profile' : '/clubs';
+    from === 'inbox'
+      ? '/inbox'
+      : from === 'profile' || mode === 'pending'
+        ? '/profile'
+        : id
+          ? ({ pathname: '/event/[id]', params: { id } } as const)
+          : '/';
   const backLabel =
     from === 'inbox'
       ? t.backToInbox
@@ -128,14 +141,16 @@ export default function RegisterScreen() {
       <Screen title={t.title} backTo={backTo}>
         <Notice tone="warning">{t.notFound}</Notice>
         <ThemedText type="small">{t.notFoundHint}</ThemedText>
-        <ChipGroup
-          label={t.switchLabel}
-          options={SAMPLE_EVENT_OPTIONS}
-          value={null}
-          onChange={(nextId) =>
-            router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href)
-          }
-        />
+        {isSample ? (
+          <ChipGroup
+            label={t.switchLabel}
+            options={SAMPLE_EVENT_OPTIONS}
+            value={null}
+            onChange={(nextId) =>
+              router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href)
+            }
+          />
+        ) : null}
       </Screen>
     );
   }
@@ -217,18 +232,20 @@ export default function RegisterScreen() {
         />
       ) : null}
 
-      <ChipGroup
-        label={t.switchLabel}
-        options={SAMPLE_EVENT_OPTIONS}
-        value={event.id}
-        onChange={(nextId) => {
-          setSubmitted(false);
-          setAnswers({});
-          setValidationError(null);
-          setFormMode('full');
-          router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href);
-        }}
-      />
+      {isSample ? (
+        <ChipGroup
+          label={t.switchLabel}
+          options={SAMPLE_EVENT_OPTIONS}
+          value={event.id}
+          onChange={(nextId) => {
+            setSubmitted(false);
+            setAnswers({});
+            setValidationError(null);
+            setFormMode('full');
+            router.replace({ pathname: '/event/[id]/register', params: { id: nextId } } as Href);
+          }}
+        />
+      ) : null}
 
       {!pendingActive && event.clashesWithTitle && event.clashWindow ? (
         <Notice tone="warning">
@@ -263,7 +280,7 @@ export default function RegisterScreen() {
         </Card>
       ) : (
         <>
-          {!pendingActive ? (
+          {isSample && !pendingActive ? (
             <View style={styles.block}>
               <ChipGroup
                 label={t.registeringAsLabel}
