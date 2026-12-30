@@ -12,6 +12,14 @@ A Luma-style campus event platform for **Parul University**. One Expo codebase t
 4. `docs/05_EXECUTION_PLAN.md`: day plan, lanes A/B, solo cut-list
 5. `logs/DECISIONS.md`: ADRs. Changing a 🔒 LOCKED item requires a new ADR.
 
+## Who does what (two tools; Codex is not used)
+| Tool | Owns | Also does |
+|---|---|---|
+| Claude Code | `supabase/`, `docs/`, `logs/` | Reviews every pull request with a stronger-model reviewer, deploys, staging rehearsal |
+| Antigravity | `src/app/`, `src/components/`, `src/lib/api/`, `src/__tests__/`, `e2e/` | |
+
+Do not edit the other tool's folders. Function names, inputs and outputs are agreed in `docs/19_API_CONTRACT.md`.
+
 ## Stack (locked)
 Expo + Expo Router + TypeScript strict · Supabase (Postgres, Auth, RLS, RPC, Edge Functions, Cron, Storage) · Expo Push / Web Push · Cloudflare Pages · GitHub Actions · EAS Build/Update · Sentry. No paid services without an ADR.
 
