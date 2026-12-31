@@ -56,8 +56,10 @@ export function staffTitle(role: string, roles: ScopedRole[]): { title: string; 
   if (role === 'super_admin') return named('super_admin');
   if (role === 'admin') return named('admin');
   if (role === 'ad') return named('ad', has('admin'));
-  const organiser = has('club_admin') ?? has('event_admin');
-  if (organiser || role === 'club_lead') return named('organiser', organiser);
+  const club = has('club_admin');
+  if (club || role === 'club_lead') return named('organiser', club);
+  // Faculty stay Faculty when they also run an event of their own.
   if (role === 'faculty') return named('faculty');
+  if (has('event_admin')) return named('organiser', has('event_admin'));
   return has('coordinator') ? named('coordinator', has('coordinator')) : named('volunteer', has('volunteer'));
 }
