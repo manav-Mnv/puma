@@ -108,11 +108,21 @@ async function menu(browser: Browser, state: State, expected: [label: string, pa
     await expect(nav).toHaveCount(0);
   } else {
     await expect(nav.getByRole('link')).toHaveCount(expected.length);
-    expect(await nav.getByRole('link').evaluateAll((links) => links.map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')]))).toEqual(
-      expected
-    );
+    // Without the waiting count, which other tests change.
+    const links = await nav
+      .getByRole('link')
+      .evaluateAll((all) => all.map((a) => [a.getAttribute('aria-label')!.replace(/, \d+$/, ''), a.getAttribute('href')]));
+    expect(links).toEqual(expected);
+    // By keyboard: Tab reaches the menu links, and Enter opens one.
+    const [label, path] = expected[1];
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label')?.replace(/, \d+$/, ''));
+    for (let i = 0; i < 20 && (await focused()) !== label; i++) await page.keyboard.press('Tab');
+    expect(await focused()).toBe(label);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await settled(page);
     for (const [label, path] of expected) {
-      const link = nav.getByRole('link', { name: label, exact: true });
+      const link = nav.getByRole('link', { name: new RegExp(`^${label}(, \\d+)?$`) });
       await link.click();
       await settled(page);
       expect(new URL(page.url()).pathname).toBe(path);
@@ -193,7 +203,14 @@ test('pictures: faculty', async ({ browser }) => {
     faculty
   );
   // On the team of the Looks club, so the menu has My club too.
-  await menu(browser, faculty, [['Events', '/'], ['Create', '/create'], ['My club', `/club/${club}`], ['Profile', '/profile']]);
+  await menu(browser, faculty, [
+    ['Events', '/'],
+    ['New event', '/create'],
+    ['My club', `/club/${club}`],
+    ['Clubs', '/clubs'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
+  ]);
 });
 
 test('pictures: student', async ({ browser }) => {
@@ -212,7 +229,14 @@ test('pictures: department admin', async ({ browser }) => {
   const { id, state } = await person(browser, 'ad', 3);
   sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
   await pictures(browser, 'department-admin', ['/', '/ad', '/profile'], state);
-  await menu(browser, state, [['Events', '/'], ['Approvals', '/ad'], ['Create', '/create'], ['Clubs', '/clubs'], ['Profile', '/profile']]);
+  await menu(browser, state, [
+    ['Events', '/'],
+    ['Approvals', '/ad'],
+    ['New event', '/create'],
+    ['Clubs', '/clubs'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
+  ]);
 });
 
 test('pictures: super admin', async ({ browser }) => {
@@ -221,11 +245,12 @@ test('pictures: super admin', async ({ browser }) => {
   await menu(browser, state, [
     ['Events', '/'],
     ['Approvals', '/manage'],
-    ['People', '/admin/roles'],
-    ['Create', '/create'],
+    ['New event', '/create'],
     ['Clubs', '/clubs'],
+    ['People', '/admin/roles'],
     ['Numbers', '/super'],
-    ['Log', '/admin/log'],
-    ['Profile', '/profile'],
+    ['Change log', '/admin/log'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
   ]);
 });

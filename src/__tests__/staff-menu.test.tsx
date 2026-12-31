@@ -1,14 +1,14 @@
-import { render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { Dimensions, Platform, Text, TextInput } from 'react-native';
 
 import { OfficeFrame } from '@/components/office-menu';
 import { MenuPaint } from '@/constants/theme';
 import type { ScopedRole } from '@/lib/api/platform.types';
-import { staffMenu } from '@/lib/staff-menu';
+import { currentHref, staffMenu, staffTitle } from '@/lib/staff-menu';
 import { strings } from '@/lib/strings';
 
 let mockPath = '/';
-let mockWide = true;
 let mockRole: string | null = 'super_admin';
 let mockRoles: ScopedRole[] | undefined = [];
 jest.mock('expo-router', () => {
@@ -18,7 +18,14 @@ jest.mock('expo-router', () => {
     Link: ({ href, children }: { href: string; children: React.ReactElement }) => cloneElement(children, { href }),
   };
 });
-jest.mock('@/hooks/use-wide', () => ({ useWide: () => mockWide }));
+let mockQueue: unknown[] = [];
+let mockQueueAsked: boolean[] = [];
+jest.mock('@/lib/api/portal', () => ({
+  useReviewQueue: (enabled: boolean) => {
+    mockQueueAsked.push(enabled);
+    return { data: enabled ? mockQueue : undefined };
+  },
+}));
 jest.mock('@/lib/api/session', () => ({ useSession: () => ({ session: { user: { id: 'me' } } }) }));
 jest.mock('@/lib/api/profile', () => ({
   useMyProfile: () => ({ data: mockRole ? { role: mockRole, onboarded_at: '2026-01-01' } : undefined }),
@@ -36,19 +43,25 @@ const hrefs = (role: string, roles: ScopedRole[] = [], wideWebsite = true) =>
   staffMenu({ wideWebsite, role, roles }).map((item) => item.href);
 
 describe('which pages each role gets', () => {
+  const helper = ['/', '/clubs', '/tickets', '/profile'];
   it.each([
-    ['volunteer', 'student', [row('volunteer')], ['/', '/tickets', '/profile']],
-    ['coordinator', 'student', [row('coordinator')], ['/', '/tickets', '/profile']],
-    ['assigned organiser', 'student', [row('event_admin')], ['/', '/tickets', '/profile']],
-    ['faculty', 'faculty', [], ['/', '/create', '/profile']],
-    ['club organiser', 'club_lead', [row('club_admin', 'c1')], ['/', '/create', '/club/c1', '/tickets', '/profile']],
-    ['department admin', 'ad', [], ['/', '/ad', '/create', '/clubs', '/profile']],
-    ['university admin', 'admin', [row('admin')], ['/', '/manage', '/admin/roles', '/create', '/clubs', '/profile']],
+    ['volunteer', 'student', [row('volunteer')], helper],
+    ['coordinator', 'student', [row('coordinator')], helper],
+    ['assigned organiser', 'student', [row('event_admin')], helper],
+    ['faculty', 'faculty', [], ['/', '/create', '/clubs', '/tickets', '/profile']],
+    ['club organiser', 'club_lead', [row('club_admin', 'c1')], ['/', '/create', '/club/c1', '/clubs', '/tickets', '/profile']],
+    ['department admin', 'ad', [], ['/', '/ad', '/create', '/clubs', '/tickets', '/profile']],
+    [
+      'university admin',
+      'admin',
+      [row('admin')],
+      ['/', '/manage', '/create', '/clubs', '/admin/roles', '/tickets', '/profile'],
+    ],
     [
       'super admin',
       'super_admin',
       [row('super_admin')],
-      ['/', '/manage', '/admin/roles', '/create', '/clubs', '/super', '/admin/log', '/profile'],
+      ['/', '/manage', '/create', '/clubs', '/admin/roles', '/super', '/admin/log', '/tickets', '/profile'],
     ],
   ] as const)('%s', (_name, role, roles, expected) => {
     expect(hrefs(role, [...roles])).toEqual(expected);
@@ -56,7 +69,7 @@ describe('which pages each role gets', () => {
 
   it('gives several roles the union, one entry per club', () => {
     const roles = [row('club_admin', 'c1', 'Robots'), row('club_admin', 'c2', 'Drama'), row('volunteer')];
-    expect(hrefs('ad', roles)).toEqual(['/', '/ad', '/create', '/club/c1', '/club/c2', '/clubs', '/profile']);
+    expect(hrefs('ad', roles)).toEqual(['/', '/ad', '/create', '/club/c1', '/club/c2', '/clubs', '/tickets', '/profile']);
     const clubs = staffMenu({ wideWebsite: true, role: 'ad', roles }).filter((item) => item.key === 'myClub');
     expect(clubs.map((item) => item.club)).toEqual(['Robots', 'Drama']);
   });
@@ -65,40 +78,95 @@ describe('which pages each role gets', () => {
     expect(hrefs('student')).toEqual([]);
   });
 
-  it('phone width sees no menu', () => {
+  it('a narrow window sees no menu', () => {
     expect(hrefs('super_admin', [], false)).toEqual([]);
   });
 
-  it('shows nothing until the profile and the roles are known', () => {
+  it('shows staff the menu at once, and students only with their roles', () => {
     expect(staffMenu({ wideWebsite: true, role: undefined, roles: [] })).toEqual([]);
-    expect(staffMenu({ wideWebsite: true, role: 'super_admin', roles: undefined })).toEqual([]);
+    expect(staffMenu({ wideWebsite: true, role: 'student', roles: undefined })).toEqual([]);
+    expect(staffMenu({ wideWebsite: true, role: 'faculty', roles: undefined }).map((item) => item.href)).toEqual(
+      hrefs('faculty')
+    );
   });
 });
 
-describe('the menu on screen', () => {
-  const show = () =>
-    render(
-      <OfficeFrame>
-        <Text>the page</Text>
-      </OfficeFrame>
-    );
+describe('the title', () => {
+  const admin = (scope_type: ScopedRole['scope_type'], scope_name: string): ScopedRole => ({
+    ...row('admin', '1', scope_name),
+    scope_type,
+  });
 
-  beforeEach(() => {
+  it('names an institute admin, also one who is a department admin too', () => {
+    const institute = admin('institute', 'PIT');
+    const department = admin('department', 'CSE');
+    expect(staffTitle('ad', [institute])).toEqual({ title: 'Institute admin', place: 'PIT' });
+    expect(staffTitle('ad', [department, institute])).toEqual({ title: 'Institute admin', place: 'PIT' });
+    expect(staffTitle('ad', [department])).toEqual({ title: 'Department admin', place: 'CSE' });
+  });
+
+  it('does not guess an admin title before the roles arrive', () => {
+    expect(staffTitle('ad', undefined)).toEqual({ title: '', place: null });
+    expect(staffTitle('faculty', undefined)).toEqual({ title: 'Faculty', place: null });
+  });
+});
+
+describe('the marked item', () => {
+  const items = staffMenu({ wideWebsite: true, role: 'super_admin', roles: [row('club_admin', 'mine')] });
+  it.each([
+    ['/', '/'],
+    ['/event/e1/edit', '/'],
+    ['/manage', '/manage'],
+    ['/manage/add-club', '/clubs'],
+    ['/clubs', '/clubs'],
+    ['/club/other', '/clubs'],
+    ['/club/other/team', '/clubs'],
+    ['/club/mine', '/club/mine'],
+    ['/club/mine/team', '/club/mine'],
+    ['/admin/log', '/admin/log'],
+    ['/inbox', undefined],
+  ])('%s', (path, expected) => {
+    expect(currentHref(path, items)).toBe(expected);
+  });
+});
+
+/** Keeps what was typed, like a half-filled form. */
+function Form() {
+  const [text, setText] = useState('');
+  return <TextInput accessibilityLabel="Title" value={text} onChangeText={setText} />;
+}
+
+const resize = (width: number) =>
+  act(() => Dimensions.set({ window: { ...Dimensions.get('window'), width, height: 800 } }));
+
+describe('the menu on screen', () => {
+  const page = () => (
+    <OfficeFrame>
+      <Text>the page</Text>
+      <Form />
+    </OfficeFrame>
+  );
+  const show = () => render(page());
+
+  beforeEach(async () => {
     jest.replaceProperty(Platform, 'OS', 'web');
+    await resize(1280);
     mockPath = '/';
-    mockWide = true;
     mockRole = 'super_admin';
     mockRoles = [row('super_admin')];
+    mockQueue = [];
+    mockQueueAsked = [];
   });
   afterEach(() => jest.restoreAllMocks());
 
   it('has a labelled link per page and marks the current one', async () => {
     mockPath = '/admin/log';
     await show();
-    const log = screen.getByRole('link', { name: strings.office.items.log });
+    const log = screen.getByRole('link', { name: 'Change log' });
     expect(log.props['aria-current']).toBe('page');
     expect(log.props.href).toBe('/admin/log');
-    expect(screen.getByRole('link', { name: strings.office.items.events }).props['aria-current']).toBeUndefined();
+    expect(screen.getByRole('link', { name: 'Events' }).props['aria-current']).toBeUndefined();
+    for (const name of ['New event', 'My profile', 'Approvals']) expect(screen.getByRole('link', { name })).toBeTruthy();
     expect(screen.getByText(strings.office.roles.super_admin)).toBeTruthy();
     expect(screen.getByText('the page')).toBeTruthy();
   });
@@ -110,10 +178,52 @@ describe('the menu on screen', () => {
     expect(screen.getByText(strings.office.roles.organiser)).toBeTruthy();
   });
 
+  it('shows how many requests wait for a reviewer', async () => {
+    mockQueue = [{}, {}];
+    await show();
+    expect(screen.getByRole('link', { name: 'Approvals, 2' })).toBeTruthy();
+  });
+
+  it('never asks for the queue for someone who does not review', async () => {
+    mockRole = 'faculty';
+    mockRoles = [];
+    await show();
+    expect(mockQueueAsked.length).toBeGreaterThan(0);
+    expect(mockQueueAsked).not.toContain(true);
+  });
+
+  it('starts where the page beside it is still wide', async () => {
+    await resize(1107);
+    await show();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    await resize(1108);
+    expect(screen.getByRole('link', { name: 'Events' })).toBeTruthy();
+  });
+
+  it('keeps typed text through a resize', async () => {
+    await show();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Robot night');
+    await resize(900);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.getByLabelText('Title').props.value).toBe('Robot night');
+    await resize(1280);
+    expect(screen.getByLabelText('Title').props.value).toBe('Robot night');
+  });
+
+  it('keeps typed text when the roles arrive late', async () => {
+    mockRole = 'student';
+    mockRoles = undefined;
+    const { rerender } = await show();
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Robot night');
+    mockRoles = [row('volunteer')];
+    await rerender(page());
+    expect(screen.getByRole('link', { name: 'Events' })).toBeTruthy();
+    expect(screen.getByLabelText('Title').props.value).toBe('Robot night');
+  });
+
   it.each([
     ['a student', () => ((mockRole = 'student'), (mockRoles = []))],
-    ['a narrow window', () => (mockWide = false)],
-    ['roles not loaded', () => (mockRoles = undefined)],
+    ['a student whose roles are not loaded', () => ((mockRole = 'student'), (mockRoles = undefined))],
     ['the native app', () => jest.replaceProperty(Platform, 'OS', 'android')],
     ['the projector screen', () => (mockPath = '/event/e1/display')],
   ])('is absent for %s', async (_name, arrange) => {
