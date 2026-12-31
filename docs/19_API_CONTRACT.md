@@ -73,3 +73,17 @@ Changed: `register_for_event` raises `answers_required` for an event with requir
 - Points are awarded only for events approved through review. Events published or completed before the migration count. `create_event` direct publishing earns none.
 - `update_event` raises `event_in_past` only when `starts_at` changes.
 - `delete_my_account` raises `cannot_delete_account_with_records` for someone who scanned an event day.
+
+## T62: university department, club people (20270110000001)
+
+`departments.institute_id` may be null: the department sits directly under the university. Names are unique there too. An institute admin has no access to it; its own admins work like any department admin. It is not a valid `department_id` in `complete_signup`, so sign-up lists only departments of the chosen institute.
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `add_department(p_institute_id smallint, p_name text)` (changed) | `departments` row; the existing one when the name is taken | Null `p_institute_id` makes a university department: Admin or Super Admin only. Otherwise as before (`not_admin`, `invalid_department`) |
+| `add_club_member(p_club_id uuid, p_number text)`; the whole student ID or staff ID, no email or name | `jsonb` `user_id, full_name, id_ending, already` | The club's team, or an admin of its department, institute or the university (`not_club_team`, `club_not_open`, `club_add_limit`, `person_not_found`, `person_not_verified`). A club's team adds at most 50 people in 24 hours; the limit is checked before the number is looked up, and admins above the club are not limited. They join as a member; `set_club_team` puts them on the team |
+| `remove_club_member(p_club_id uuid, p_user_id uuid)` | `void` | Same people (`not_club_team`, `club_not_open`, `not_club_member`, `club_lead_stays`, `club_team_too_small`) |
+| `leave_club(p_club_id uuid)` (changed) | `void` | Own membership. Only the club's lead is refused when the team has 2 people or fewer (`club_team_too_small`); anyone else on the team can always leave |
+| `set_club_team(p_club_id uuid, p_user_id uuid, p_on_team boolean)` (changed) | `void` | A team has at most 8 people (was 5). The team keeps at least 2; an admin may go down to 1, never to 0 |
+
+New change log actions: `club_member_added`, `club_member_removed`. New notification kind: `club_member`.
