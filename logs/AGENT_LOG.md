@@ -296,3 +296,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Correction:** the first offline test proved nothing. Playwright's offline switch and routes do not reach the service worker, so the worker was still online. The tests now change the worker's own `fetch`.
 - **Not checked:** a real deploy, Safari and Firefox, a real phone. After the last try the loading page stays without a message. A wrong answer for the style file or a script loaded later is not covered.
 - **Later, `public/sw.js` (older than this change):** `saveHome` can save a newer home page than the saved files, so the next offline visit has no script.
+
+### [2026-12-31] Claude Code (side session) · T59 · The saved website always has its script
+- **Status:** In review (PR 123, branch `feat/T59-offline-home`)
+- **Cause:** `public/sw.js` saved the newest home page without checking that its script was saved. The limit of 80 files could also remove the script of the saved page.
+- **Fix:** the home page is saved only when every script and style it names is saved, otherwise the older saved page stays. The limit never removes a file that the saved page names.
+- **Evidence:** both new tests failed first (the page never started without internet). After the fix, local in Edge: `10 passed` in `e2e/deploy-recover.spec.ts`; typecheck and lint clean.
+- **Not checked:** a real deploy, Safari and Firefox, a real phone.

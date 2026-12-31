@@ -44,7 +44,7 @@ const forgetScript = (page: Page) =>
   });
 
 /** Playwright's own offline switch and routes do not reach the worker, so change its fetch as well. */
-async function setInternet(context: BrowserContext, internet: 'on' | 'off' | 'wrong script once') {
+async function setInternet(context: BrowserContext, internet: 'on' | 'off' | 'wrong script once' | 'new version') {
   await context.serviceWorkers()[0].evaluate((mode) => {
     const worker = self as unknown as { fetch: typeof fetch; realFetch?: typeof fetch };
     const real = (worker.realFetch ??= worker.fetch.bind(self));
@@ -54,6 +54,11 @@ async function setInternet(context: BrowserContext, internet: 'on' | 'off' | 'wr
       if (wrong && (request as Request).url?.includes('/entry-')) {
         wrong = false;
         return new Response('<!DOCTYPE html><html></html>', { headers: { 'content-type': 'text/html' } });
+      }
+      // Only the worker asks for the home page like this. The new version has a script with a new name.
+      if (mode === 'new version' && request === '/') {
+        const html = await (await real('/')).text();
+        return new Response(html.replace(/entry-\w+\.js/g, 'entry-new.js'), { headers: { 'content-type': 'text/html' } });
       }
       return real(request, init);
     };
@@ -144,5 +149,34 @@ test('without internet and without the script, the page waits for the internet a
   await page.waitForTimeout(4_000);
   expect(loads).toBe(1);
   await setInternet(context, 'on');
+  await expect(started(page)).toBeVisible();
+});
+
+test('a version published during a visit does not break the saved website', async ({ context, page }) => {
+  await openSaved(page);
+  await setInternet(context, 'new version');
+  await page.reload();
+  await expect(started(page)).toBeVisible();
+  await page.waitForTimeout(2_000); // the worker saves after the page has started
+  await setInternet(context, 'off');
+  await page.reload();
+  await expect(started(page)).toBeVisible();
+});
+
+test('many newer files do not push out the script of the saved website', async ({ context, page }) => {
+  await openSaved(page);
+  const font = await page.evaluate(async () => {
+    const cache = await caches.open((await caches.keys())[0]);
+    const url = (await cache.keys()).map((key) => key.url).find((key) => key.endsWith('.ttf'))!;
+    await cache.delete(url);
+    for (let i = 0; i < 80; i++) await cache.put(`/assets/newer-${i}.png`, new Response('x'));
+    await fetch(url); // the worker saves this one and removes the oldest files
+    return url;
+  });
+  const saved = () => page.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map((key) => key.url));
+  await expect.poll(async () => (await saved()).some((url) => url.endsWith('/newer-0.png'))).toBe(false);
+  expect(await saved()).toContain(font);
+  await setInternet(context, 'off');
+  await page.reload();
   await expect(started(page)).toBeVisible();
 });
