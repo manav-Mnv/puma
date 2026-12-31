@@ -98,7 +98,7 @@ Replaces the screen work of T50 and T51.
 | T59 | Staff: events, new event, event page | Backlog | Saves and survives a reload |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
-| T62 | University department, club members, team 2 to 8 (database) | In review (#119) | Tinkering Hub + 5 clubs can be made; refusals tested |
+| T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Backlog | All editable; phone only with consent |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |

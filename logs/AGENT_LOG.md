@@ -272,3 +272,13 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** In review (PR 120, draft)
 - **Evidence:** `Tests: 202 passed`, 9 browser tests, run 52976982560. The Manager looked at the pictures of the faculty and Super Admin pages in both looks.
 - **Not checked:** keyboard use, the menu in a browser for volunteer, coordinator and university admin.
+
+### [2026-12-31] Manager · T62 · Merge and live update
+- **Status:** DONE, approved by the owner.
+- **Evidence:** PR 119 merged (`bac9947`) with all checks green on `239fe7b` (877 database tests, 179 app tests, 9 browser tests, run 52979074521). Dry run 52983148895 listed only `20270110000001`; db-deploy 52983287923 made a backup and applied it.
+- **Known limits:** refused adds do not count toward the 50 a day; `person_not_verified` shows that an account exists; simultaneous calls not tested.
+
+### [2026-12-31] frontend-dev (Sonnet) · T58 part 2 · Review fixes
+- **Status:** In review (PR 120, draft)
+- **Evidence:** run 52981752399 on `52f496c`: 221 app tests, 729 database tests, 9 browser tests. The Manager looked at the new pictures of the Super Admin and department admin (computer) and faculty (phone).
+- **Not checked in a real browser:** the waiting count, the "Institute admin" title, widths from 860 to 1107 px.
