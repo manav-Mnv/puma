@@ -1,9 +1,10 @@
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { LegalLinks } from '@/components/legal';
 import { ListRow } from '@/components/list-row';
 import { Pile } from '@/components/pile';
@@ -11,8 +12,9 @@ import { Card, Notice } from '@/components/screen';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, MaxContentWidth, Paint, Radius, ReadingWidth, Spacing, Themes } from '@/constants/theme';
-import { ThemeScope } from '@/hooks/use-theme';
+import { BottomTabInset, MaxContentWidth, Radius, ReadingWidth, Spacing, Themes } from '@/constants/theme';
+import { setDarkMode, useDarkMode } from '@/hooks/use-dark-mode';
+import { ThemeScope, useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useDeleteMyAccount, useSignOut } from '@/lib/api/auth';
 import { useMyBadges } from '@/lib/api/badges';
@@ -100,6 +102,39 @@ function MyPile({ wide }: { wide: boolean }) {
   );
 }
 
+/** Drawn like the rows above it. The whole row is the switch. */
+function DarkModeRow() {
+  const dark = useDarkMode();
+  const theme = useTheme();
+  const toggle = () => setDarkMode(!dark);
+
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: dark }}
+      aria-checked={dark}
+      accessibilityLabel={strings.profile.darkMode}
+      onPress={toggle}
+      // Browsers press a switch with Space too; React Native Web only does Enter by itself.
+      {...(Platform.OS === 'web' && {
+        onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+          if (e.key !== ' ') return;
+          e.preventDefault();
+          toggle();
+        },
+      })}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundElement }]}>
+      <View style={[styles.rowIcon, { backgroundColor: theme.backgroundElement }]}>
+        <Icon name="moon" size={20} />
+      </View>
+      <ThemedText style={styles.rowLabel}>{strings.profile.darkMode}</ThemedText>
+      <View style={[styles.track, { borderColor: theme.text, backgroundColor: dark ? theme.primary : 'transparent' }]}>
+        <View style={[styles.knob, dark ? [styles.knobOn, { backgroundColor: theme.onPrimary }] : { backgroundColor: theme.text }]} />
+      </View>
+    </Pressable>
+  );
+}
+
 function DeleteAccountSection() {
   const [confirming, setConfirming] = useState(false);
   const del = useDeleteMyAccount();
@@ -149,16 +184,19 @@ export default function ProfileScreen() {
   const signOut = useSignOut();
   const access = usePortalAccess();
   const unread = useUnreadCount();
+  const dark = useDarkMode();
+  const theme = useTheme();
 
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
       <SafeAreaView style={styles.flex} edges={['top']}>
         <ScrollView
           contentContainerStyle={wide ? styles.scrollWide : styles.scroll}
           keyboardShouldPersistTaps="handled">
           <MyPile wide={wide} />
-          <ThemeScope value={Themes.paper}>
-            <View style={[styles.sheet, wide && styles.sheetWide]}>
+          {/* A white sheet when light, the dark card colour when dark. */}
+          <ThemeScope value={dark ? null : Themes.paper}>
+            <View style={[styles.sheet, { backgroundColor: theme.card }, wide && styles.sheetWide]}>
               <View style={styles.sheetInner}>
                 <View>
                   {access.isAD ? (
@@ -169,6 +207,7 @@ export default function ProfileScreen() {
                   ) : null}
                   <ListRow icon="award" label={strings.certificate.myCertificates} href="/certificates" />
                   <ListRow icon="bell" label={strings.inbox.title} count={unread} href="/inbox" />
+                  <DarkModeRow />
                 </View>
                 {unverified ? <LinkParulEmail /> : null}
                 {Platform.OS === 'web' ? (
@@ -198,7 +237,7 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  page: { flex: 1, backgroundColor: Paint.yellow },
+  page: { flex: 1 },
   scroll: { flexGrow: 1 },
   scrollWide: { flexGrow: 1, flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.four },
   pile: { height: 460 },
@@ -207,7 +246,6 @@ const styles = StyleSheet.create({
   words: { padding: 20, paddingTop: Spacing.four, gap: Spacing.one, alignItems: 'flex-start', pointerEvents: 'none' },
   sheet: {
     flexGrow: 1,
-    backgroundColor: Paint.white,
     borderTopLeftRadius: Radius.surface,
     borderTopRightRadius: Radius.surface,
     padding: 20,
@@ -216,4 +254,19 @@ const styles = StyleSheet.create({
   },
   sheetWide: { flex: 1, paddingBottom: Spacing.four, paddingTop: Spacing.four },
   sheetInner: { width: '100%', maxWidth: ReadingWidth, gap: Spacing.three },
+  row: {
+    minHeight: 60,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderRadius: Radius.control,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    marginHorizontal: -Spacing.two,
+  },
+  rowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { flex: 1, fontWeight: 700 },
+  track: { width: 52, height: 30, borderRadius: Radius.pill, borderWidth: 2, padding: 3 },
+  knob: { width: 20, height: 20, borderRadius: 10 },
+  knobOn: { alignSelf: 'flex-end' },
 });

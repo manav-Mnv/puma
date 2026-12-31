@@ -7,6 +7,9 @@ import { strings } from '@/lib/strings';
 // The projector page is seen by a whole hall and gets its own.
 const PICK_LINE = `document.documentElement.dataset.line=/\\/display\\/?$/.test(location.pathname)?'projector':Math.floor(Math.random()*${strings.common.waiting.length})`;
 
+// The dark look, saved by hooks/use-dark-mode, applied before the first paint. The colour is night.background.
+const PICK_LOOK = `try{if(localStorage.getItem('edge.dark')==='1'){document.documentElement.dataset.look='dark';document.querySelector('meta[name="theme-color"]').content='#063B29'}}catch(e){}`;
+
 // Web document shell: makes EDGE installable (Add to Home Screen) on iPhone and Android.
 export default function Root({ children }: PropsWithChildren) {
   return (
@@ -24,6 +27,7 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-title" content="EDGE" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <script dangerouslySetInnerHTML={{ __html: PICK_LINE }} />
+        <script dangerouslySetInnerHTML={{ __html: PICK_LOOK }} />
         <ScrollViewStyleReset />
       </head>
       <body>{children}</body>

@@ -15,6 +15,9 @@ export const Paint = {
 
 const day = {
   text: '#101010',
+  /** Text inside a field. Fields are `card`, also on screens whose own text is white. */
+  ink: '#101010',
+  placeholder: '#6B6B6B',
   textSecondary: '#46411F',
   background: '#FFD60A',
   /** Chips, notices and quiet buttons on top of the background. */
@@ -22,6 +25,8 @@ const day = {
   backgroundSelected: '#FFF1A3',
   /** White surfaces: text fields, sheets, the ticket. */
   card: '#FFFFFF',
+  /** Edge of a field that is not in use. */
+  fieldBorder: '#FFFFFF',
   border: '#101010',
   primary: '#101010',
   link: '#101010',
@@ -37,6 +42,30 @@ const day = {
 export type Theme = typeof day;
 export type ThemeColor = keyof Theme;
 
+/** The dark look: the old green. Chosen in the profile, see hooks/use-dark-mode. */
+export const night: Theme = {
+  text: '#FDF3DC',
+  ink: '#FDF3DC',
+  placeholder: '#CFD9C4',
+  textSecondary: '#CFD9C4',
+  background: '#063B29',
+  backgroundElement: '#0D5A3F',
+  backgroundSelected: '#14694B',
+  card: '#0A4A34',
+  fieldBorder: '#8FB5A0',
+  border: '#FDF3DC',
+  primary: '#F2B552',
+  link: '#F2B552',
+  onPrimary: '#1D1204',
+  accent: '#FF3B1F',
+  success: '#B8F2D1',
+  successSoft: '#0F6B46',
+  warning: '#FFE0A3',
+  warningSoft: '#4F4A1C',
+  danger: '#FFC3B8',
+  dangerSoft: '#6B2A1C',
+};
+
 const onColour = (background: string, soft: string): Theme => ({
   ...day,
   text: '#FFFFFF',
@@ -50,7 +79,7 @@ const onColour = (background: string, soft: string): Theme => ({
   onPrimary: '#101010',
 });
 
-/** One look, no dark mode. The others are for moments: a camera, a yes, a no. */
+/** `day` is the light look. The others never change: white paper, a camera, a yes, a no. */
 export const Themes = {
   day,
   paper: { ...day, background: '#FFFFFF', backgroundElement: '#F1F0EA', backgroundSelected: '#F1F0EA' },

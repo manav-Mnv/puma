@@ -32,14 +32,16 @@ const CLUB_TONE: Record<string, 'info' | 'success' | 'warning' | 'danger'> = {
   archived: 'danger',
 };
 
-/** AD / HOD portal (/ad): approvals, clubs and events for the AD's department only. */
+/** AD / HOD portal (/ad): approvals, clubs and events for the AD's scopes. */
 export default function AdScreen() {
   const access = usePortalAccess();
-  const enabled = access.isAD && !access.needsDepartment;
+  const departmentIds = access.departmentIds ?? (access.departmentId != null ? [access.departmentId] : []);
+  const instituteIds = access.instituteIds ?? [];
+  const enabled = access.isAD && !access.needsDepartment && !access.scopeError;
   const departments = useDepartments();
   const queue = useReviewQueue(enabled);
   const clubs = useClubs();
-  const events = useDepartmentEvents(access.isAD ? access.departmentId : null);
+  const events = useDepartmentEvents(access.isAD && !access.scopeError ? departmentIds : null);
 
   if (!access.isAD) {
     return (
@@ -49,15 +51,26 @@ export default function AdScreen() {
     );
   }
 
-  const departmentName = departments.data?.find((d) => d.id === access.departmentId)?.label;
-  const departmentClubs =
-    access.departmentId == null ? [] : (clubs.data ?? []).filter((c) => c.department_id === access.departmentId);
+  const departmentNames = departmentIds
+    .map((id) => departments.data?.find((d) => d.id === id)?.label)
+    .filter((label): label is string => Boolean(label));
+  const departmentName = departmentNames.length ? departmentNames.join(', ') : undefined;
+  const departmentClubs = (clubs.data ?? []).filter(
+    (c) =>
+      (c.department_id != null && departmentIds.includes(c.department_id)) ||
+      (c.institute_id != null && instituteIds.includes(c.institute_id)),
+  );
 
   return (
     <Screen title={t.title}>
       {departmentName ? <ThemedText themeColor="textSecondary">{t.department(departmentName)}</ThemedText> : null}
 
-      {access.needsDepartment ? (
+      {access.scopeError ? (
+        <>
+          <Notice tone="danger">{errorMessage(access.scopeError)}</Notice>
+          <Button label={strings.common.retry} variant="secondary" onPress={() => void access.refetchScopes?.()} />
+        </>
+      ) : access.needsDepartment ? (
         <Notice tone="warning">{strings.portal.approverNoDepartment}</Notice>
       ) : (
         <>
