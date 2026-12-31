@@ -1,5 +1,5 @@
 import { router, type Href } from 'expo-router';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,7 +14,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { BottomTabInset, MaxContentWidth, Radius, ReadingWidth, Spacing, Themes } from '@/constants/theme';
 import { setDarkMode, useDarkMode } from '@/hooks/use-dark-mode';
-import { ThemeScope, useTheme } from '@/hooks/use-theme';
+import { OfficeLook, ThemeScope, useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useDeleteMyAccount, useSignOut } from '@/lib/api/auth';
 import { useMyBadges } from '@/lib/api/badges';
@@ -186,6 +186,9 @@ export default function ProfileScreen() {
   const unread = useUnreadCount();
   const dark = useDarkMode();
   const theme = useTheme();
+  // Beside the staff menu `card` is grey, which would swallow the circles and cards on the sheet.
+  const beside = use(OfficeLook);
+  const sheet = beside && !dark ? Themes.paper.background : theme.card;
 
   return (
     <View style={[styles.page, { backgroundColor: theme.background }]}>
@@ -196,7 +199,7 @@ export default function ProfileScreen() {
           <MyPile wide={wide} />
           {/* A white sheet when light, the dark card colour when dark. */}
           <ThemeScope value={dark ? null : Themes.paper}>
-            <View style={[styles.sheet, { backgroundColor: theme.card }, wide && styles.sheetWide]}>
+            <View testID="profile-sheet" style={[styles.sheet, { backgroundColor: sheet }, wide && styles.sheetWide]}>
               <View style={styles.sheetInner}>
                 <View>
                   {access.isAD ? (

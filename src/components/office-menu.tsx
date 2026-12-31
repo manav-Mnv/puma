@@ -7,12 +7,12 @@ import { Badge } from './badge';
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
-import { MenuPaint, Radius } from '@/constants/theme';
+import { MenuPaint, MenuWidth, Paint, Radius } from '@/constants/theme';
 import { useDarkMode } from '@/hooks/use-dark-mode';
 import { useStaffMenu } from '@/hooks/use-staff-menu';
 import { OfficeLook } from '@/hooks/use-theme';
 import { WORDMARK } from '@/lib/design/badge';
-import type { MenuItem, MenuKey } from '@/lib/staff-menu';
+import { currentHref, type MenuItem, type MenuKey } from '@/lib/staff-menu';
 import { strings } from '@/lib/strings';
 
 const t = strings.office;
@@ -36,9 +36,6 @@ const EDGE = [1, 3, 0, 2].map((i) => WORDMARK[i]);
 /** Pages that fill the whole window: the projector screen and the pages anyone may read. */
 const NO_MENU = /^\/(sign-in|onboarding|verify|privacy|terms|delete-account)|\/display\/?$/;
 
-const isCurrent = (path: string, href: string) =>
-  href === '/' ? path === '/' || path.startsWith('/event/') : path === href || path.startsWith(`${href}/`);
-
 export function OfficeFrame({ children }: PropsWithChildren) {
   // A device never changes its platform, so this never remounts the page.
   return Platform.OS === 'web' ? <WebFrame>{children}</WebFrame> : <>{children}</>;
@@ -46,23 +43,24 @@ export function OfficeFrame({ children }: PropsWithChildren) {
 
 function WebFrame({ children }: PropsWithChildren) {
   const path = usePathname();
-  const { items, title, place } = useStaffMenu();
+  const { items, waiting, title, place } = useStaffMenu();
   const on = items.length > 0 && !NO_MENU.test(path);
   // Always the same tree, so a resized window keeps the page it was on.
   return (
     <OfficeLook value={on}>
       <View style={styles.frame}>
-        {on ? <Menu path={path} items={items} title={title} place={place} /> : null}
+        {on ? <Menu path={path} items={items} waiting={waiting} title={title} place={place} /> : null}
         <View style={styles.page}>{children}</View>
       </View>
     </OfficeLook>
   );
 }
 
-type MenuProps = { path: string; items: MenuItem[]; title: string; place: string | null };
+type MenuProps = { path: string; items: MenuItem[]; waiting: number; title: string; place: string | null };
 
-function Menu({ path, items, title, place }: MenuProps) {
+function Menu({ path, items, waiting, title, place }: MenuProps) {
   const paint = MenuPaint[useDarkMode() ? 'dark' : 'light'];
+  const current = currentHref(path, items);
   return (
     <View style={[styles.menu, { backgroundColor: paint.ground }]} role="navigation" aria-label={t.menu}>
       <ScrollView contentContainerStyle={styles.scroll}>
@@ -72,9 +70,11 @@ function Menu({ path, items, title, place }: MenuProps) {
           ))}
         </View>
         <View style={styles.who}>
-          <ThemedText type="heading" style={{ color: paint.ink }}>
-            {title}
-          </ThemedText>
+          {title ? (
+            <ThemedText type="heading" style={{ color: paint.ink }}>
+              {title}
+            </ThemedText>
+          ) : null}
           {place ? (
             <ThemedText type="small" style={{ color: paint.ink }}>
               {place}
@@ -82,14 +82,19 @@ function Menu({ path, items, title, place }: MenuProps) {
           ) : null}
         </View>
         {items.map((item) => (
-          <Entry key={item.href} item={item} current={isCurrent(path, item.href)} />
+          <Entry
+            key={item.href}
+            item={item}
+            current={item.href === current}
+            count={item.key === 'approvals' ? waiting : 0}
+          />
         ))}
       </ScrollView>
     </View>
   );
 }
 
-function Entry({ item, current }: { item: MenuItem; current: boolean }) {
+function Entry({ item, current, count }: { item: MenuItem; current: boolean; count: number }) {
   const paint = MenuPaint[useDarkMode() ? 'dark' : 'light'];
   const [hovered, setHovered] = useState(false);
   const ink = current ? paint.onChosen : paint.ink;
@@ -99,7 +104,7 @@ function Entry({ item, current }: { item: MenuItem; current: boolean }) {
     <Link href={item.href as Href} asChild>
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={label}
+        accessibilityLabel={count ? `${label}, ${count}` : label}
         aria-current={current ? 'page' : undefined}
         onHoverIn={() => setHovered(true)}
         onHoverOut={() => setHovered(false)}
@@ -110,6 +115,13 @@ function Entry({ item, current }: { item: MenuItem; current: boolean }) {
         ])}>
         <Icon name={ICONS[item.key]} size={22} color={ink} />
         <ThemedText style={[styles.label, { color: ink }]}>{label}</ThemedText>
+        {count ? (
+          <View style={styles.count}>
+            <ThemedText type="smallBold" style={{ color: Paint.ink }}>
+              {count}
+            </ThemedText>
+          </View>
+        ) : null}
       </Pressable>
     </Link>
   );
@@ -118,11 +130,12 @@ function Entry({ item, current }: { item: MenuItem; current: boolean }) {
 const styles = StyleSheet.create({
   frame: { flex: 1, flexDirection: 'row' },
   page: { flex: 1, minWidth: 0 },
-  menu: { width: 248 },
+  menu: { width: MenuWidth },
   scroll: { paddingHorizontal: 14, paddingTop: 24, paddingBottom: 16, gap: 4 },
   brand: { flexDirection: 'row', paddingHorizontal: 6, alignSelf: 'flex-start' },
   overlap: { marginLeft: -5 },
   who: { paddingHorizontal: 10, paddingVertical: 18, gap: 2 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, paddingHorizontal: 18, borderRadius: Radius.pill },
   label: { flex: 1, fontWeight: 500 },
+  count: { minWidth: 28, height: 28, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: Paint.red },
 });

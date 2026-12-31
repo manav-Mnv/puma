@@ -136,5 +136,7 @@ export const Radius = { small: 8, control: 18, surface: 34, pill: 99 } as const;
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 100;
 /** From this width up: header instead of tab bar, two columns instead of one. */
 export const Wide = 860;
+/** The staff left menu. It shows from Wide plus this, so the page beside it stays wide. */
+export const MenuWidth = 248;
 export const MaxContentWidth = 1160;
 export const ReadingWidth = 560;
