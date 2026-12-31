@@ -240,8 +240,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Next:** T57 after the owner's yes.
 
 ### [2026-12-31] Manager (Claude Code) · T57 · Live database up to date
-- **Status:** PRs 113 and 114 DONE, PR 111 waiting for its checks
-- **Did:** Owner approved. Merged 113 (`8a386e7`), ran `db-deploy` production (4 migrations), merged 114 (`c455411`), ran it again (1 migration), re-ran the website deploy. Opus review of 111 found a duplicate text key; fixed in `bff641a`.
+- **Status:** DONE
+- **Did:** Owner approved. Merged 113 (`8a386e7`), ran `db-deploy` production (4 migrations), merged 114 (`c455411`), ran it again (1 migration), re-ran the website deploy. Opus review of 111 found a duplicate text key; fixed in `bff641a`, all checks green (run 52966094553), merged (`e663802`), website deployed (run 52973724126).
 - **Evidence:** db-deploy runs 52962047847 and 52962622809 success, backups uploaded; deploy run 52962616271 failed first on the new check, as designed, then passed; live sign-in page answers 200.
 - **Not checked:** signed-in pages on the live website.
 
@@ -252,5 +252,5 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2026-12-31] frontend-dev (Sonnet) · T58 part 1 · Dark mode
 - **Status:** In review (PR 118, draft)
-- **Evidence:** Manager re-run: `tsc --noEmit` clean, `Test Suites: 26 passed`, `Tests: 157 passed`. Added `e2e/looks.spec.ts` for the click-through.
+- **Evidence:** first version: `Tests: 157 passed`, 7 browser tests (run 52965622889). The Manager looked at the pictures of every role at both sizes in both looks. Opus review: one blocker, a duplicate ticket turned the scan screen green in dark mode. Fixed with a failing test first, with the field edges, the empty badge and the phone status icons. Result of the final run: see PR 118.
 - **Not checked:** a real phone, the Android and iPhone apps.

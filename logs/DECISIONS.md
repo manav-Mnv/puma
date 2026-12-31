@@ -103,7 +103,7 @@
 - **Consequences:** new column (T49); the privacy page must list gender.
 
 ## ADR-021 (2026-12-30): old and new roles side by side
-- **Status:** Proposed (needs the project owner).
+- **Status:** Accepted by the project owner on 2026-12-31. The old app part is replaced by ADR-023.
 - **Decision:** `attendance` keeps one row per registration and days live in `attendance_days`. Admin scope lives in `admin_scopes`; `profiles.role` and `department_id` stay a mirror for the old APK. Old functions are removed when the old APK is withdrawn.
 - **Defaults taken until the owner answers:** existing university-wide Admins keep their powers but cannot approve university-level events; old `create_event` still publishes directly for staff; the old app is refused on events with required questions; an institute admin may approve departments inside it; an issued certificate is never withdrawn; a certificate needs at least one check-in; organisers do not see gender; volunteers see no student ID.
 
@@ -125,8 +125,18 @@ Added after the second review (migration 20270107000001):
 
 After the second reviews: an old Admin cannot change the role of an institute Admin; nobody reviews a draft; an approver may edit the days of a started approved event; days cannot be moved into the past; `complete_signup` refuses staff (`already_staff`).
 
+## ADR-022 (2026-12-31): an unverified account counts as a guest
+- **Decision (owner):** until a Parul email is linked, a non-staff account can register only for events that allow guests and earns no points (`20270108000001`). Amends ADR-004 Path B.
+- **Why:** typing any unused student ID opened student-only events.
+- **Effect:** existing ID-only students are included.
+
+## ADR-023 (2026-12-31): the old app is dropped
+- **Status:** Accepted by the project owner.
+- **Decision:** the old Android app does not need to keep working. The app may be rebuilt. New work carries no compatibility for it.
+- **Consequences:** the old functions, `profiles.role` and `department_id` mirrors, and direct publishing through `create_event` can be removed in a later migration, after no screen calls them. The other ADR-021 defaults stand.
+
 ## ADR-024 (2026-12-31): the new design replaces the old one
-- **Status:** Accepted by the project owner. Numbers 022 and 023 are used by PR 114, which is still open.
+- **Status:** Accepted by the project owner. Numbers 022 and 023 came with PR 114.
 - **Decision:** the design on the local branch `demo/web-redesign`, commit `11e9d92`, is the design of the real app.
   - Staff on the web get a left menu. The items depend on the person's role.
   - Students, and everyone on a phone, keep the yellow pile design of ADR-015. The badges and the one light theme of ADR-015 stay.
