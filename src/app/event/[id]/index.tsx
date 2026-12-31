@@ -327,8 +327,9 @@ export default function EventDetailScreen() {
   const mutationError = register.error ?? cancel.error;
 
   const asked = (questions.data ?? []).filter((q) => !q.archived_at);
+  // Not `data!.id`: the React Compiler reads that while drawing, before the event has loaded.
   const registerInput = () =>
-    asked.length ? { eventId: data!.id!, answers: readAnswers(asked, answers).answers } : data!.id!;
+    asked.length ? { eventId: id, answers: readAnswers(asked, answers).answers } : id;
 
   function onRegisterPress() {
     if (!data?.id) return;
