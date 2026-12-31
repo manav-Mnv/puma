@@ -12,9 +12,10 @@ const PICK_LOOK = `try{if(localStorage.getItem('edge.dark')==='1'){document.docu
 
 // While a new version is being published, this page can ask for a script the server does not have. The
 // answer is then a web page, which is not a script, so the app never starts. Load the page again after
-// 1, 2, 4 and 8 seconds, then stop. The count is kept in history.state: it survives a reload, works when
-// storage is blocked, and the router replaces it as soon as the app starts. Errors after the start are ignored.
-const RETRY = `(function(){function failed(e){if(!/\\/_expo\\/static\\/js\\/web\\/entry-/.test(e.filename||e.target.src)||e.filename&&!(e.error instanceof SyntaxError))return;done();var n=history.state&&history.state.retry||0;if(n<4){history.replaceState(Object.assign({},history.state,{retry:n+1}),'');setTimeout(function(){location.reload()},1000<<n)}}function done(){removeEventListener('error',failed,true)}addEventListener('error',failed,true);addEventListener('DOMContentLoaded',done)})()`;
+// 1, 2, 4 and 8 seconds, then stop. Without internet, wait until it is back instead. The count is kept in
+// history.state: it survives a reload, works when storage is blocked, and the router replaces it as soon as
+// the app starts. Errors after the start are ignored.
+const RETRY = `(function(){function failed(e){if(!/\\/_expo\\/static\\/js\\/web\\/entry-/.test(e.filename||e.target.src)||e.filename&&!(e.error instanceof SyntaxError))return;done();var n=history.state&&history.state.retry||0;if(n<4){history.replaceState(Object.assign({},history.state,{retry:n+1}),'');var again=function(){location.reload()};navigator.onLine?setTimeout(again,1000<<n):addEventListener('online',again)}}function done(){removeEventListener('error',failed,true)}addEventListener('error',failed,true);addEventListener('DOMContentLoaded',done)})()`;
 
 // Web document shell: makes EDGE installable (Add to Home Screen) on iPhone and Android.
 export default function Root({ children }: PropsWithChildren) {

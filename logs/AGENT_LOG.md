@@ -291,5 +291,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** In review (draft PR, branch `feat/T59-deploy-recover`)
 - **Cause:** on the live website a missing `entry-<hash>.js` answers `200 text/html`. The browser runs that page as a script and stops with `Unexpected token '<'`.
 - **Fix:** a short script in `src/app/+html.tsx` loads the page again after 1, 2, 4 and 8 seconds, then stops. Only for the main script, and only before the app has started.
-- **Evidence:** four browser tests in `e2e/deploy-recover.spec.ts`. Before the fix (live website): `2 failed, 2 passed`. After it (local build): `4 passed`.
+- **Evidence:** first version: `2 failed, 2 passed` before the fix (live website), all four CI checks green on `98bbd08`.
+- **Review by Antigravity (asked for by the owner): fix first.** Real: without internet and without a saved script the page reloaded 4 times for nothing. Now it waits for the internet and then starts. New tests: no answer, a visitor with the saved website, a script with a bug, and this offline case (failed first with 3 loads instead of 1). Local: `8 passed`.
+- **Correction:** the first offline test proved nothing. Playwright's offline switch and routes do not reach the service worker, so the worker was still online. The tests now change the worker's own `fetch`.
 - **Not checked:** a real deploy, Safari and Firefox, a real phone. After the last try the loading page stays without a message. A wrong answer for the style file or a script loaded later is not covered.
+- **Later, `public/sw.js` (older than this change):** `saveHome` can save a newer home page than the saved files, so the next offline visit has no script.
