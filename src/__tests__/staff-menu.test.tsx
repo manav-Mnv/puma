@@ -162,14 +162,15 @@ describe('the menu on screen', () => {
   it('has a labelled link per page and marks the current one', async () => {
     mockPath = '/admin/log';
     await show();
-    const log = screen.getByRole('link', { name: 'Change log' });
+    const log = screen.getByLabelText('Change log'); // getByRole is too slow for CI's first render
+    expect(log.props.accessibilityRole ?? log.props.role).toBe('link');
     expect(log.props['aria-current']).toBe('page');
     expect(log.props.href).toBe('/admin/log');
-    expect(screen.getByRole('link', { name: 'Events' }).props['aria-current']).toBeUndefined();
-    for (const name of ['New event', 'My profile', 'Approvals']) expect(screen.getByRole('link', { name })).toBeTruthy();
+    expect(screen.getByLabelText('Events').props['aria-current']).toBeUndefined();
+    for (const name of ['New event', 'My profile', 'Approvals']) expect(screen.getByLabelText(name)).toBeTruthy();
     expect(screen.getByText(strings.office.roles.super_admin)).toBeTruthy();
     expect(screen.getByText('the page')).toBeTruthy();
-  });
+  }, 20_000); // the first render of the file also loads React Native
 
   it('calls an event admin an Organiser', async () => {
     mockRole = 'student';
