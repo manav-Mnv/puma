@@ -12,6 +12,8 @@ let mockQuestionRows: unknown[] = [];
 let mockRuns = true;
 let mockDayRows: unknown[] = [];
 let mockUuid = 0;
+let mockClubs: { id: string; name: string }[] = [];
+let mockOld: unknown[] = [];
 
 const record = (name: string, result: (input: unknown) => unknown) => ({
   mutateAsync: async (input: unknown) => {
@@ -49,7 +51,11 @@ jest.mock('@/lib/api/questions', () => ({
   useEventQuestions: () => mockRead(mockQuestionRows),
   useSetEventQuestions: () => record('questions', () => []),
 }));
-jest.mock('@/lib/api/portal', () => ({ useMyApprovedClubs: () => [], useMyEvents: () => mockRead([]) }));
+jest.mock('@/lib/api/portal', () => ({
+  useClubs: () => mockRead([]),
+  useMyApprovedClubs: () => mockClubs,
+  useMyEvents: () => mockRead(mockOld),
+}));
 jest.mock('@/lib/api/profile', () => ({
   useMyProfile: () => ({ data: { role: mockRole, department_id: 4, institute_id: null } }),
   useInstitutes: () => mockRead([]),
@@ -74,6 +80,8 @@ beforeEach(() => {
   mockRuns = true;
   mockDayRows = [];
   mockUuid = 0;
+  mockClubs = [];
+  mockOld = [];
 });
 
 const show = (eventId?: string) =>
@@ -184,6 +192,63 @@ describe('the new event form', () => {
     expect(input('update')).toMatchObject({ seat_limit: 30, starts_at: '2099-05-01T04:30:00+00:00' });
     expect(screen.getByText('Your changes are saved')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Save as draft' })).toBeNull();
+  });
+
+  it('warns that a change to an open event needs approval again, unless this person can publish at once', async () => {
+    mockExisting = {
+      id: 'e1',
+      title: 'Robo Race',
+      status: 'published',
+      creator_id: 'me',
+      starts_at: '2099-05-01T04:30:00+00:00',
+      ends_at: '2099-05-01T06:30:00+00:00',
+      organizer_name: 'Prof Mehta',
+    };
+    await show('e1');
+    expect(screen.getByText(/sends it back for approval/)).toBeTruthy();
+    await press('Step 4: Check and send');
+    expect(screen.queryByText(/The event stays open/)).toBeNull();
+  });
+
+  it('keeps the host once a create has been tried', async () => {
+    mockClubs = [{ id: 'c1', name: 'Robotics' }];
+    await show();
+    await aboutAndPlace();
+    await press('Next');
+    mockFail = 'create';
+    await press('Send for approval');
+    await press('Change About');
+    expect(screen.queryByRole('radio', { name: 'Robotics' })).toBeNull();
+  });
+
+  it('copies the host of an old event', async () => {
+    mockClubs = [{ id: 'c1', name: 'Robotics' }];
+    mockOld = [{ id: 'old', title: 'Last year', status: 'completed', club_id: 'c1' }];
+    await show();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Last year' }));
+    expect(screen.getByRole('radio', { name: 'Robotics' }).props.accessibilityState).toMatchObject({ checked: true });
+  });
+
+  it('refuses fewer seats than are taken before writing anything', async () => {
+    mockExisting = {
+      id: 'e1',
+      title: 'Robo Race',
+      description: 'Bring a bot.',
+      venue: 'Hall 2',
+      status: 'published',
+      creator_id: 'me',
+      starts_at: '2099-05-01T04:30:00+00:00',
+      ends_at: '2099-05-01T06:30:00+00:00',
+      seat_limit: 30,
+      registered_count: 12,
+    };
+    await show('e1');
+    await press('Step 3: Sign-up');
+    await type('Number of seats', '5');
+    await press('Step 4: Check and send');
+    expect(screen.getByText(/fewer seats than the students already registered/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
+    expect(calls).toEqual([]);
   });
 
   it('does not open an event this person does not run', async () => {

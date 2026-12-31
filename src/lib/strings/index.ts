@@ -25,7 +25,6 @@ export const strings = {
   organizer: {
     title: 'Run this event',
     editNote: 'If you move the time or venue, everyone registered gets an alert.',
-    editClubNote: 'Changing the title, time or place sends this club event back to your AD for approval. Changing only the description needs no approval.',
     pendingApproval: 'Waiting for your AD to approve these changes.',
     edit: 'Edit event',
     save: 'Save changes',

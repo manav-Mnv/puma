@@ -230,6 +230,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Left off at:** n/a
 - **Next:** Manager check, commit, CI.
 - **Verification requested from Manager:** yes
+
 - **Manager verdict:** pending
 
 ### [2026-12-31] Manager (Claude Code) · T56 · Save the demo, archive the old look, plan the final app
@@ -309,6 +310,15 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Done:** staff events list on a wide screen, new event in four steps with draft and send for approval, students answer the host's questions when they register, institute admins see events of institute-wide clubs. `useCreateEvent` and `event-form.tsx` are gone. No database change.
 - **Evidence:** run by the Manager: typecheck and lint exit 0, 248 app tests in 31 suites passed.
 - **Not checked yet:** browser tests and page pictures (they run in CI). No tests for copying an old event, switching the host, the filter in `useStaffEvents`, or the institute fix in `ad.tsx`.
+
+### [2027-01-01] frontend-dev · T59a · Fix review findings
+- **Status:** DONE (not committed)
+- **Did:** fixed 12 review findings: event page id wiped on leaving the form, approval wording, stale form on edit, host errors and fallback, copied host, host lock, list refresh after sending, admin areas, seat check, phone wording, empty host name, page padding
+- **Files:** src/app/(tabs)/create.tsx, src/components/{event-wizard,tab-screen}.tsx, src/components/office/ui.tsx, src/lib/api/events.ts, src/lib/strings/{index,office}.ts, src/__tests__/{create-screen,event-wizard,events}.test.tsx
+- **Evidence:** typecheck and lint clean; `npx jest --maxWorkers=2` → 253 passed, 32 suites; the new focus/blur test fails without the fix
+- **Left off at:** browser tests not run (no servers)
+- **Next:** run e2e/golden-path.spec.ts
+- **Verification requested from Manager:** yes
 
 ### [2026-12-31] Claude Code (Manager) · T59a · Crash found by CI, fixed
 - **Cause:** `registerInput` in `src/app/event/[id]/index.tsx` used `data!.id!`. The React Compiler read it before the event had loaded, so every event page broke. Unit tests do not run the compiler. Run 53008181441: 20 browser tests passed, 1 failed (twice, same line).

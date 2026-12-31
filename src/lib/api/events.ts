@@ -171,7 +171,8 @@ export function useSubmitEvent() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => unwrap(supabase.rpc('submit_event', { p_event_id: eventId })),
-    onSuccess: ({ id }) => invalidate(client, ['my-events'], ['event', id], ['review-queue'], ['review-event', id]),
+    onSuccess: ({ id }) => invalidate(client,
+      ['my-events'], ['events'], ['department-events'], ['event', id], ['review-queue'], ['review-event', id]),
   });
 }
 

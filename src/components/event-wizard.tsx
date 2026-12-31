@@ -22,7 +22,7 @@ import { useDepartments } from '@/lib/api/admin';
 import { useEventDays, useSetEventDays } from '@/lib/api/days';
 import { useCanCreateEvents, useCreateEventDraft, useEvent, useSubmitEvent, useUpdateEvent, type FeedEvent } from '@/lib/api/events';
 import type { DayInput, EventDay, EventQuestion, QuestionInput } from '@/lib/api/platform.types';
-import { useMyApprovedClubs, useMyEvents } from '@/lib/api/portal';
+import { useClubs, useMyApprovedClubs, useMyEvents } from '@/lib/api/portal';
 import { useInstitutes, useMyProfile } from '@/lib/api/profile';
 import { useEventQuestions, useSetEventQuestions } from '@/lib/api/questions';
 import { useMyAdminDepartments, useMyAdminInstitutes, useMyRoles } from '@/lib/api/roles';
@@ -56,8 +56,10 @@ function Existing({ eventId, ...rest }: Props & { eventId: string }) {
   const days = useEventDays(eventId);
   const questions = useEventQuestions(eventId);
   const reads = [event, organizer, days, questions];
-  // A failed re-read must not throw away what is already typed.
-  const error = reads.find((r) => r.error && r.data === undefined)?.error;
+  const [opened, setOpened] = useState(false);
+  // The form copies what it is given once, so before it opens every read must be fresh and good.
+  // Once open, a failed or slow re-read must not throw away what is already typed.
+  const error = reads.find((r) => r.error && (!opened || r.data === undefined))?.error;
 
   if (error) {
     return (
@@ -67,11 +69,12 @@ function Existing({ eventId, ...rest }: Props & { eventId: string }) {
       </>
     );
   }
-  if (reads.some((r) => r.isPending)) return <SkeletonList />;
+  if (reads.some((r) => r.isPending || (!opened && r.isFetching && !r.isFetchedAfterMount))) return <SkeletonList />;
   if (!event.data || !organizer.data) return <NotAllowed />;
   if (event.data.status === 'completed' || event.data.status === 'cancelled') {
     return <Notice>{strings.errors.event_not_editable}</Notice>;
   }
+  if (!opened) setOpened(true);
   return <Form {...rest} existing={{ event: event.data, days: days.data ?? [], questions: questions.data ?? [] }} />;
 }
 
@@ -88,6 +91,16 @@ type Draft = {
 type Outcome = 'sent' | 'published' | 'saved' | 'changed' | 'waiting';
 
 const emptyDay: DayDraft = { date: '', start: '', end: '' };
+
+/** The host key of an event that exists; none for a whole-university one. */
+const hostKey = (e: FeedEvent) =>
+  e.club_id
+    ? `club:${e.club_id}`
+    : e.department_id
+      ? `department:${e.department_id}`
+      : e.institute_id
+        ? `institute:${e.institute_id}`
+        : null;
 
 function draftOf(existing?: Loaded): Draft {
   if (!existing) return { title: '', description: '', venue: '', seats: '', days: [emptyDay], questions: [] };
@@ -108,11 +121,12 @@ function draftOf(existing?: Loaded): Draft {
 const daysOf = (draft: Draft) => draft.days.map(dayInput).filter((d): d is DayInput => !!d);
 
 /** The areas and clubs this person can host for. */
-function useHosts(): { hosts: Host[]; loading: boolean } {
+function useHosts(): { hosts: Host[]; loading: boolean; error: unknown; retry: () => void } {
   const profile = useMyProfile().data;
   const role = profile?.role;
   const canCreate = useCanCreateEvents();
   const clubs = useMyApprovedClubs();
+  const allClubs = useClubs();
   const roles = useMyRoles(role === 'ad');
   const departments = useDepartments();
   const institutes = useInstitutes();
@@ -148,7 +162,14 @@ function useHosts(): { hosts: Host[]; loading: boolean } {
   }
   return {
     hosts: [...areas, ...clubs.map((c) => ({ key: `club:${c.id}`, label: c.name, club_id: c.id }))],
-    loading: role === 'ad' && roles.isPending,
+    loading: allClubs.isPending || (role === 'ad' && roles.isPending),
+    error:
+      (allClubs.data === undefined ? allClubs.error : null) ??
+      (role === 'ad' && roles.data === undefined ? roles.error : null),
+    retry: () => {
+      void allClubs.refetch();
+      if (role === 'ad') void roles.refetch();
+    },
   };
 }
 
@@ -160,11 +181,10 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
   const wide = useWide();
   const { session } = useSession();
   const userId = session?.user.id;
-  const profile = useMyProfile().data;
-  const isAD = profile?.role === 'ad';
-  const adminDepartments = useMyAdminDepartments(isAD).data ?? [];
-  const adminInstitutes = useMyAdminInstitutes(isAD).data ?? [];
-  const { hosts, loading } = useHosts();
+  const canCreate = useCanCreateEvents();
+  const adminDepartments = useMyAdminDepartments(canCreate).data ?? [];
+  const adminInstitutes = useMyAdminInstitutes(canCreate).data ?? [];
+  const { hosts, loading, error: hostsError, retry: retryHosts } = useHosts();
 
   // Made once, so a retry writes the same event again instead of a second one.
   const [id] = useState(() => existing?.event.id ?? randomUUID());
@@ -177,6 +197,8 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
   const [draft, setDraft] = useState(() => draftOf(existing));
   const [picked, setPicked] = useState<string | null>(null);
   const [created, setCreated] = useState(!!existing);
+  // A repeated create returns the first row, so the host cannot change after the first try.
+  const [locked, setLocked] = useState(false);
   const [step, setStep] = useState(0);
   const [problems, setProblems] = useState<string[]>([]);
   const [question, setQuestion] = useState('');
@@ -213,12 +235,16 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
     }));
   }
 
-  const host =
-    hosts.find((h) => h.key === picked) ??
-    hosts.find((h) => h.club_id && h.club_id === club) ??
-    hosts[0] ??
-    null;
-  const hostName = existing?.event.organizer_name ?? host?.label ?? '';
+  // Asked to host for a club this person cannot: nobody is chosen for them.
+  const clubGone = !existing && !picked && !!club && !hosts.some((h) => h.club_id === club);
+  const host = clubGone
+    ? null
+    : (hosts.find((h) => h.key === picked) ?? hosts.find((h) => h.club_id && h.club_id === club) ?? hosts[0] ?? null);
+  const savedKey = existing ? hostKey(existing.event) : null;
+  const hostName = existing
+    ? existing.event.organizer_name ||
+      (savedKey ? (hosts.find((h) => h.key === savedKey)?.label ?? t.yourArea) : t.wholeUniversity)
+    : (host?.label ?? '');
   const open = status === 'published';
   const waiting = status === 'pending';
   const atOnce = existing
@@ -269,13 +295,22 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
   /** What is still missing on a step, in words. */
   const missing = (d: Draft, at: number): string[] => {
     if (at === 0) {
-      return [d.title.trim().length < 3 && t.needName, !d.description.trim() && t.needAbout].filter((x) => x !== false);
+      return [
+        d.title.trim().length < 3 && t.needName,
+        !d.description.trim() && t.needAbout,
+        clubGone && t.needHost,
+      ].filter((x) => x !== false);
     }
     if (at === 1) {
       const words = { date: t.needDate, time: t.needTime, twice: t.twice, order: t.order, past: t.past };
       return [...dayProblems(d.days).map((p) => words[p]), ...(d.venue.trim().length < 2 ? [t.needPlace] : [])];
     }
-    if (at === 2) return parseSeats(d.seats) === undefined ? [t.needSeats] : [];
+    if (at === 2) {
+      const seats = parseSeats(d.seats);
+      if (seats === undefined) return [t.needSeats];
+      const taken = existing?.event.registered_count ?? 0;
+      return seats !== null && seats < taken ? [strings.errors.seat_limit_below_registered] : [];
+    }
     return [];
   };
 
@@ -331,6 +366,8 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
       tried.current = true;
       let now = status;
       if (!created) {
+        setLocked(true);
+        if (host) setPicked(host.key);
         const row = await create.mutateAsync({
           id,
           ...info,
@@ -372,9 +409,9 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
 
   if (outcome) {
     const words = {
-      sent: [t.sent, t.sentBody],
+      sent: [t.sent, office ? t.sentBody : t.sentBodyPhone],
       published: [t.published, t.publishedBody],
-      saved: [t.saved, t.savedBody],
+      saved: [t.saved, office ? t.savedBody : t.savedBodyPhone],
       changed: [t.changed, t.changedBody],
       waiting: [t.changed, t.waitingBody],
     }[outcome];
@@ -392,6 +429,14 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
   }
 
   if (loading) return <SkeletonList />;
+  if (!existing && hostsError) {
+    return (
+      <>
+        <Notice tone="danger">{errorMessage(hostsError)}</Notice>
+        <Button label={strings.common.retry} variant="secondary" onPress={retryHosts} />
+      </>
+    );
+  }
 
   const canDraft = !open && !waiting;
   const draftReady = draft.title.trim().length >= 3 && !missing(draft, 1).length;
@@ -406,7 +451,7 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
       {existing && open ? (
         <>
           <Notice>{strings.organizer.editNote}</Notice>
-          {existing.event.club_id ? <Notice tone="warning">{strings.organizer.editClubNote}</Notice> : null}
+          {atOnce ? null : <Notice tone="warning">{t.sendsBack}</Notice>}
         </>
       ) : null}
 
@@ -453,6 +498,8 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
                       const source = oldEvents.find((e) => e.id === from);
                       if (!source) return;
                       setCopyId(from);
+                      const key = hostKey(source);
+                      if (!locked && hosts.some((h) => h.key === key)) setPicked(key);
                       setCopied(null);
                       set({
                         title: source.title ?? '',
@@ -496,7 +543,8 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
                 value={draft.description}
                 onChangeText={(description) => set({ description })}
               />
-              {created || hosts.length < 2 ? (
+              {clubGone ? <Notice tone="warning">{t.clubGone}</Notice> : null}
+              {created || locked || (hosts.length < 2 && !clubGone) ? (
                 hostName ? <Fact label={t.host}>{hostName}</Fact> : null
               ) : (
                 <ChipGroup
@@ -655,7 +703,9 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
                     t.noQuestions}
                 </Fact>
               </Check>
-              {waiting ? null : <ThemedText>{open ? t.keeps : atOnce ? t.goesOut : t.goesTo}</ThemedText>}
+              {waiting ? null : (
+                <ThemedText>{open ? (atOnce ? t.keeps : t.sendsBack) : atOnce ? t.goesOut : t.goesTo}</ThemedText>
+              )}
             </>
           ) : null}
 
