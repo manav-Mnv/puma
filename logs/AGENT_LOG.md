@@ -366,6 +366,25 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Built:** button on the staff list of registered people (website only), `src/lib/google-sheets.ts`, ADR-026. Phone numbers go in only when ticked.
 - **Evidence:** 357 app tests in 41 suites and typecheck pass locally after the Opus review fixes; the review found nothing that blocks. Not tried with a real Google account.
 
+### [2027-01-01] Claude Code (Manager) · T59d · Merged, database changed, live
+- **Status:** with the owner's yes: staging rehearsal (run 53029236985), PR 128 merged as `d1875e6`, dry run (53030676663) showed only `20270111000001`, then backup and migration on the live database (53030771350), then `deploy` run again (53030663082).
+- **Evidence:** all four checks passed on `64cf25c`; deploy and smoke test passed; the live script has the certificates page and no call to `create_event`; the sign-in page opens in Chrome without errors.
+- **Not checked:** the new staff pages signed in on the live site; the camera on a real phone.
+
+### [2027-01-01] Claude Code · T60a · Approvals page built
+- **Status:** T60 split into T60a to T60e. The staff website has its own approvals page at `/ad` and `/manage` (list on the left, request on the right; approve asks first; send back needs a note). No database change.
+- **Evidence:** `tsc --noEmit` clean; jest 41 suites, 346 tests pass; `npm run lint` here reports only `no-undef` in the untouched `test/setup.js`. Database and browser tests run in GitHub CI.
+- **Not checked:** the page on the live site.
+
+### [2027-01-01] Claude Code · T60a · Opus review and fixes
+- **Status:** fixed: the open request is held while the list refreshes; rows lock while an answer saves; `/manage` sends staff who approve nothing to their events; "Answer this request" opens that event; offline and already-answered states; optional note on approval; "made" instead of "sent" date.
+- **Evidence:** jest 41 suites, 351 tests pass; `tsc --noEmit` clean; 10 of 14 approvals tests fail on the page as first pushed.
+- **Left for its own task:** `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
+
+### [2027-01-01] Claude Code · T60a · Checks green, waiting for the owner
+- **Evidence:** run 53036436053 on `39ce36d`: secrets, database, app and browser checks passed; approvals pictures for department admin and super admin look right in light and dark at 1280x800.
+- **Not checked:** the live site; the review fixes were not reviewed a second time.
+
 ### [2027-01-01] Claude Code · T59e · PR 129 live; sheet table design
 - PR 129 squash-merged into `main` as `dfb23ea` with the owner's yes; deploy passed (run 53036797075). The owner made a sheet on the live site.
 - Then built: own column order and a table design for the Sheet. No database change.

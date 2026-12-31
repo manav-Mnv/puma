@@ -18,6 +18,8 @@ jest.mock('expo-router', () => ({
   Link: ({ children }: { children: unknown }) => children,
 }));
 
+// The staff website's approvals page, which this file does not show, reads events.
+jest.mock('@/lib/api/events', () => ({ useReviewEvent: jest.fn() }));
 jest.mock('@/lib/api/admin', () => ({
   useDepartments: () => ({ data: [{ id: 7, label: 'CSE' }, { id: 9, label: 'Civil' }] }),
 }));
