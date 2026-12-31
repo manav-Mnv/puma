@@ -408,3 +408,13 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Also fixed:** the search could stop loading older pages when an answer came very fast (found by the new test).
 - **Evidence (local):** type check clean, 382 unit tests passed.
 - **Not checked:** the review fixes were not reviewed a second time.
+
+### [2027-01-01] Claude Code · T60b · Merged and live
+- **Status:** with the owner's yes, PR 132 squash-merged into `main` as `abb0a1f`. No database change.
+- **Evidence:** all four checks passed on `a882575` (run 53047899443); deploy passed (run 53049737133); the live script has the change log and profile texts.
+- **Not checked:** the two pages signed in on the live site.
+
+### [2027-01-01] Claude Code · T60c · Clubs, add a club, my club (staff website)
+- **Did:** staff versions of `/clubs`, `/manage/add-club` and `/club/[id]` with its team; phones and students keep the old pages. No database change. Draft PR 134.
+- **Opus review:** no security or data-loss fault. Seven findings fixed: member list stale after Join or Leave; offline buttons spun and sent later; add-club form lost typed text on a failed scope check; a Join recounted every club; failed scope check hid the team; old refusal stayed after Cancel; no retry or offline text on the club page.
+- **Not checked:** the review fixes were not reviewed a second time; Android not tried. Browser tests and pictures run only in GitHub CI.

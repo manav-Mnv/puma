@@ -1,15 +1,18 @@
 import { Link, router, useLocalSearchParams } from 'expo-router';
+import { use } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { EventCard } from '@/components/event-card';
 import { ListRow } from '@/components/list-row';
+import { OfficeClub } from '@/components/office/club';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
 import { ThemedText } from '@/components/themed-text';
 import { ReadingWidth, Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useDepartments } from '@/lib/api/admin';
 import {
@@ -27,7 +30,11 @@ import { errorMessage, strings } from '@/lib/strings';
 const t = strings.clubs;
 
 /** A club's own page: what is next, what it already did, and Join. Its team also creates events from here. */
-export default function ClubScreen() {
+export default function ClubRoute() {
+  return use(OfficeLook) ? <OfficeClub /> : <ClubScreen />;
+}
+
+function ClubScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const wide = useWide();
   const clubs = useClubs();

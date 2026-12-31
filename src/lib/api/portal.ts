@@ -214,7 +214,8 @@ export function useClubEvents() {
 
 export function useClubMemberCount(clubId: string) {
   return useQuery({
-    queryKey: ['clubs', 'members', clubId],
+    // Not under 'clubs': a Join would recount every club on the list.
+    queryKey: ['club-members', clubId],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('club_member_count', { p_club_id: clubId });
       rpcError(error);
@@ -256,13 +257,15 @@ export function useAddClub() {
 export function useToggleMembership() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
     mutationFn: async ({ clubId, join }: { clubId: string; join: boolean }) => {
       const { error } = join
         ? await supabase.rpc('join_club', { p_club_id: clubId })
         : await supabase.rpc('leave_club', { p_club_id: clubId });
       rpcError(error);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['clubs'] }),
+    onSuccess: (_, { clubId }) => invalidate(queryClient, ['clubs'], ['club-members', clubId], ['club-people', clubId]),
   });
 }
 
@@ -278,6 +281,7 @@ export function useClubPeople(clubId: string, enabled: boolean) {
 export function useSetClubTeam(clubId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({ userId, onTeam }: { userId: string; onTeam: boolean }) => {
       const { error } = await supabase.rpc('set_club_team', { p_club_id: clubId, p_user_id: userId, p_on_team: onTeam });
       rpcError(error);
@@ -302,6 +306,7 @@ export function useSetClubTeam(clubId: string) {
 export function useSetClubDepartment(clubId: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (departmentId: number) => {
       const { error } = await supabase.rpc('set_club_department', { p_club_id: clubId, p_department_id: departmentId });
       rpcError(error);
