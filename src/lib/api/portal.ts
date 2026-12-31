@@ -320,6 +320,8 @@ export function useReviewQueue(enabled: boolean) {
 export function useDecide() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
     mutationFn: async (args: { kind: string; id: string; approve: boolean; remarks?: string }) => {
       const { error } = await supabase.rpc('decide_request', {
         p_kind: args.kind,
@@ -332,6 +334,8 @@ export function useDecide() {
     onSuccess: (_, { id }) => invalidate(queryClient, ['review-queue'], ['review-event', id],
       ['can-review-event', id], ['department-events'], ['event', id], ['events'], ['my-events'],
       ['clubs'], ['change-log']),
+    // A refusal may mean somebody else answered first.
+    onError: () => invalidate(queryClient, ['review-queue']),
   });
 }
 

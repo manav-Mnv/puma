@@ -334,16 +334,16 @@ async function answers(browser: Browser, state: State) {
   await page.goto('/ad');
   const row = (title: string) => page.getByRole('button').filter({ hasText: `${title} ${run}` });
 
-  await row('Looks Talk').click();
-  await page.getByRole('button', { name: 'Approve', exact: true }).click();
-  await page.getByRole('button', { name: 'Yes, approve' }).click();
-  await expect(page.getByText(`You approved “Looks Talk ${run}”`)).toBeVisible();
-
   await row('Looks Trip').click();
   await page.getByRole('button', { name: 'Send back', exact: true }).click();
   await page.getByLabel('What should they change?').fill('Add who is going with them.');
   await page.getByRole('button', { name: 'Send back with this note' }).click();
   await expect(page.getByText(`You sent back “Looks Trip ${run}”`)).toBeVisible();
+
+  await row('Looks Talk').click();
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, approve' }).click();
+  await expect(page.getByText(`You approved “Looks Talk ${run}”`)).toBeVisible();
 
   await page.reload();
   await settled(page);
@@ -360,10 +360,11 @@ async function answers(browser: Browser, state: State) {
 test('staff who do not approve are refused the approvals page', async ({ browser }) => {
   const context = await open(browser, 'computer', faculty);
   const page = await context.newPage();
-  for (const path of ['/ad', '/manage']) {
-    await page.goto(path);
-    await expect(page.getByText('This page is not for your role')).toBeVisible();
-  }
+  await page.goto('/ad');
+  await expect(page.getByText('This page is not for your role')).toBeVisible();
+  // The old Manage address still has links to it: it leads to their events.
+  await page.goto('/manage');
+  await expect(page).toHaveURL((url) => url.pathname === '/');
   await context.close();
 });
 

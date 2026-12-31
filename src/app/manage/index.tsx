@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import { use } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -29,7 +29,13 @@ const STATUS_TONE: Record<string, 'info' | 'success' | 'warning' | 'danger'> = {
 /** Staff portal for events, plus Admin tools and global Admin approval queue (ADs use /ad). */
 // On the staff website this address is the approvals page of the left menu.
 export default function Manage() {
-  return use(OfficeLook) ? <OfficeApprovals /> : <ManagePortal />;
+  return use(OfficeLook) ? <OfficeManage /> : <ManagePortal />;
+}
+
+// Old links and back buttons lead here. For staff who approve nothing, their list of events is home.
+function OfficeManage() {
+  const { role, isReviewer } = usePortalAccess();
+  return role && !isReviewer ? <Redirect href="/" /> : <OfficeApprovals />;
 }
 
 function ManagePortal() {

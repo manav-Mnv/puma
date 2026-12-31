@@ -108,7 +108,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
       lead={<Badge badge={badgeFor(e.title ?? '')} size={92} onWhite />}
       action={
         reviews && e.status === 'pending' && approvals ? (
-          <Button label={t.review} onPress={() => router.navigate(approvals.href as Href)} />
+          <Button label={t.review} onPress={() => router.navigate(`${approvals.href}?request=event-${id}` as Href)} />
         ) : change ? (
           <Button label={label} variant={e.status === 'published' ? 'secondary' : 'primary'} onPress={edit} />
         ) : null

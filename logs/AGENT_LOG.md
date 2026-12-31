@@ -371,3 +371,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** T60 split into T60a to T60e. The staff website has its own approvals page at `/ad` and `/manage` (list on the left, request on the right; approve asks first; send back needs a note). No database change.
 - **Evidence:** `tsc --noEmit` clean; jest 41 suites, 346 tests pass; `npm run lint` here reports only `no-undef` in the untouched `test/setup.js`. Database and browser tests run in GitHub CI.
 - **Not checked:** the page on the live site.
+
+### [2027-01-01] Claude Code · T60a · Opus review and fixes
+- **Status:** fixed: the open request is held while the list refreshes; rows lock while an answer saves; `/manage` sends staff who approve nothing to their events; "Answer this request" opens that event; offline and already-answered states; optional note on approval; "made" instead of "sent" date.
+- **Evidence:** jest 41 suites, 351 tests pass; `tsc --noEmit` clean; 10 of 14 approvals tests fail on the page as first pushed.
+- **Left for its own task:** `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).

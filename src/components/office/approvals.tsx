@@ -1,4 +1,5 @@
 // Requests waiting for this person: the list on the left, the one being read on the right.
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -27,6 +28,11 @@ export function OfficeApprovals() {
   const access = usePortalAccess();
   const enabled = access.isReviewer && !access.needsDepartment && !access.scopeError;
   const queue = useReviewQueue(enabled);
+  const decide = useDecide();
+  const { busy, problem, setProblem, run } = useSaving();
+  // "Answer this request" on an event page says which one to open.
+  const { request } = useLocalSearchParams<{ request?: string }>();
+  const [asked, setAsked] = useState<string>();
   const [chosen, setChosen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
@@ -41,8 +47,25 @@ export function OfficeApprovals() {
   if (!access.isReviewer) return <NotAllowed />;
 
   const requests = queue.data ?? [];
-  const open = requests.find((r) => keyOf(r) === chosen) ?? requests[0];
-  const problem = access.scopeError ?? queue.error;
+  if (request && request !== asked) {
+    setAsked(request);
+    setChosen(request);
+  } else if (chosen === null && requests.length) {
+    // Hold on to what is being read: a refetch must not put another request under the buttons.
+    setChosen(keyOf(requests[0]));
+  }
+  const open = requests.find((r) => keyOf(r) === chosen);
+  const gone = !!chosen && !!queue.data && !open && !busy && !queue.isFetching;
+  const failed = access.scopeError ?? queue.error;
+  const offline = enabled && queue.isPending && queue.fetchStatus === 'paused';
+
+  const answer = (item: QueueItem, approve: boolean, note: string) =>
+    run(async () => {
+      await decide.mutateAsync({ kind: item.kind, id: item.id, approve, remarks: note });
+      const approved = item.kind === 'event' ? t.approved : t.approvedClub;
+      setDone(approve ? approved(item.title) : t.returned(item.title));
+      setChosen(null);
+    });
 
   return (
     <Page title={t.title}>
@@ -53,9 +76,9 @@ export function OfficeApprovals() {
         </View>
       ) : null}
       {access.needsDepartment ? <Notice tone="warning">{t.needsDepartment}</Notice> : null}
-      {problem ? (
+      {failed || offline ? (
         <>
-          <Notice tone="danger">{errorMessage(problem)}</Notice>
+          <Notice tone="danger">{offline ? strings.office.event.offline : errorMessage(failed)}</Notice>
           <Button
             label={strings.common.retry}
             variant="secondary"
@@ -64,9 +87,11 @@ export function OfficeApprovals() {
           />
         </>
       ) : null}
-      {enabled && queue.isPending ? <SkeletonList rows={4} /> : null}
+      {problem && !open ? <Notice tone="danger">{problem}</Notice> : null}
+      {gone && !problem ? <Notice tone="warning">{t.gone}</Notice> : null}
+      {enabled && queue.isPending && !offline ? <SkeletonList rows={4} /> : null}
       {queue.data && !requests.length ? <Empty title={t.done} body={t.doneBody} /> : null}
-      {open ? (
+      {requests.length ? (
         <View style={styles.split}>
           <View style={styles.list} role="list">
             {requests.map((item) => {
@@ -75,10 +100,13 @@ export function OfficeApprovals() {
                 <View key={keyOf(item)} role="listitem">
                   <Pressable
                     accessibilityRole="button"
+                    accessibilityState={{ disabled: busy }}
                     aria-current={current ? 'true' : undefined}
+                    disabled={busy}
                     onPress={() => {
                       setChosen(keyOf(item));
                       setDone(null);
+                      setProblem(null);
                     }}
                     style={({ pressed }) => [
                       styles.request,
@@ -90,7 +118,7 @@ export function OfficeApprovals() {
                     <View style={ui.flex}>
                       <ThemedText style={ui.bold}>{item.title}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {t.sent(item.kind === 'club' ? t.club : t.event, formatEventDate(item.created_at))}
+                        {t.made(item.kind === 'club' ? t.club : t.event, formatEventDate(item.created_at))}
                       </ThemedText>
                       {item.overdue ? <ThemedText type="smallBold">{t.overdue}</ThemedText> : null}
                     </View>
@@ -100,25 +128,33 @@ export function OfficeApprovals() {
             })}
           </View>
           {/* A new key gives the next request an empty note. */}
-          <Detail
-            key={keyOf(open)}
-            item={open}
-            onAnswered={(message) => {
-              setChosen(null);
-              setDone(message);
-            }}
-          />
+          {open ? (
+            <Detail
+              key={keyOf(open)}
+              item={open}
+              busy={busy}
+              problem={problem}
+              onAnswer={(approve, note) => void answer(open, approve, note)}
+              onCancel={() => setProblem(null)}
+            />
+          ) : null}
         </View>
       ) : null}
     </Page>
   );
 }
 
-function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: string) => void }) {
+type DetailProps = {
+  item: QueueItem;
+  busy: boolean;
+  problem: string | null;
+  onAnswer: (approve: boolean, note: string) => void;
+  onCancel: () => void;
+};
+
+function Detail({ item, busy, problem, onAnswer, onCancel }: DetailProps) {
   const isEvent = item.kind === 'event';
   const event = useReviewEvent(item.id, isEvent);
-  const decide = useDecide();
-  const { busy, problem, setProblem, run } = useSaving();
   const [asking, setAsking] = useState(false);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState('');
@@ -126,21 +162,17 @@ function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: s
   const e = event.data;
   // Nothing is answered before it could be read.
   const read = !isEvent || !!e;
-
-  const answer = (approve: boolean) =>
-    run(async () => {
-      await decide.mutateAsync({ kind: item.kind, id: item.id, approve, remarks: approve ? '' : note.trim() });
-      onAnswered(approve ? (isEvent ? t.approved(item.title) : t.approvedClub(item.title)) : t.returned(item.title));
-    });
+  const offline = isEvent && event.isPending && event.fetchStatus === 'paused';
+  const about = isEvent ? e?.description : item.detail;
 
   return (
     <View style={ui.flex}>
       <Panel>
         <ThemedText type="subtitle">{item.title}</ThemedText>
         {isEvent && !e ? (
-          event.error ? (
+          event.error || offline ? (
             <>
-              <Notice tone="danger">{errorMessage(event.error)}</Notice>
+              <Notice tone="danger">{offline ? strings.office.event.offline : errorMessage(event.error)}</Notice>
               <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void event.refetch()} />
             </>
           ) : (
@@ -149,7 +181,7 @@ function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: s
         ) : null}
         {read ? (
           <>
-            {(isEvent ? e?.description : item.detail) ? <ThemedText>{isEvent ? e?.description : item.detail}</ThemedText> : null}
+            {about ? <ThemedText>{about}</ThemedText> : null}
             <View style={styles.facts}>
               {e ? (
                 <>
@@ -163,7 +195,9 @@ function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: s
               {e ? (
                 <>
                   <Fact label={strings.office.event.seats}>{e.seat_limit ? String(e.seat_limit) : t.noLimit}</Fact>
-                  <Fact label={t.questions}>{e.questions.map((q) => q.label).join('\n') || t.noQuestions}</Fact>
+                  <Fact label={t.questions}>
+                    {e.questions.map((q) => (q.required ? q.label : t.optional(q.label))).join('\n') || t.noQuestions}
+                  </Fact>
                 </>
               ) : null}
             </View>
@@ -187,14 +221,14 @@ function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: s
             />
             {missing ? <Notice tone="danger">{t.needNote}</Notice> : null}
             <View style={ui.wrap}>
-              <Button label={t.backSend} loading={busy} onPress={() => (note.trim() ? void answer(false) : setMissing(true))} />
+              <Button label={t.backSend} loading={busy} onPress={() => (note.trim() ? onAnswer(false, note.trim()) : setMissing(true))} />
               <Button
                 label={strings.office.team.cancel}
                 variant="plain"
                 disabled={busy}
                 onPress={() => {
                   setWriting(false);
-                  setProblem(null);
+                  onCancel();
                 }}
               />
             </View>
@@ -202,12 +236,13 @@ function Detail({ item, onAnswered }: { item: QueueItem; onAnswered: (message: s
         ) : asking ? (
           <Ask
             text={isEvent ? t.ask(item.title) : t.askClub(item.title)}
+            reason={t.approveNote}
             yes={t.yes}
             busy={busy}
-            onYes={() => void answer(true)}
+            onYes={(why) => onAnswer(true, why)}
             onNo={() => {
               setAsking(false);
-              setProblem(null);
+              onCancel();
             }}
           />
         ) : (
