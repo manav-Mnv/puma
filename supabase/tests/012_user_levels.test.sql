@@ -93,7 +93,9 @@ select throws_ok($$ select * from public.club_people(pg_temp.club('Code Club')) 
 select throws_ok($$ update public.club_members set is_team = true $$, '42501', null, 'The table cannot be written directly');
 select pg_temp.act_as('01');
 select lives_ok($$ select public.set_club_team(pg_temp.club('Code Club'), pg_temp.pid('0' || g), true) from generate_series(2, 5) g $$, 'The team grows to five');
-select throws_ok($$ select public.set_club_team(pg_temp.club('Code Club'), pg_temp.pid('06'), true) $$, '22023', 'club_team_full', 'A sixth person is refused');
+-- The limit is 8 since T62. The refusal of a ninth person is tested in 026.
+select lives_ok($$ select public.set_club_team(pg_temp.club('Code Club'), pg_temp.pid('06'), true) $$, 'A sixth person fits');
+select public.set_club_team(pg_temp.club('Code Club'), pg_temp.pid('06'), false);
 select is((select count(*)::int from public.club_people(pg_temp.club('Code Club')) where on_team), 5, 'The team sees its people');
 select is(pg_temp.role_of('05'), 'club_lead', 'A new team member is a host');
 
