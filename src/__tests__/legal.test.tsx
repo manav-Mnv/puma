@@ -38,6 +38,18 @@ jest.mock('@/lib/api/badges', () => ({
   useMyBadges: () => ({ isPending: false, titles: [] }),
 }));
 
+jest.mock('@/lib/api/certificates', () => ({
+  useMyCertificates: () => ({ isPending: false, data: [] }),
+}));
+
+jest.mock('@/lib/api/days', () => ({
+  useMyActivityEvents: () => ({ isPending: false, data: [] }),
+}));
+
+jest.mock('@/lib/api/roles', () => ({
+  useMyRoles: () => ({ isPending: false, data: [] }),
+}));
+
 jest.mock('@/lib/api/inbox', () => ({
   useUnreadCount: () => 0,
 }));

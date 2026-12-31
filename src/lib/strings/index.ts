@@ -546,7 +546,7 @@ export const strings = {
     club_department_required: 'Choose the club’s department.',
     answers_required: 'Please answer all required questions before registering.',
     invalid_answer: 'Check your answers and try again.',
-    guests_not_allowed: 'This event is for Parul University members only.',
+    guests_not_allowed: 'This event is for verified Parul students. If you have a Parul email, link it in Profile.',
     registration_closed: 'Registration is closed for this event.',
     event_started: 'This event has already started, so only its approver can change those days.',
     day_has_checkins: 'You can’t remove or move a day that already has check-ins.',

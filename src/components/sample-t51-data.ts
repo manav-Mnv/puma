@@ -59,6 +59,7 @@ export type SampleQuestion = {
   id: string;
   type: SampleQuestionType;
   label: string;
+  help?: string;
   required: boolean;
   options?: string[];
   addedLate?: boolean;

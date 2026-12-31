@@ -58,7 +58,7 @@ jest.mock('@/lib/api/events', () => ({
   useMyRegistration: () => ({ isPending: false, data: mockRegistration }),
   useWaitingPosition: () => ({ isPending: false, data: mockWaitingPosition }),
   useIsCheckedIn: () => ({ data: mockCheckedIn }),
-  useRegister: () => ({ mutate: mockRegister, isPending: false, error: null }),
+  useRegister: () => ({ mutate: mockRegister, reset: jest.fn(), isPending: false, error: mockRegisterError }),
   useCancelRegistration: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useUpdateEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useCancelEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
@@ -92,6 +92,17 @@ jest.mock('@/lib/api/profile', () => ({
 }));
 
 const mockComplete = jest.fn();
+const mockAnswer = jest.fn();
+const mockRefetchQuestions = jest.fn().mockResolvedValue({ data: [] });
+let mockQuestions: Record<string, unknown>[] | undefined = [];
+let mockPending: Record<string, unknown>[] = [];
+let mockRegisterError: Error | null = null;
+jest.mock('@/lib/api/questions', () => ({
+  useEventQuestions: () => ({ data: mockQuestions, isError: !mockQuestions, refetch: mockRefetchQuestions }),
+  useMyPendingQuestions: () => ({ data: mockPending, isError: false, refetch: jest.fn() }),
+  useAnswerEventQuestions: () => ({ mutate: mockAnswer, reset: jest.fn(), isPending: false, error: null }),
+}));
+
 jest.mock('@/lib/api/certificates', () => ({
   useCompleteEvent: () => ({ mutate: mockComplete, isPending: false, data: undefined, error: null }),
 }));
@@ -106,6 +117,11 @@ beforeEach(() => {
   mockHelpers = [];
   mockCreate.mockClear();
   mockRegister.mockClear();
+  mockAnswer.mockClear();
+  mockRefetchQuestions.mockClear();
+  mockQuestions = [];
+  mockPending = [];
+  mockRegisterError = null;
   mockSaveDetails.mockClear();
   mockHasDetails = true;
   mockCanCreate = true;
@@ -243,7 +259,7 @@ describe('EventDetailScreen', () => {
       phone: '9876543210',
       residence: 'hosteller',
     });
-    expect(mockRegister).toHaveBeenCalledWith('evt-1');
+    expect(mockRegister).toHaveBeenCalledWith('evt-1', expect.anything());
   });
 
   it('shows "Scan tickets" only to the organizer', async () => {
@@ -364,5 +380,51 @@ describe('EditEventScreen', () => {
     await render(<EditEventScreen />);
     expect(screen.getByText(/everyone registered gets an alert/)).toBeTruthy();
     expect(screen.queryByText(/back to your AD for approval/)).toBeNull();
+  });
+});
+
+describe('event questions', () => {
+  const question = { id: 'q1', kind: 'short_text', label: 'T-shirt size?', help: 'S to XL', options: null, required: true };
+
+  it('asks required questions and registers with the answers', async () => {
+    mockQuestions = [question, { ...question, id: 'q2', label: 'Anything else?', help: null, required: false }];
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(screen.getByText('S to XL')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Complete registration' }));
+    expect(screen.getByText('Please answer every required question to continue.')).toBeTruthy();
+    expect(mockRegister).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('T-shirt size?'), ' M ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Complete registration' }));
+    expect(mockRegister).toHaveBeenCalledWith({ eventId: 'evt-1', answers: { q1: 'M' } }, expect.anything());
+  });
+
+  it('shows the server error beside the questions', async () => {
+    mockQuestions = [question];
+    mockRegisterError = new Error('guests_not_allowed');
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(
+      screen.getAllByText('This event is for verified Parul students. If you have a Parul email, link it in Profile.').length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('blocks registering and offers a retry when the questions fail to load', async () => {
+    mockQuestions = undefined;
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefetchQuestions).toHaveBeenCalled();
+  });
+
+  it('lets a registered student answer a late question', async () => {
+    mockRegistration = { id: 'reg-1', status: 'registered' };
+    mockPending = [{ ...question, id: undefined, question_id: 'q9' }];
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Answer new questions' }));
+    await fireEvent.changeText(screen.getByLabelText('T-shirt size?'), 'L');
+    await fireEvent.press(screen.getByRole('button', { name: 'Submit answers' }));
+    expect(mockAnswer).toHaveBeenCalledWith({ q9: 'L' }, expect.anything());
   });
 });

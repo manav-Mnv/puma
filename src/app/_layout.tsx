@@ -99,6 +99,7 @@ function RootNavigator({ restored }: { restored: boolean }) {
         <Stack.Protected guard={!!session && onboarded}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="event/[id]/index" />
+          <Stack.Screen name="event/[id]/register" />
           <Stack.Screen name="event/[id]/scan" />
           <Stack.Screen name="admin/roles" />
           <Stack.Screen name="admin/log" />

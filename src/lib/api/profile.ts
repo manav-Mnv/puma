@@ -82,7 +82,8 @@ export type RegistrationDetailsInput = {
 
 export function hasRegistrationDetails(profile: Profile | null | undefined): boolean {
   if (!profile) return false;
-  if (profile.is_staff) return true;
+  // The database asks neither staff nor guests for student details.
+  if (profile.is_staff || profile.is_guest) return true;
   return Boolean(
     profile.course &&
       profile.year &&

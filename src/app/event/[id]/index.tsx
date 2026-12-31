@@ -44,6 +44,13 @@ import {
   type RegistrationDetailsInput,
 } from '@/lib/api/profile';
 import {
+  useAnswerEventQuestions,
+  useEventQuestions,
+  useMyPendingQuestions,
+  type Answers,
+  type EventQuestion,
+} from '@/lib/api/questions';
+import {
   useAddEventHelper,
   useCanCheckIn,
   useEventHelpers,
@@ -290,6 +297,30 @@ function OrganizerPanel({
   );
 }
 
+function toModalQuestion(
+  q: Pick<EventQuestion, 'id' | 'kind' | 'label' | 'help' | 'options' | 'required'>,
+  addedLate = false,
+) {
+  return {
+    id: q.id,
+    type: q.kind,
+    label: q.label,
+    help: q.help ?? undefined,
+    options: q.options ?? undefined,
+    required: q.required,
+    addedLate,
+  };
+}
+
+/** Blank answers are left out, so an untouched optional question is not sent. */
+function filledAnswers(answers: Record<string, string | string[] | boolean>): Answers {
+  return Object.fromEntries(
+    Object.entries(answers)
+      .map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value] as const)
+      .filter(([, value]) => (Array.isArray(value) ? value.length > 0 : value !== '' && value !== false)),
+  );
+}
+
 /** `clubId` makes the value a link to that club's page. */
 function Fact({ label, value, clubId }: { label: string; value: string; clubId?: string | null }) {
   return (
@@ -334,6 +365,17 @@ export default function EventDetailScreen() {
   const isWaiting = registration.data?.status === 'waiting';
   const waitingPosition = useWaitingPosition(liveId, isWaiting);
   const isCheckedIn = useIsCheckedIn(isRegistered ? registration.data?.id : undefined).data === true;
+  const eventQuestions = useEventQuestions(liveId ?? '');
+  const questions = (eventQuestions.data ?? []).filter((q) => !q.archived_at);
+  const questionsFailed = eventQuestions.isError;
+  // Never register before we know what the event asks.
+  const questionsUnknown = questionsFailed || !eventQuestions.data;
+  // Answers waiting for the student to add their registration details.
+  const [heldAnswers, setHeldAnswers] = useState<Answers | null>(null);
+  const [lateOpen, setLateOpen] = useState(false);
+  const pending = useMyPendingQuestions(liveId ?? '');
+  const answerQuestions = useAnswerEventQuestions(liveId ?? '');
+  const pendingQuestions = pending.data ?? [];
   const registeredCount = data?.registered_count ?? 0;
   const waitingCount = data?.waiting_count ?? 0;
   const seatLimit = data?.seat_limit ?? null;
@@ -360,10 +402,36 @@ export default function EventDetailScreen() {
       setNeedsDetails(true);
       return;
     }
-    register.mutate(data.id, {
+    startRegistration();
+  }
+
+  function startRegistration() {
+    if (questions.length) {
+      register.reset();
+      setQuestionsOpen(true);
+    } else {
+      submitRegistration();
+    }
+  }
+
+  function submitRegistration(answers?: Answers) {
+    if (!data?.id) return;
+    register.mutate(answers ? { eventId: data.id, answers } : data.id, {
+      onSuccess: () => {
+        setQuestionsOpen(false);
+        setHeldAnswers(null);
+      },
       onError: (err) => {
-        if (err instanceof Error && err.message === 'registration_details_missing') {
+        const code = err instanceof Error ? err.message : '';
+        if (code === 'registration_details_missing') {
+          setQuestionsOpen(false);
+          setHeldAnswers(answers ?? null);
           setNeedsDetails(true);
+        } else if (code === 'answers_required' || code === 'invalid_answer') {
+          // The organizer may have changed the questions since they loaded.
+          void eventQuestions.refetch().then((result) => {
+            if (result.data?.some((q) => !q.archived_at)) setQuestionsOpen(true);
+          });
         }
       },
     });
@@ -416,6 +484,12 @@ export default function EventDetailScreen() {
     data && (isRegistered || isWaiting || !closed) ? (
       <View style={styles.actionInner}>
         {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
+        {!isRegistered && !isWaiting && questionsFailed ? (
+          <>
+            <Notice tone="danger">{d.questionsLoadFailed}</Notice>
+            <Button label={d.retry} variant="secondary" onPress={() => void eventQuestions.refetch()} />
+          </>
+        ) : null}
         <View style={styles.action}>
           <View style={styles.flex}>
             {isRegistered ? (
@@ -448,7 +522,7 @@ export default function EventDetailScreen() {
             <Button
               label={register.isPending ? t.registering : isFull ? t.joinWaitlist : t.register}
               loading={register.isPending}
-              disabled={registration.isPending}
+              disabled={registration.isPending || questionsUnknown}
               onPress={onRegisterPress}
             />
           )}
@@ -537,8 +611,8 @@ export default function EventDetailScreen() {
           {/* 9. Contact */}
           <EventContactSection contact={sample.contact} />
 
-          <EventQuestionsModal
-            visible={questionsOpen}
+          {questionsOpen ? <EventQuestionsModal
+            visible
             eventTitle={sample.title}
             questions={sample.questions}
             clashesWithTitle={sample.clashesWithTitle}
@@ -552,7 +626,7 @@ export default function EventDetailScreen() {
                 setSampleRegistered(true);
               }
             }}
-          />
+          /> : null}
         </>
       ) : isSampleRoute ? (
         <Notice>{t.notFound}</Notice>
@@ -583,6 +657,24 @@ export default function EventDetailScreen() {
               </View>
 
               {wide ? liveAction : null}
+              {(isRegistered || isWaiting) && !closed && pending.isError ? (
+                <>
+                  <Notice tone="danger">{d.pendingLoadFailed}</Notice>
+                  <Button label={d.retry} variant="secondary" onPress={() => void pending.refetch()} />
+                </>
+              ) : null}
+              {(isRegistered || isWaiting) && !closed && pendingQuestions.length ? (
+                <>
+                  <Notice tone="warning">{d.pendingQuestions}</Notice>
+                  <Button
+                    label={d.answerQuestions}
+                    onPress={() => {
+                      answerQuestions.reset();
+                      setLateOpen(true);
+                    }}
+                  />
+                </>
+              ) : null}
               {data.description ? <ThemedText>{data.description}</ThemedText> : null}
               <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
 
@@ -631,12 +723,43 @@ export default function EventDetailScreen() {
             </>
           ) : null}
 
+          {questionsOpen ? (
+            <EventQuestionsModal
+              visible
+              eventTitle={title}
+              questions={questions.map((q) => toModalQuestion(q))}
+              serverError={register.error ? errorMessage(register.error) : null}
+              submitting={register.isPending}
+              onClose={() => setQuestionsOpen(false)}
+              onSubmit={(answers) => {
+                if (!register.isPending) submitRegistration(filledAnswers(answers));
+              }}
+            />
+          ) : null}
+          {lateOpen ? (
+            <EventQuestionsModal
+              visible
+              eventTitle={title}
+              questions={pendingQuestions.map((q) => toModalQuestion({ ...q, id: q.question_id }, true))}
+              body={d.pendingModalBody}
+              submitLabel={d.submitAnswers}
+              serverError={answerQuestions.error ? errorMessage(answerQuestions.error) : null}
+              submitting={answerQuestions.isPending}
+              onClose={() => setLateOpen(false)}
+              onSubmit={(answers) => {
+                if (answerQuestions.isPending) return;
+                answerQuestions.mutate(filledAnswers(answers), { onSuccess: () => setLateOpen(false) });
+              }}
+            />
+          ) : null}
+
           <RegistrationDetailsModal
             visible={needsDetails}
             onClose={() => setNeedsDetails(false)}
             onSaved={() => {
               setNeedsDetails(false);
-              if (data?.id) register.mutate(data.id);
+              if (heldAnswers) submitRegistration(heldAnswers);
+              else startRegistration();
             }}
           />
         </>
