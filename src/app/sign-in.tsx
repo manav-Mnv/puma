@@ -9,7 +9,8 @@ import { Pile } from '@/components/pile';
 import { Notice } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Paint, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useEmailSignIn, useEmailSignUp, useGoogleSignIn } from '@/lib/api/auth';
 import { badgeFor, WORDMARK } from '@/lib/design/badge';
@@ -94,12 +95,13 @@ function EmailForm({ busy }: { busy: boolean }) {
 
 export default function SignInScreen() {
   const google = useGoogleSignIn();
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const wide = useWide();
   const [pile] = useState(samplePile);
 
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { backgroundColor: theme.background }]}>
       <Pile items={pile.map((badge, i) => ({ badge, size: (wide ? 140 : 74) + ((i * 7) % 5) * 7 }))} style={StyleSheet.absoluteFill} />
       <KeyboardAvoidingView style={styles.through} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
@@ -134,7 +136,7 @@ export default function SignInScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: Paint.yellow },
+  page: { flex: 1 },
   // The page is over the pile. Only the words and the form catch touches.
   through: { flex: 1, pointerEvents: 'box-none' },
   column: { padding: Spacing.four, gap: Spacing.three, pointerEvents: 'box-none' },

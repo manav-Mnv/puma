@@ -5,6 +5,7 @@ import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
 import { MaxContentWidth, Paint, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { usePortalAccess } from '@/lib/api/portal';
 import { strings } from '@/lib/strings';
@@ -62,14 +63,16 @@ function TabButton({
   hidden,
   ...props
 }: TabTriggerSlotProps & { icon: IconName; wide: boolean; hidden?: boolean }) {
+  const theme = useTheme();
   if (hidden) return null;
-  const color = isFocused ? (wide ? Paint.white : Paint.ink) : wide ? Paint.ink : Paint.white;
+  // The phone bar is black in both looks. The computer header sits on the page, so it follows the look.
+  const color = isFocused ? (wide ? theme.onPrimary : Paint.ink) : wide ? theme.text : Paint.white;
   return (
     <Pressable
       {...props}
       style={({ pressed }) => [
         wide ? styles.wideTab : styles.tab,
-        isFocused && { backgroundColor: wide ? Paint.ink : Paint.yellow },
+        isFocused && { backgroundColor: wide ? theme.primary : Paint.yellow },
         pressed && styles.pressed,
       ]}>
       {wide ? null : <Icon name={icon} size={23} color={color} />}
@@ -79,8 +82,9 @@ function TabButton({
 }
 
 function TabBar({ wide, children, ...props }: TabListProps & { wide: boolean }) {
+  const theme = useTheme();
   return (
-    <View {...props} role="navigation" style={wide ? styles.barTop : styles.barBottom}>
+    <View {...props} role="navigation" style={wide ? [styles.barTop, { backgroundColor: theme.background }] : styles.barBottom}>
       <View style={wide ? styles.innerWide : styles.inner}>
         {wide ? <ThemedText style={styles.brand}>{strings.appName}</ThemedText> : null}
         {children}
@@ -101,7 +105,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     pointerEvents: 'box-none',
   },
-  barTop: { width: '100%', alignItems: 'center', backgroundColor: Paint.yellow },
+  barTop: { width: '100%', alignItems: 'center' },
   inner: { width: '100%', maxWidth: 460, height: 70, padding: 6, borderRadius: 35, flexDirection: 'row', backgroundColor: Paint.ink },
   innerWide: {
     width: '100%',

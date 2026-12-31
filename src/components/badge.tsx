@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import Svg, { Path, Text } from 'react-native-svg';
 
 import { FontFamily, Paint } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { GLYPHS, OUTLINES, type Badge as BadgeLook } from '@/lib/design/badge';
 
 type BadgeProps = {
@@ -17,7 +18,9 @@ type BadgeProps = {
 
 /** Always next to the text it stands for, so screen readers skip it. */
 export const Badge = memo(function Badge({ badge, size, ghost, onWhite, style }: BadgeProps) {
-  const ink = ghost ? Paint.ink : badge.ink;
+  const { text } = useTheme();
+  const outline = ghost && !onWhite ? text : Paint.ink;
+  const ink = ghost ? outline : badge.ink;
   const glyph: { line?: string; solid?: string; width?: number } = badge.glyph ? GLYPHS[badge.glyph] : {};
   const rim = ghost ? 6 : onWhite && badge.fill === Paint.white ? 4 : 0;
   const faded = ghost ? 0.35 : 1;
@@ -26,7 +29,7 @@ export const Badge = memo(function Badge({ badge, size, ghost, onWhite, style }:
       <Path
         d={OUTLINES[badge.shape]}
         fill={ghost ? 'none' : badge.fill}
-        stroke={rim ? Paint.ink : undefined}
+        stroke={rim ? outline : undefined}
         strokeWidth={rim}
       />
       {glyph.line ? (

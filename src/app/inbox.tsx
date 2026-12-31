@@ -48,7 +48,7 @@ export default function InboxScreen() {
           onPress={() => n.link && router.push(n.link as Href)}
           style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
           <View style={[styles.icon, { backgroundColor: n.read_at ? theme.backgroundElement : Paint.red }]}>
-            <Icon name={ICONS[n.kind] ?? 'bell'} size={20} color={Paint.ink} />
+            <Icon name={ICONS[n.kind] ?? 'bell'} size={20} color={n.read_at ? theme.text : Paint.ink} />
           </View>
           <View style={styles.text}>
             <ThemedText style={{ fontWeight: n.read_at ? 500 : 700 }}>{n.title}</ThemedText>

@@ -89,6 +89,13 @@ jobs:
       - run: npm run build:web
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      # One picture sheet per role: computer and phone, light and dark (e2e/looks.spec.ts).
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: looks
+          path: looks/sheet-*.png
+          retention-days: 7
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

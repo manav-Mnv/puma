@@ -4,11 +4,8 @@ import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
-import { FontFamily, Paint, Radius, Spacing } from '@/constants/theme';
+import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-
-// Fields stay white on every background, so their text stays dark.
-const FIELD_INK = Paint.ink;
 
 type TextFieldProps = TextInputProps & { label: string; hideLabel?: boolean; icon?: IconName; hint?: string };
 
@@ -22,12 +19,12 @@ export function TextField({ label, hideLabel, icon, hint, style, onFocus, onBlur
       <View
         style={[
           styles.box,
-          { backgroundColor: theme.card, borderColor: focused ? FIELD_INK : theme.card },
+          { backgroundColor: theme.card, borderColor: focused ? theme.ink : theme.fieldBorder },
         ]}>
-        {icon ? <Icon name={icon} size={20} color={FIELD_INK} /> : null}
+        {icon ? <Icon name={icon} size={20} color={theme.ink} /> : null}
         <TextInput
           accessibilityLabel={label}
-          placeholderTextColor="#6B6B6B"
+          placeholderTextColor={theme.placeholder}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);
@@ -36,7 +33,7 @@ export function TextField({ label, hideLabel, icon, hint, style, onFocus, onBlur
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, { color: FIELD_INK }, style]}
+          style={[styles.input, { color: theme.ink }, style]}
           {...rest}
         />
       </View>

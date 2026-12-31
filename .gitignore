@@ -46,4 +46,5 @@ npm-debug.*
 # playwright
 /playwright-report/
 /test-results/
+/looks/
 

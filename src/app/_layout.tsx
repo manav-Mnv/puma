@@ -14,7 +14,8 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { INTRO_MS, LEAVING_MS, LoadingPage } from '@/components/loading-page';
 import { StatusScreen } from '@/components/status-screen';
-import { Themes } from '@/constants/theme';
+import { night, Themes, type Theme } from '@/constants/theme';
+import { useDarkMode } from '@/hooks/use-dark-mode';
 import { useSignOut } from '@/lib/api/auth';
 import { useMyProfile } from '@/lib/api/profile';
 import { SessionProvider, useSession } from '@/lib/api/session';
@@ -31,11 +32,10 @@ SplashScreen.preventAutoHideAsync();
 /** Keep what was seen today: it is also what gets saved on the device. */
 const DAY = 24 * 60 * 60 * 1000;
 
-const { primary, background, text, border } = Themes.day;
-const navigationTheme = {
+const navigationTheme = ({ primary, background, text, border }: Theme) => ({
   ...DefaultTheme,
   colors: { ...DefaultTheme.colors, primary, background, card: background, text, border },
-};
+});
 
 /** Without children EDGE is still loading. Holds briefly so the falling EDGE intro finishes, then falls away. */
 function WithLoadingPage({ children }: { children?: ReactNode }) {
@@ -152,6 +152,7 @@ export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { gcTime: DAY } } }));
   const restored = useSavedData(queryClient);
   useEffect(saveSite, []);
+  const dark = useDarkMode();
   const [fontsLoaded, fontError] = useFonts({
     Rubik_400Regular,
     Rubik_500Medium,
@@ -165,8 +166,8 @@ export default function RootLayout() {
     <GestureHandlerRootView>
     <QueryClientProvider client={queryClient}>
       <SessionProvider>
-        <ThemeProvider value={navigationTheme}>
-          <StatusBar style="dark" />
+        <ThemeProvider value={navigationTheme(dark ? night : Themes.day)}>
+          <StatusBar style={dark ? 'light' : 'dark'} />
           <RootNavigator restored={restored} />
         </ThemeProvider>
       </SessionProvider>
