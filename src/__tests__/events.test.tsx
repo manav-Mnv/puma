@@ -1,10 +1,8 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import CreateScreen from '@/app/(tabs)/create';
-import EditEventScreen from '@/app/event/[id]/edit';
 import EventDetailScreen from '@/app/event/[id]/index';
 
-const mockCreate = jest.fn();
 const mockRegister = jest.fn();
 let mockCanCreate = true;
 let mockRole = 'faculty';
@@ -20,6 +18,7 @@ let mockRegisteredCount = 3;
 let mockWaitingCount = 0;
 let mockWaitingPosition: number | null = null;
 
+let mockRouteId = 'evt-1';
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {
     const { Text } = jest.requireActual('react-native');
@@ -29,13 +28,14 @@ jest.mock('expo-router', () => ({
     const { Text } = jest.requireActual('react-native');
     return <Text accessibilityRole="link" accessibilityLabel={`club ${href.params.id}`}>{children}</Text>;
   },
+  useFocusEffect: () => {},
+  useNavigation: () => ({ setParams: jest.fn() }),
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
-  useLocalSearchParams: () => ({ id: 'evt-1', club: mockFromClub }),
+  useLocalSearchParams: () => ({ id: mockRouteId, club: mockFromClub }),
 }));
 
 jest.mock('@/lib/api/events', () => ({
   useCanCreateEvents: () => mockCanCreate,
-  useCreateEvent: () => ({ mutate: mockCreate, isPending: false, error: null }),
   useEvent: () => ({
     isPending: false,
     data: {
@@ -60,7 +60,6 @@ jest.mock('@/lib/api/events', () => ({
   useIsCheckedIn: () => ({ data: mockCheckedIn }),
   useRegister: () => ({ mutate: mockRegister, isPending: false, error: null }),
   useCancelRegistration: () => ({ mutate: jest.fn(), isPending: false, error: null }),
-  useUpdateEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useCancelEvent: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useDownloadRoster: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
@@ -83,6 +82,24 @@ jest.mock('@/lib/api/portal', () => ({
   useClubs: () => ({ isPending: false }),
   usePortalAccess: () => ({ isStaff: mockRole !== 'student' }),
 }));
+jest.mock('@/components/event-wizard', () => ({
+  EventWizard: () => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text>the new event form</Text>;
+  },
+}));
+
+let mockQuestions: Record<string, unknown>[] = [];
+let mockQuestionsError: Error | null = null;
+const mockRefetchQuestions = jest.fn();
+jest.mock('@/lib/api/questions', () => ({
+  useEventQuestions: () => ({
+    data: mockQuestionsError ? undefined : mockQuestions,
+    error: mockQuestionsError,
+    refetch: mockRefetchQuestions,
+  }),
+}));
+
 const mockSaveDetails = jest.fn().mockResolvedValue({});
 let mockHasDetails = true;
 jest.mock('@/lib/api/profile', () => ({
@@ -104,8 +121,9 @@ beforeEach(() => {
   mockAddHelper.mockClear();
   mockRemoveHelper.mockClear();
   mockHelpers = [];
-  mockCreate.mockClear();
   mockRegister.mockClear();
+  mockQuestions = [];
+  mockQuestionsError = null;
   mockSaveDetails.mockClear();
   mockHasDetails = true;
   mockCanCreate = true;
@@ -119,15 +137,14 @@ beforeEach(() => {
   mockWaitingPosition = null;
 });
 
-/** Opens a time field, taps the hour (pm by default) and closes it again. */
-async function pickHour(field: string, hour: string) {
-  const button = () => screen.getByRole('button', { name: new RegExp(`^${field}: `) });
-  await fireEvent.press(button());
-  await fireEvent.press(within(screen.getByLabelText(`${field}: hour`)).getByRole('radio', { name: hour }));
-  await fireEvent.press(button());
-}
-
 describe('CreateScreen', () => {
+  beforeEach(() => {
+    mockRouteId = '';
+  });
+  afterAll(() => {
+    mockRouteId = 'evt-1';
+  });
+
   afterEach(() => {
     mockCanCreate = true;
     mockRole = 'faculty';
@@ -141,7 +158,7 @@ describe('CreateScreen', () => {
     mockRole = 'student';
     await render(<CreateScreen />);
     expect(screen.getByText('Sent to /')).toBeTruthy();
-    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
+    expect(screen.queryByText('the new event form')).toBeNull();
   });
 
   it('waits for the fresh role before it sends anyone back', async () => {
@@ -150,25 +167,15 @@ describe('CreateScreen', () => {
     mockCheckingRole = true;
     await render(<CreateScreen />);
     expect(screen.queryByText('Sent to /')).toBeNull();
-    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
+    expect(screen.queryByText('the new event form')).toBeNull();
   });
 
-  it('lets a club lead send an event for approval', async () => {
+  it('opens the form for a club lead with an approved club', async () => {
     mockCanCreate = false;
     mockRole = 'club_lead';
     mockClubs = [{ id: 'c1', name: 'Robotics Club' }];
     await render(<CreateScreen />);
-    expect(screen.getByRole('button', { name: 'Send for approval' })).toBeTruthy();
-  });
-
-  it('opens from a club’s page with that club chosen, and the host can still change it', async () => {
-    mockFromClub = 'c2';
-    mockClubs = [{ id: 'c1', name: 'Robotics Club' }, { id: 'c2', name: 'AI Club' }];
-    await render(<CreateScreen />);
-    expect(screen.getByRole('radio', { name: 'AI Club' })).toBeChecked();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Myself' }));
-    expect(screen.getByRole('radio', { name: 'Myself' })).toBeChecked();
-    expect(screen.getByRole('button', { name: 'Publish event' })).toBeTruthy();
+    expect(screen.getByText('the new event form')).toBeTruthy();
   });
 
   it('tells a club lead without an approved club what is missing', async () => {
@@ -176,31 +183,7 @@ describe('CreateScreen', () => {
     mockRole = 'club_lead';
     await render(<CreateScreen />);
     expect(screen.getByText(/once you’re on a club’s team/)).toBeTruthy();
-    expect(screen.queryByLabelText('What’s it called?')).toBeNull();
-  });
-
-  it('publishes with IST times converted to UTC', async () => {
-    jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-03T06:00:00Z'));
-    await render(<CreateScreen />);
-    await fireEvent.changeText(screen.getByLabelText('What’s it called?'), 'Swift Workshop');
-    await fireEvent.changeText(screen.getByLabelText('Where?'), 'Seminar Hall 2');
-    await fireEvent.press(screen.getByRole('button', { name: 'Date: Choose a day' }));
-    expect(screen.getByRole('button', { name: 'Sun, 1 November 2026' })).toBeDisabled(); // past
-    await fireEvent.press(screen.getByRole('button', { name: 'Thu, 5 November 2026' }));
-    await pickHour('Starts', '5');
-    await pickHour('Ends', '4'); // 5 pm to 4 pm is a mistake, not a 23-hour event
-    expect(screen.getByRole('button', { name: 'Publish event' })).toBeDisabled();
-
-    await pickHour('Ends', '7');
-    await fireEvent.press(screen.getByRole('button', { name: 'Publish event' }));
-    expect(mockCreate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Swift Workshop',
-        starts_at: '2026-11-05T11:30:00.000Z',
-        ends_at: '2026-11-05T13:30:00.000Z',
-      }),
-      expect.anything()
-    );
+    expect(screen.queryByText('the new event form')).toBeNull();
   });
 });
 
@@ -350,19 +333,64 @@ describe('EventDetailScreen', () => {
   });
 });
 
-describe('EditEventScreen', () => {
-  it('warns hosts before saving that editing a published club event sends it back to the AD', async () => {
-    mockClubId = 'c1';
-    mockEventStatus = 'published';
-    await render(<EditEventScreen />);
-    expect(screen.getByText(/sends this club event back to your AD for approval/)).toBeTruthy();
+describe('registering when the host asks questions', () => {
+  const question = (id: string, kind: string, label: string, required: boolean, options: string[] | null = null) => ({
+    id,
+    kind,
+    label,
+    required,
+    options,
+    help: null,
+    archived_at: null,
   });
 
-  it('does not show club AD warning for faculty events', async () => {
-    mockClubId = null;
-    mockEventStatus = 'published';
-    await render(<EditEventScreen />);
-    expect(screen.getByText(/everyone registered gets an alert/)).toBeTruthy();
-    expect(screen.queryByText(/back to your AD for approval/)).toBeNull();
+  it('shows the questions first, and sends nothing while a required one is blank', async () => {
+    mockQuestions = [question('q1', 'short_text', 'Team name', true), question('q2', 'long_text', 'Notes', false)];
+    await render(<EventDetailScreen />);
+    expect(screen.queryByLabelText('Team name (required)')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(screen.getByLabelText('Team name (required)')).toBeTruthy();
+    expect(mockRegister).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(screen.getByText(/Answer this to register: Team name/)).toBeTruthy();
+    expect(mockRegister).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Team name (required)'), '  Byte Me ');
+    await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
+    expect(mockRegister).toHaveBeenCalledWith(
+      { eventId: 'evt-1', answers: { q1: 'Byte Me' } },
+      expect.anything(),
+    );
+  });
+
+  it('takes choices and ticks, and asks the same before the waiting list', async () => {
+    mockSeatLimit = 3;
+    mockQuestions = [
+      question('q1', 'single_choice', 'Size', true, ['S', 'M']),
+      question('q2', 'multiple_choice', 'Days', true, ['Mon', 'Tue']),
+      question('q3', 'checkbox', 'I will bring a laptop', true),
+    ];
+    await render(<EventDetailScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Join the waiting list' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'M' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Tue' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'I will bring a laptop (required)' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join the waiting list' }));
+    expect(mockRegister).toHaveBeenCalledWith(
+      { eventId: 'evt-1', answers: { q1: 'M', q2: ['Tue'], q3: true } },
+      expect.anything(),
+    );
+  });
+
+  it('never registers without the questions when they fail to load', async () => {
+    mockQuestionsError = new Error('offline');
+    await render(<EventDetailScreen />);
+    expect(screen.getByText(/questions did not load/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'I’m going' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefetchQuestions).toHaveBeenCalled();
+    expect(mockRegister).not.toHaveBeenCalled();
   });
 });

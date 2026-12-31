@@ -171,25 +171,14 @@ export function useSubmitEvent() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (eventId: string) => unwrap(supabase.rpc('submit_event', { p_event_id: eventId })),
-    onSuccess: ({ id }) => invalidate(client, ['my-events'], ['event', id], ['review-queue'], ['review-event', id]),
+    onSuccess: ({ id }) => invalidate(client,
+      ['my-events'], ['events'], ['department-events'], ['event', id], ['review-queue'], ['review-event', id]),
   });
 }
 
 export function useReviewEvent(eventId: string, enabled = true) {
   return usePrivateQuery(['review-event', eventId], () =>
     unwrap(supabase.rpc('review_event', { p_event_id: eventId })), !!eventId && enabled);
-}
-
-export function useCreateEvent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: CreateEventInput) => {
-      const { data, error } = await supabase.rpc('create_event', { p: input });
-      if (error) throw new Error(error.message);
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['events'] }),
-  });
 }
 
 export function useUpdateEvent(eventId: string) {

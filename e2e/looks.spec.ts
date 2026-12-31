@@ -56,6 +56,7 @@ async function settled(page: Page) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await expect(page.locator('.loading')).toHaveCount(0);
   await page.waitForTimeout(700); // screens slide in
+  await expect(page.getByText('Something broke on this screen')).toHaveCount(0);
 }
 
 async function pictures(browser: Browser, role: string, paths: string[], state?: State) {
@@ -137,10 +138,12 @@ test.describe.configure({ mode: 'serial', timeout: 300_000 });
 let event = '';
 let club = '';
 let faculty: State;
+let facultyId = '';
 
 test.beforeAll(async ({ browser }) => {
   const host = await person(browser, 'faculty', 1);
   faculty = host.state;
+  facultyId = host.id;
   sql(`insert into public.departments (institute_id, name)
        select 1, 'Looks CSE' where not exists (select 1 from public.departments where name = 'Looks CSE')`);
   club = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
@@ -148,9 +151,9 @@ test.beforeAll(async ({ browser }) => {
               from public.departments where name = 'Looks CSE' returning id`);
   sql(`insert into public.club_members (club_id, user_id, is_team) values ('${club}', '${host.id}', true)
        on conflict (club_id, user_id) do update set is_team = true`);
-  event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified)
+  event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
                values ('Looks Workshop ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() - interval '10 minutes',
-                       now() + interval '2 hours', '${host.id}', 'faculty', 'published', true) returning id`);
+                       now() + interval '2 hours', '${host.id}', 'faculty', 'Looks Club ${run}', 'published', true) returning id`);
 });
 
 test('dark mode: off at first, the switch turns it on, and it stays after a reload', async ({ browser }) => {
@@ -213,6 +216,31 @@ test('pictures: faculty', async ({ browser }) => {
   ]);
 });
 
+/** The four steps of the form, filled from a draft so every step can be opened. */
+async function steps(browser: Browser, role: string, person: { id: string; state: State }) {
+  const draft = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role,
+                                               department_id, organizer_name, status)
+                     select 'Draft ${role} ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() + interval '3 days',
+                            now() + interval '3 days 2 hours', p.id, p.role, p.department_id, p.full_name, 'draft'
+                     from public.profiles p where p.id = '${person.id}' returning id`);
+  mkdirSync('looks', { recursive: true });
+  for (const size of Object.keys(SIZES) as Size[]) {
+    const context = await open(browser, size, person.state);
+    const page = await context.newPage();
+    await page.goto(`/create?id=${draft}`);
+    await settled(page);
+    for (const [i, label] of ['About', 'Day and place', 'Sign-up', 'Check and send'].entries()) {
+      await page.getByRole('button', { name: `Step ${i + 1}: ${label}` }).click();
+      await page.screenshot({ path: `looks/sheet-steps-${role}-${size}-${i + 1}.png`, fullPage: true });
+    }
+    await context.close();
+  }
+}
+
+test('pictures: new event steps', async ({ browser }) => {
+  await steps(browser, 'faculty', { id: facultyId, state: faculty });
+});
+
 test('pictures: student', async ({ browser }) => {
   const { id, state } = await person(browser, 'student', 2);
   sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);
@@ -228,7 +256,8 @@ test('pictures: student', async ({ browser }) => {
 test('pictures: department admin', async ({ browser }) => {
   const { id, state } = await person(browser, 'ad', 3);
   sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
-  await pictures(browser, 'department-admin', ['/', '/ad', '/profile'], state);
+  await steps(browser, 'department-admin', { id, state });
+  await pictures(browser, 'department-admin', ['/', '/create', '/ad', '/profile'], state);
   await menu(browser, state, [
     ['Events', '/'],
     ['Approvals', '/ad'],

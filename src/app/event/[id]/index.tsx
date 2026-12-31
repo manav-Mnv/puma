@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { ListRow } from '@/components/list-row';
+import { readAnswers, RegisterQuestions } from '@/components/register-questions';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
@@ -32,6 +33,7 @@ import {
   useSaveRegistrationDetails,
   type RegistrationDetailsInput,
 } from '@/lib/api/profile';
+import { useEventQuestions, type Answers } from '@/lib/api/questions';
 import {
   useAddEventHelper,
   useCanCheckIn,
@@ -305,6 +307,10 @@ export default function EventDetailScreen() {
   const canCheckIn = useCanCheckIn(id).data === true;
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [needsDetails, setNeedsDetails] = useState(false);
+  const questions = useEventQuestions(id);
+  const [asking, setAsking] = useState(false);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [unanswered, setUnanswered] = useState<string[]>([]);
 
   const data = event.data;
   const title = data?.title ?? '';
@@ -320,13 +326,25 @@ export default function EventDetailScreen() {
   const closed = data?.status === 'completed' || data?.status === 'cancelled';
   const mutationError = register.error ?? cancel.error;
 
+  const asked = (questions.data ?? []).filter((q) => !q.archived_at);
+  // Not `data!.id`: the React Compiler reads that while drawing, before the event has loaded.
+  const registerInput = () =>
+    asked.length ? { eventId: id, answers: readAnswers(asked, answers).answers } : id;
+
   function onRegisterPress() {
     if (!data?.id) return;
+    // The host's questions come first; a second press sends them.
+    if (asked.length) {
+      if (!asking) return setAsking(true);
+      const { problems } = readAnswers(asked, answers);
+      setUnanswered(problems);
+      if (problems.length) return;
+    }
     if (!hasRegistrationDetails(profile.data)) {
       setNeedsDetails(true);
       return;
     }
-    register.mutate(data.id, {
+    register.mutate(registerInput(), {
       onError: (err) => {
         if (err instanceof Error && err.message === 'registration_details_missing') {
           setNeedsDetails(true);
@@ -339,6 +357,15 @@ export default function EventDetailScreen() {
     data && (isRegistered || isWaiting || !closed) ? (
       <View style={styles.actionInner}>
         {mutationError ? <Notice tone="danger">{errorMessage(mutationError)}</Notice> : null}
+        {!isRegistered && !isWaiting && questions.error ? (
+          <>
+            <Notice tone="danger">{t.questions.failed}</Notice>
+            <Button label={strings.common.retry} variant="secondary" onPress={() => void questions.refetch()} />
+          </>
+        ) : null}
+        {!isRegistered && !isWaiting && unanswered.length ? (
+          <Notice tone="danger">{unanswered.join(' ')}</Notice>
+        ) : null}
         <View style={styles.action}>
           <View style={styles.flex}>
             {isRegistered ? (
@@ -371,7 +398,7 @@ export default function EventDetailScreen() {
             <Button
               label={register.isPending ? t.registering : isFull ? t.joinWaitlist : t.register}
               loading={register.isPending}
-              disabled={registration.isPending}
+              disabled={registration.isPending || !questions.data}
               onPress={onRegisterPress}
             />
           )}
@@ -405,6 +432,16 @@ export default function EventDetailScreen() {
 
           {data.description ? <ThemedText>{data.description}</ThemedText> : null}
           <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
+          {asking && !isRegistered && !isWaiting && !closed ? (
+            <RegisterQuestions
+              questions={asked}
+              values={answers}
+              onChange={(next) => {
+                setAnswers(next);
+                setUnanswered([]);
+              }}
+            />
+          ) : null}
           {wide ? action : null}
 
           <Button
@@ -457,7 +494,7 @@ export default function EventDetailScreen() {
         onClose={() => setNeedsDetails(false)}
         onSaved={() => {
           setNeedsDetails(false);
-          if (data?.id) register.mutate(data.id);
+          if (data?.id) register.mutate(registerInput());
         }}
       />
     </StagePage>

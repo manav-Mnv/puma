@@ -1,5 +1,14 @@
 import type { PropsWithChildren, ReactElement } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type RefreshControlProps } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from './themed-text';
@@ -12,17 +21,19 @@ type TabScreenProps = PropsWithChildren<{
   /** Something small at the end of the title line. */
   aside?: ReactElement;
   width?: number;
+  /** Changes to the page's padding and place. */
+  style?: StyleProp<ViewStyle>;
   refreshControl?: ReactElement<RefreshControlProps>;
 }>;
 
 /** A screen behind the tab bar: big title, scrolling page, room for the bar. */
-export function TabScreen({ title, aside, width = ReadingWidth, refreshControl, children }: TabScreenProps) {
+export function TabScreen({ title, aside, width = ReadingWidth, style, refreshControl, children }: TabScreenProps) {
   return (
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={['top']}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
-            contentContainerStyle={[styles.scroll, { maxWidth: width }]}
+            contentContainerStyle={[styles.scroll, { maxWidth: width }, style]}
             keyboardShouldPersistTaps="handled"
             refreshControl={refreshControl}>
             <View style={styles.top}>

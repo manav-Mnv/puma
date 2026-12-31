@@ -22,9 +22,9 @@ function sql(query: string) {
 
 type Clock = { hour: number; minute: number };
 
-/** An event that is live now, on the pickers' 5-minute steps. Runs past midnight are fine. */
-function liveNow() {
-  const ist = new Date(Date.now() + 330 * 60_000);
+/** A start a few minutes ahead, on the pickers' 5-minute steps. The form refuses the past. */
+function soon() {
+  const ist = new Date(Date.now() + 340 * 60_000);
   const start = { hour: ist.getUTCHours(), minute: Math.floor(ist.getUTCMinutes() / 5) * 5 };
   const day = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
@@ -75,6 +75,78 @@ async function newPage(browser: Browser) {
   return context.newPage();
 }
 
+/** A computer, where staff get the left menu and their own list of events. */
+async function computerPage(browser: Browser) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    isMobile: false,
+    hasTouch: false,
+    deviceScaleFactor: 1,
+  });
+  return context.newPage();
+}
+
+const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true }).click();
+
+/** Steps 1 and 2 of the new-event form. */
+async function aboutAndPlace(page: Page, title: string) {
+  const when = soon();
+  await page.getByLabel('Name of the event').fill(title);
+  await page.getByLabel('What happens there?').fill('Intro to SwiftUI');
+  await next(page);
+  await page.getByRole('button', { name: 'Date: Choose a day' }).click();
+  await page.getByRole('button', { name: when.day }).click();
+  await pickTime(page, 'Starts', when.start);
+  await pickTime(page, 'Ends', when.end);
+  await page.getByLabel('Place', { exact: true }).fill('Seminar Hall 2');
+  await next(page);
+}
+
+test('new event: faculty sends one for approval, a department admin’s own is live at once', async ({ browser }) => {
+  const stamp = run.slice(-4).replace(/\D/g, '1').padStart(4, '0');
+
+  const faculty = await computerPage(browser);
+  const facultyEmail = `maker.${run}@paruluniversity.ac.in`;
+  await signUp(faculty, facultyEmail);
+  await completeProfile(faculty, { name: 'Prof Iyer', studentId: `21FAC${stamp}` });
+  sql(`update public.profiles set role = 'faculty' where parul_email = '${facultyEmail}'`);
+  const queued = `Queued Talk ${run}`;
+  await faculty.goto('/create');
+  await aboutAndPlace(faculty, queued);
+  await faculty.getByLabel('Your question').fill('Which laptop do you have?');
+  await faculty.getByRole('button', { name: 'Add question' }).click();
+  await faculty.getByRole('radio', { name: 'Required', exact: true }).click();
+  await next(faculty);
+  await faculty.getByRole('button', { name: 'Send for approval' }).click();
+  await expect(faculty.getByText('Sent for approval', { exact: true })).toBeVisible();
+
+  await faculty.goto('/');
+  await faculty.reload();
+  await faculty.getByRole('radio', { name: /^Waiting/ }).click();
+  await expect(faculty.getByRole('link', { name: new RegExp(`^${queued},`) })).toBeVisible();
+  expect(sql(`select q.required from public.event_questions q join public.events e on e.id = q.event_id
+              where e.title = '${queued}'`)).toBe('t');
+
+  const admin = await computerPage(browser);
+  const adminEmail = `hod.${run}@paruluniversity.ac.in`;
+  await signUp(admin, adminEmail);
+  await completeProfile(admin, { name: 'Dr Rao', studentId: `22FAC${stamp}` });
+  sql(`insert into public.departments (institute_id, name) values (1, 'Path ${run}')`);
+  sql(`update public.profiles set role = 'ad', department_id = d.id from public.departments d
+       where d.name = 'Path ${run}' and parul_email = '${adminEmail}'`);
+  sql(`insert into public.admin_scopes (user_id, department_id)
+       select p.id, d.id from public.profiles p, public.departments d
+       where p.parul_email = '${adminEmail}' and d.name = 'Path ${run}'
+       on conflict do nothing`);
+  const live = `Open Lab ${run}`;
+  await admin.goto('/create');
+  await aboutAndPlace(admin, live);
+  await next(admin);
+  await admin.getByRole('button', { name: 'Publish now' }).click();
+  await expect(admin.getByText('Your event is open')).toBeVisible();
+  expect(sql(`select status from public.events where title = '${live}'`)).toBe('published');
+});
+
 test('golden path: register → check-in → certificate → verify', async ({ browser }) => {
   const organizerEmail = `prof.${run}@paruluniversity.ac.in`;
   const studentEmail = `fresher.${run}@gmail.com`;
@@ -87,21 +159,23 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await completeProfile(organizer, { name: 'Prof Mehta', studentId: studentId.replace('25UG', '20FAC'), personalEmail: `mehta.${run}@gmail.com` });
   sql(`update public.profiles set role = 'faculty' where parul_email = '${organizerEmail}'`);
 
-  // 2. Faculty creates an event that is live now → published + Verified.
-  const when = liveNow();
+  // 2. Faculty makes an event and sends it. Faculty events wait for an admin.
   await organizer.goto('/create');
   await expect(organizer.getByText('Create', { exact: true })).toBeVisible();
-  await organizer.getByLabel('What’s it called?').fill(title);
-  await organizer.getByLabel('Tell people more').fill('Intro to SwiftUI');
-  await organizer.getByLabel('Where?').fill('Seminar Hall 2');
-  await organizer.getByRole('button', { name: 'Date: Choose a day' }).click();
-  await organizer.getByRole('button', { name: when.day }).click();
-  await pickTime(organizer, 'Starts', when.start);
-  await pickTime(organizer, 'Ends', when.end);
-  await organizer.getByRole('button', { name: 'Publish event' }).click();
+  await aboutAndPlace(organizer, title);
+  await next(organizer);
+  await organizer.getByRole('button', { name: 'Send for approval' }).click();
+  await organizer.getByRole('button', { name: 'See the event' }).click();
   await expect(organizer.getByRole('heading', { name: title })).toBeVisible();
-  await expect(organizer.getByLabel(/^Verified/)).toBeVisible();
   const eventUrl = new URL(organizer.url()).pathname;
+
+  // Approval and the passing of a few minutes, both done in the database: the event is now live.
+  sql(`update public.events set status = 'published', is_verified = true, starts_at = now() - interval '5 minutes',
+       ends_at = now() + interval '2 hours' where title = '${title}'`);
+  sql(`update public.event_days d set starts_at = e.starts_at, ends_at = e.ends_at
+       from public.events e where e.id = d.event_id and e.title = '${title}'`);
+  await organizer.reload();
+  await expect(organizer.getByLabel(/^Verified/)).toBeVisible();
 
   // An unverified account counts as a guest, so the event has to allow guests (ADR-022).
   sql(`update public.events set guests_allowed = true where title = '${title}'`);
