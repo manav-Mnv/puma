@@ -124,3 +124,15 @@ Added after the second review (migration 20270107000001):
 - Faculty who were already admins go back to faculty when admin rights are removed.
 
 After the second reviews: an old Admin cannot change the role of an institute Admin; nobody reviews a draft; an approver may edit the days of a started approved event; days cannot be moved into the past; `complete_signup` refuses staff (`already_staff`).
+
+## ADR-024 (2026-12-31): the new design replaces the old one
+- **Status:** Accepted by the project owner. Numbers 022 and 023 are used by PR 114, which is still open.
+- **Decision:** the design on the local branch `demo/web-redesign`, commit `11e9d92`, is the design of the real app.
+  - Staff on the web get a left menu. The items depend on the person's role.
+  - Students, and everyone on a phone, keep the yellow pile design of ADR-015. The badges and the one light theme of ADR-015 stay.
+- **Replaces:** the staff screens on `main` at `872ec99`, and the sample screens of PRs 102, 103, 104, 107 and 108.
+- **How it is built:** the design is copied across in small pull requests and connected to real data. The demo branch is never merged. Demo switches, sample data and fake "saved" messages do not come across.
+- **Old version:** kept on the branch `archive/yellow-v1` (`872ec99`, the commit that was live on 2026-12-31). That branch is never changed.
+- **Tinkering Hub:** its own department directly under the university, not under an institute. A department may therefore have no institute. Clubs under it: Swift Coding Club, AWS Club, Reddit Club, AR/VR Lab Club, Microsoft Club, each run by 2 to 8 people.
+- **Users:** Parul students only for now. Someone without a Parul email stays Unverified. No separate guest screens are built.
+- **Images:** events, speakers and people may have a photo, in free Supabase Storage. This changes "no image upload, no storage" in ADR-015. The drawn badge stays on certificates.

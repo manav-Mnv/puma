@@ -231,3 +231,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Next:** Manager check, commit, CI.
 - **Verification requested from Manager:** yes
 - **Manager verdict:** pending
+
+### [2026-12-31] Manager (Claude Code) · T56 · Save the demo, archive the old look, plan the final app
+- **Status:** DONE, waiting for the owner
+- **Did:** Committed the approved demo (`11e9d92`, local), pushed `archive/yellow-v1` (`872ec99`), wrote ADR-024 and `docs/20_FINAL_APP_PLAN.md`, added T56 to T67.
+- **Evidence:** pattern scan of the 67 changed demo files found no keys or passwords; live file names match deploy run 52771934521; staging run 52888651311 ends with "users=0 events=0 migrations=24".
+- **Not checked:** the live database was not queried directly; its state comes from the deploy history. No app code was built or run.
+- **Next:** T57 after the owner's yes.
