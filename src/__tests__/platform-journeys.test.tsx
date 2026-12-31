@@ -11,7 +11,7 @@ import {
   useSetEventDays,
 } from '@/lib/api/days';
 import { useChangeLog, useAdminFindProfiles } from '@/lib/api/admin';
-import { useCreateEventDraft, useRegister, useRegisterWithAnswers, useReviewEvent, useSubmitEvent } from '@/lib/api/events';
+import { useCancelRegistration, useCreateEventDraft, useRegister, useRegisterWithAnswers, useReviewEvent, useSubmitEvent } from '@/lib/api/events';
 import type { PlatformFunctions } from '@/lib/api/platform.types';
 import { useDecide, usePortalAccess, useReviewQueue } from '@/lib/api/portal';
 import { errorMessage, strings } from '@/lib/strings';
@@ -508,4 +508,24 @@ it('derives departmentId from departmentIds and surfaces scope RPC failures in u
   const failed = await renderHook(usePortalAccess, { wrapper: Wrapper });
   await waitFor(() => expect(failed.result.current.scopeError).toBeTruthy());
   expect(failed.result.current.needsDepartment).toBe(false);
+});
+
+it('refreshes my activity after register, cancel and both kinds of check-in', async () => {
+  mockRpc.mockResolvedValue(ok({ event_id: eventId, user_id: mockUser, status: 'registered' }));
+  const { result } = await renderHook(() => ({
+    register: useRegister(), cancel: useCancelRegistration(), scan: useCheckIn(eventId), self: useSelfCheckIn(),
+  }), { wrapper: Wrapper });
+  const steps = [
+    () => result.current.register.mutateAsync(eventId),
+    () => result.current.cancel.mutateAsync(eventId),
+    () => result.current.scan.mutateAsync('ticket'),
+    () => result.current.self.mutateAsync({ eventId, code: 'code' }),
+  ];
+  for (const step of steps) {
+    client.setQueryData(['my-activity-events', mockUser], []);
+    await act(async () => {
+      await step();
+    });
+    expect(client.getQueryState(['my-activity-events', mockUser])?.isInvalidated).toBe(true);
+  }
 });

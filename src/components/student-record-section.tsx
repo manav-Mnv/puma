@@ -21,7 +21,7 @@ import type { Certificate } from '@/lib/api/certificates';
 import type { MyActivityEvent } from '@/lib/api/days';
 import type { ScopedRole } from '@/lib/api/platform.types';
 import { formatEventDate } from '@/lib/datetime';
-import { strings } from '@/lib/strings';
+import { errorMessage, strings } from '@/lib/strings';
 import { t51Rest, type ClubTeamRoleKey } from '@/lib/strings/t51-rest';
 
 const t = t51Rest.studentRecord;
@@ -198,19 +198,29 @@ export type StudentRecordSectionProps = {
   studentName?: string | null;
   studentId?: string | null;
   loading?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   activityEvents: MyActivityEvent[];
   scopedRoles: ScopedRole[];
   certificates: Certificate[];
 };
 
-const SCOPED_ROLE_LABELS: Record<ScopedRole['role'], string> = {
-  super_admin: strings.admin.roles.super_admin,
-  admin: strings.admin.roles.admin,
-  club_admin: strings.admin.roles.club_lead,
-  event_admin: t.roleDefaultLabel,
-  coordinator: roleLabels.coordinator,
-  volunteer: roleLabels.volunteer,
-};
+function scopedRoleLabel({ role, scope_type }: ScopedRole): string {
+  switch (role) {
+    case 'super_admin':
+      return strings.admin.roles.super_admin;
+    case 'admin':
+      if (scope_type === 'institute') return t.roleInstituteAdmin;
+      if (scope_type === 'department') return t.roleDepartmentAdmin;
+      return strings.admin.roles.admin;
+    case 'club_admin':
+      return roleLabels.club_admin;
+    case 'event_admin':
+      return t.roleEventAdmin;
+    default:
+      return roleLabels[role] ?? role;
+  }
+}
 
 /**
  * Student activity record inside Profile (events attended, roles held, certificates).
@@ -220,6 +230,8 @@ export function StudentRecordSection({
   studentName,
   studentId,
   loading = false,
+  error = null,
+  onRetry,
   activityEvents,
   scopedRoles,
   certificates,
@@ -245,9 +257,9 @@ export function StudentRecordSection({
 
   const liveRoles: DisplayRoleItem[] = scopedRoles.map((r, index) => ({
     id: `${r.role}-${r.scope_type}-${r.scope_id ?? index}`,
-    roleLabel: SCOPED_ROLE_LABELS[r.role] ?? r.role,
+    roleLabel: scopedRoleLabel(r),
     where: r.scope_name ?? strings.university,
-    kindLabel: r.scope_type === 'event' ? t.rolePrefixEvent : t.rolePrefixClub,
+    kindLabel: t.scopeKinds[r.scope_type],
     period: '',
   }));
 
@@ -276,6 +288,8 @@ export function StudentRecordSection({
   const attendedCount = events.filter((e) => e.daysAttended > 0).length;
   const registeredCount = events.length;
   const pendingNotices = isSample ? SAMPLE_PENDING_QUESTIONS : [];
+  const failed = !isSample && !!error;
+  const ready = isSample || (!loading && !failed);
 
   async function handleExport() {
     setExportNotice(null);
@@ -326,7 +340,14 @@ export function StudentRecordSection({
 
       {isSample ? <Notice tone="info">{t.sampleBanner}</Notice> : null}
 
-      {!isSample && loading ? <SkeletonList rows={3} /> : null}
+      {!isSample && loading && !failed ? <SkeletonList rows={3} /> : null}
+
+      {failed ? (
+        <View style={styles.list}>
+          <Notice tone="danger">{errorMessage(error)}</Notice>
+          <Button label={strings.common.retry} variant="secondary" onPress={onRetry} />
+        </View>
+      ) : null}
 
       {pendingNotices.length > 0 ? (
         <View style={[styles.alertCard, { backgroundColor: theme.warningSoft }]}>
@@ -350,142 +371,146 @@ export function StudentRecordSection({
         </View>
       ) : null}
 
-      <View style={styles.statsRow}>
-        <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="heading">{attendedCount}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t.summaryAttended}
-          </ThemedText>
-        </View>
-        <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="heading">{registeredCount}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t.summaryRegistered}
-          </ThemedText>
-        </View>
-        <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="heading">{roles.length}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t.summaryRoles}
-          </ThemedText>
-        </View>
-        <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="heading">{certs.length}</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {t.summaryCertificates}
-          </ThemedText>
-        </View>
-      </View>
+      {ready ? (
+        <>
+          <View style={styles.statsRow}>
+            <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="heading">{attendedCount}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.summaryAttended}
+              </ThemedText>
+            </View>
+            <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="heading">{registeredCount}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.summaryRegistered}
+              </ThemedText>
+            </View>
+            <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="heading">{roles.length}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.summaryRoles}
+              </ThemedText>
+            </View>
+            <View style={[styles.statTile, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="heading">{certs.length}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.summaryCertificates}
+              </ThemedText>
+            </View>
+          </View>
 
-      <ChipGroup
-        label={t.sectionLabel}
-        hideLabel
-        options={TAB_OPTIONS}
-        value={tab}
-        onChange={setTab}
-      />
+          <ChipGroup
+            label={t.sectionLabel}
+            hideLabel
+            options={TAB_OPTIONS}
+            value={tab}
+            onChange={setTab}
+          />
 
-      {tab === 'events' ? (
-        events.length ? (
-          <View style={styles.list}>
-            {events.map((item) => {
-              const meta = statusMeta(item.status);
-              return (
-                <Card key={item.id}>
-                  <View style={styles.itemHeader}>
-                    <ThemedText type="smallBold" style={styles.flex}>
-                      {item.title}
-                    </ThemedText>
-                    <Tag label={meta.label} tone={meta.tone} />
-                  </View>
-                  {item.starts_at || item.venue ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {item.starts_at ? formatEventDate(item.starts_at) : ''}
-                      {item.starts_at && item.venue ? ' · ' : ''}
-                      {item.venue}
-                    </ThemedText>
-                  ) : null}
-                  <ThemedText type="small">{t.daysAttended(item.daysAttended, item.totalDays)}</ThemedText>
-                  {item.pendingHref ? (
-                    <View style={styles.pendingRow}>
-                      <Tag label={t.pendingChip} tone="warning" />
-                      <Button
-                        label={t.pendingAlertAction}
-                        variant="plain"
-                        onPress={() =>
-                          router.push({
-                            pathname: '/event/[id]/register',
-                            params: { id: item.id, mode: 'pending', from: 'profile' },
-                          } as Href)
-                        }
-                      />
+          {tab === 'events' ? (
+            events.length ? (
+              <View style={styles.list}>
+                {events.map((item) => {
+                  const meta = statusMeta(item.status);
+                  return (
+                    <Card key={item.id}>
+                      <View style={styles.itemHeader}>
+                        <ThemedText type="smallBold" style={styles.flex}>
+                          {item.title}
+                        </ThemedText>
+                        <Tag label={meta.label} tone={meta.tone} />
+                      </View>
+                      {item.starts_at || item.venue ? (
+                        <ThemedText type="small" themeColor="textSecondary">
+                          {item.starts_at ? formatEventDate(item.starts_at) : ''}
+                          {item.starts_at && item.venue ? ' · ' : ''}
+                          {item.venue}
+                        </ThemedText>
+                      ) : null}
+                      <ThemedText type="small">{t.daysAttended(item.daysAttended, item.totalDays)}</ThemedText>
+                      {item.pendingHref ? (
+                        <View style={styles.pendingRow}>
+                          <Tag label={t.pendingChip} tone="warning" />
+                          <Button
+                            label={t.pendingAlertAction}
+                            variant="plain"
+                            onPress={() =>
+                              router.push({
+                                pathname: '/event/[id]/register',
+                                params: { id: item.id, mode: 'pending', from: 'profile' },
+                              } as Href)
+                            }
+                          />
+                        </View>
+                      ) : null}
+                    </Card>
+                  );
+                })}
+              </View>
+            ) : (
+              <Notice>{t.liveEmptyEvents}</Notice>
+            )
+          ) : null}
+
+          {tab === 'roles' ? (
+            roles.length ? (
+              <View style={styles.list}>
+                {roles.map((item) => (
+                  <Card key={item.id}>
+                    <View style={styles.itemHeader}>
+                      <Tag label={item.roleLabel} tone="info" />
+                      <ThemedText type="small" themeColor="textSecondary">
+                        {item.period || item.kindLabel}
+                      </ThemedText>
                     </View>
-                  ) : null}
-                </Card>
-              );
-            })}
-          </View>
-        ) : (
-          <Notice>{t.liveEmptyEvents}</Notice>
-        )
-      ) : null}
+                    <ThemedText type="smallBold">{item.where}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {item.kindLabel}
+                    </ThemedText>
+                  </Card>
+                ))}
+              </View>
+            ) : (
+              <Notice>{t.liveEmptyRoles}</Notice>
+            )
+          ) : null}
 
-      {tab === 'roles' ? (
-        roles.length ? (
-          <View style={styles.list}>
-            {roles.map((item) => (
-              <Card key={item.id}>
-                <View style={styles.itemHeader}>
-                  <Tag label={item.roleLabel} tone="info" />
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {item.period || item.kindLabel}
-                  </ThemedText>
-                </View>
-                <ThemedText type="smallBold">{item.where}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {item.kindLabel}
-                </ThemedText>
-              </Card>
-            ))}
-          </View>
-        ) : (
-          <Notice>{t.liveEmptyRoles}</Notice>
-        )
-      ) : null}
-
-      {tab === 'certificates' ? (
-        certs.length ? (
-          <View style={styles.list}>
-            {certs.map((item) => (
-              <Card key={item.id}>
-                <ThemedText type="smallBold">{item.eventTitle}</ThemedText>
-                <ThemedText type="small">{t.certificateSerial(item.serial)}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {formatEventDate(item.issuedAt)} · {item.issuer}
-                </ThemedText>
-              </Card>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.list}>
-            <Notice>{t.liveEmptyCertificates}</Notice>
-            {!isSample ? (
-              <Button
-                label={strings.certificate.myCertificates}
-                variant="secondary"
-                icon="award"
-                onPress={() => router.push('/certificates')}
-              />
-            ) : null}
-          </View>
-        )
+          {tab === 'certificates' ? (
+            certs.length ? (
+              <View style={styles.list}>
+                {certs.map((item) => (
+                  <Card key={item.id}>
+                    <ThemedText type="smallBold">{item.eventTitle}</ThemedText>
+                    <ThemedText type="small">{t.certificateSerial(item.serial)}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {formatEventDate(item.issuedAt)} · {item.issuer}
+                    </ThemedText>
+                  </Card>
+                ))}
+              </View>
+            ) : (
+              <View style={styles.list}>
+                <Notice>{t.liveEmptyCertificates}</Notice>
+                {!isSample ? (
+                  <Button
+                    label={strings.certificate.myCertificates}
+                    variant="secondary"
+                    icon="award"
+                    onPress={() => router.push('/certificates')}
+                  />
+                ) : null}
+              </View>
+            )
+          ) : null}
+        </>
       ) : null}
 
       <Button
         label={t.exportButton}
         icon="download"
         variant="secondary"
-        disabled={!isSample && loading}
+        disabled={!ready}
         loading={exporting}
         onPress={() => {
           handleExport().catch(() => {

@@ -160,6 +160,9 @@ export default function ProfileScreen() {
   const unread = useUnreadCount();
   const recordLoading =
     profileQuery.isPending || activity.isPending || roles.isPending || certificates.isPending;
+  // Failed with nothing to show: an empty record here would be false.
+  const recordQueries = [profileQuery, activity, roles, certificates];
+  const failed = recordQueries.filter((q) => q.error && q.data === undefined);
 
   return (
     <View style={styles.page}>
@@ -186,6 +189,8 @@ export default function ProfileScreen() {
                   studentName={profile?.full_name}
                   studentId={profile?.student_id ?? profile?.staff_mis_id}
                   loading={recordLoading}
+                  error={failed[0]?.error}
+                  onRetry={() => failed.forEach((q) => void q.refetch())}
                   activityEvents={activity.data ?? []}
                   scopedRoles={roles.data ?? []}
                   certificates={certificates.data ?? []}

@@ -165,7 +165,8 @@ function useRefreshAttendance() {
   return (eventId: string) => {
     // A scan has committed. The next ticket must not wait for the roster or projector.
     void invalidate(queryClient, ['checked-in', eventId], ['checked-in-registration'],
-      ['day-counts', eventId], ['certificate-list', eventId], ['event-registrations', eventId], ['tickets']);
+      ['day-counts', eventId], ['certificate-list', eventId], ['event-registrations', eventId], ['tickets'],
+      ['my-activity-events']);
   };
 }
 

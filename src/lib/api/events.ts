@@ -136,6 +136,7 @@ function useInvalidateEvent() {
     queryClient.invalidateQueries({ queryKey: ['pending-questions'] });
     queryClient.invalidateQueries({ queryKey: ['event-registrations', registration.event_id] });
     queryClient.invalidateQueries({ queryKey: ['tickets'] });
+    queryClient.invalidateQueries({ queryKey: ['my-activity-events'] });
     queryClient.invalidateQueries({ queryKey: ['event', registration.event_id] });
     queryClient.invalidateQueries({ queryKey: ['events'] });
   };
