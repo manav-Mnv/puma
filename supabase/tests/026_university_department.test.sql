@@ -1,7 +1,7 @@
 -- T62 (ADR-024, ADR-025): a department directly under the university, club members added by number, team of 8.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(130);
+select plan(148);
 
 -- 01..13 and 21 verified students (01 leads T62 Swift, 02 joins its team, 21 leads another club),
 -- 14 has an ID but never finished sign-up, 15 is signing up, 16 unverified student (Gmail),
@@ -80,6 +80,7 @@ create function pg_temp.new_club(n text, lead text, dept smallint) returns void 
   select public.create_club(jsonb_build_object('name', n, 'lead', '25UG6200' || lead, 'department_id', dept));
 $$;
 create function pg_temp.add(num text) returns jsonb language sql as $$ select public.add_club_member(pg_temp.club('T62 Swift'), num) $$;
+create function pg_temp.add_other(num text) returns jsonb language sql as $$ select public.add_club_member(pg_temp.club('T62 Other'), num) $$;
 create function pg_temp.drop_member(k text) returns void language sql as $$
   select public.remove_club_member(pg_temp.club('T62 Swift'), pg_temp.id(k));
 $$;
@@ -260,6 +261,45 @@ select throws_ok($$ select public.set_club_team(pg_temp.club('T62 Swift'), pg_te
   'Nor taken off the team');
 select throws_ok($$ select pg_temp.drop_member('01') $$, '22023', 'club_lead_stays', 'The lead stays a member after a handover');
 select lives_ok($$ select public.set_club_team(pg_temp.club('T62 Swift'), pg_temp.id('01'), true) $$, 'And can come back');
+
+-- Nobody is held on a team they were put on: only the lead has to keep the team at two.
+select pg_temp.act_as('21');
+select lives_ok($$ select pg_temp.add_other('25UG620011') $$, 'A lone lead adds a student by number');
+select lives_ok($$ select public.set_club_team(pg_temp.club('T62 Other'), pg_temp.id('11'), true) $$, 'And puts them on the team');
+select is(pg_temp.team_size('T62 Other') || '|' || pg_temp.role_of('11'), '2|club_lead', 'The team is two and the student is a host');
+select throws_ok($$ select public.leave_club(pg_temp.club('T62 Other')) $$, '22023', 'club_team_too_small', 'The lead cannot leave a team of two');
+select pg_temp.act_as('11');
+select lives_ok($$ select public.leave_club(pg_temp.club('T62 Other')) $$, 'The student can');
+select is(pg_temp.place('T62 Other', '11') || '|' || pg_temp.role_of('11'), 'none|student', 'They are out of the club and no longer a host');
+select pg_temp.act_as('21');
+select throws_ok($$ select public.leave_club(pg_temp.club('T62 Other')) $$, '22023', 'club_team_too_small', 'The lead cannot leave alone either');
+
+-- At most 50 people a day are added to one club by its team, so numbers cannot be tried one by one.
+reset role;
+insert into public.change_log (action, subject, target_id, created_at)
+select 'club_member_added', 'T62 Other', pg_temp.club('T62 Other'), now() - interval '25 hours' from generate_series(1, 60);
+set local role authenticated;
+select lives_ok($$ select pg_temp.add_other('25UG620012') $$, 'Additions of more than 24 hours ago do not count');
+reset role;
+-- 11 and 12 were added above, so this makes 49 today.
+insert into public.change_log (action, subject, target_id)
+select 'club_member_added', 'T62 Other', pg_temp.club('T62 Other') from generate_series(1, 47);
+set local role authenticated;
+select lives_ok($$ select pg_temp.add_other('25UG620010') $$, 'The 50th of the day is added');
+select throws_ok($$ select pg_temp.add_other('25UG620013') $$, '22023', 'club_add_limit', 'The 51st is refused');
+select is(pg_temp.place('T62 Other', '13'), 'none', 'And not added');
+select throws_ok($$ select pg_temp.add_other('25UG620010') $$, '22023', 'club_add_limit', 'Someone who is already a member is not looked up either');
+select throws_ok($$ select pg_temp.add_other('25UG999999') $$, '22023', 'club_add_limit', 'Nor is an unknown number');
+select pg_temp.act_as('03');
+select throws_ok($$ select pg_temp.add_other('25UG620013') $$, '42501', 'not_club_team', 'A student learns nothing about the limit');
+select pg_temp.act_as('c4');
+select is(pg_temp.add_other('25UG620013') ->> 'already', 'false', 'The admin of the department is not limited');
+select pg_temp.act_as('c2');
+select is(pg_temp.add_other('25UG620009') ->> 'already', 'false', 'Nor the admin of its institute');
+select pg_temp.act_as('a1');
+select is(pg_temp.add_other('25UG620008') ->> 'already', 'false', 'Nor a university-wide admin');
+select pg_temp.act_as('01');
+select is(pg_temp.add('25UG620009') ->> 'already', 'false', 'Another club has its own limit');
 
 -- ---------------------------------------------------------------------------
 -- Events in the department
