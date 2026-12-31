@@ -87,7 +87,7 @@ begin
     raise exception 'club_team_full' using errcode = '22023';
   end if;
   -- An admin may go down to one while handing the club over.
-  if not p_on_team and v_size <= case when v_admin then 1 else 2 end then
+  if not p_on_team and v_size <= (case when v_admin then 1 else 2 end) then
     raise exception 'club_team_too_small' using errcode = '22023';
   end if;
 
@@ -182,7 +182,7 @@ begin
     raise exception 'club_lead_stays' using errcode = '22023';
   end if;
   if v_on_team and (select count(*) from public.club_members where club_id = p_club_id and is_team)
-                   <= case when v_admin then 1 else 2 end then
+                   <= (case when v_admin then 1 else 2 end) then
     raise exception 'club_team_too_small' using errcode = '22023';
   end if;
 
