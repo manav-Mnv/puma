@@ -103,6 +103,9 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(organizer.getByLabel(/^Verified/)).toBeVisible();
   const eventUrl = new URL(organizer.url()).pathname;
 
+  // An unverified account counts as a guest, so the event has to allow guests (ADR-022).
+  sql(`update public.events set guests_allowed = true where title = '${title}'`);
+
   // 3. ID-only student (Path B: personal email → Unverified) registers.
   const student = await newPage(browser);
   await signUp(student, studentEmail);

@@ -518,6 +518,7 @@ export const strings = {
     profile_incomplete: 'Finish your profile before registering.',
     registration_details_missing: 'Add your course, year, semester, phone and residence to register.',
     event_not_open: 'Registration isn’t open for this event.',
+    guests_not_allowed: 'This event is for verified Parul students. If you have a Parul email, link it in Profile.',
     event_ended: 'This event has already ended.',
     not_registered: 'You aren’t registered for this event.',
     not_allowed_to_create_events: 'Only faculty and club teams can create events.',
