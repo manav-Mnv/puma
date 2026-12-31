@@ -338,3 +338,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **T59d database:** migration `20270111000001` removes `create_event`, gives coordinators a shorter list, and logs changed questions on own-area events. T59a must be live before it runs.
 - **Also:** the browser test's student ID uses digits of the time; before, a second try could get the same ID.
 - **Not checked yet:** the SQL, browser tests and pictures (they run in CI), a real camera.
+
+### [2027-01-01] Claude Code (Opus reviewer, Manager fixes) · T59a, T59c, T59d · Review and checks
+- **T59a:** all four checks green on `ebacab2` (run 53020141872); pictures looked at.
+- **T59c, T59d review:** no blocking findings, five smaller ones, all fixed: team words promised things that do not exist yet, wrong day at the door when days touch, old number in the finish question, organiser rights after leaving, unclear refusal.
+- **Evidence:** typecheck and lint clean; full run 319 of 320 app tests passed, the one failure was a new test's own setup; after fixing it the 5 event page suites passed (69 tests). The database tests passed in CI for PR 128 before these fixes, which change no SQL.

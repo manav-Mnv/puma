@@ -10,11 +10,12 @@
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Now: T59, stacked pull requests, merged in this order
-1. **T59a**, PR 124 into `main`, folder `.worktrees/T59a`. Opus review done, its 12 findings are fixed (`ebacab2`). Another session adds tests through PR 125 (`test/T59a-gaps`) into this branch.
+1. **T59a**, PR 124 into `main`, folder `.worktrees/T59a`. All checks green on `ebacab2`, pictures good, review findings fixed. Another session merges PR 125 (three test files) into this branch; after that wait for green checks again, then merge only with the owner's yes.
 2. **T59b**, PR 126 into the T59a branch, folder `.worktrees/T59`. Opus review done, findings fixed, T59a merged in (`4862a54`). After PR 124 is merged, point it at `main`.
 3. **T59c** event team, draft PR 127 into the T59b branch.
 4. **T59d** check-in, certificates, database clean-up, draft PR 128 into the T59c branch (318 app tests pass). Its SQL first runs in CI there.
-Left for each: green CI, look at the pictures (artifact `looks`), then ask the owner before the merge. One Opus review covers PR 127 and 128 together. When a lower branch changes, merge it upwards (no force push).
+The Opus review of PR 127 and 128 found nothing that blocks; its five findings are fixed in local commits on both branches. Push them when the running checks are done (a push cancels a run).
+Left: green CI and pictures (artifact `looks`) for 126, 127 and 128, then ask the owner before each merge. When a lower branch changes, merge it upwards (no force push).
 
 **Order for T59d:** migration `20270111000001` removes `create_event`. The app that is live today still calls it, so T59a must be live before this migration runs. After that the usual order works: merge, `db-deploy`, re-run `deploy`.
 
