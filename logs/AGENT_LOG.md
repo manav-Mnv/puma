@@ -389,6 +389,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - PR 129 squash-merged into `main` as `dfb23ea` with the owner's yes; deploy passed (run 53036797075). The owner made a sheet on the live site.
 - Then built: own column order and a table design for the Sheet. No database change.
 
+### [2027-01-01] Claude Code · T59e · Done
+- PR 131 squash-merged into `main` as `d1a0222` with the owner's yes; deploy passed (run 53044288699) and the live script has the table code.
+- The owner made a new sheet on the live site and said it looks good.
+
 ### [2027-01-01] Claude Code · T60a · Merged and live
 - **Status:** with the owner's yes, PR 130 squash-merged into `main` as `f922c30`. No database change.
 - **Evidence:** all four checks passed on `47af677` (run 53038692370); deploy passed (run 53040887264); the live script has the approvals texts.
