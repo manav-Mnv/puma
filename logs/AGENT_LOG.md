@@ -408,3 +408,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Also fixed:** the search could stop loading older pages when an answer came very fast (found by the new test).
 - **Evidence (local):** type check clean, 382 unit tests passed.
 - **Not checked:** the review fixes were not reviewed a second time.
+
+### [2027-01-01] Claude Code · T60b · Merged and live
+- **Status:** with the owner's yes, PR 132 squash-merged into `main` as `abb0a1f`. No database change.
+- **Evidence:** all four checks passed on `a882575` (run 53047899443); deploy passed (run 53049737133); the live script has the change log and profile texts.
+- **Not checked:** the two pages signed in on the live site.
