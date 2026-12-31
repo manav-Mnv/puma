@@ -151,9 +151,9 @@ test.beforeAll(async ({ browser }) => {
               from public.departments where name = 'Looks CSE' returning id`);
   sql(`insert into public.club_members (club_id, user_id, is_team) values ('${club}', '${host.id}', true)
        on conflict (club_id, user_id) do update set is_team = true`);
-  event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified)
+  event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
                values ('Looks Workshop ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() - interval '10 minutes',
-                       now() + interval '2 hours', '${host.id}', 'faculty', 'published', true) returning id`);
+                       now() + interval '2 hours', '${host.id}', 'faculty', 'Looks Club ${run}', 'published', true) returning id`);
 });
 
 test('dark mode: off at first, the switch turns it on, and it stays after a reload', async ({ browser }) => {
@@ -219,9 +219,9 @@ test('pictures: faculty', async ({ browser }) => {
 /** The four steps of the form, filled from a draft so every step can be opened. */
 async function steps(browser: Browser, role: string, person: { id: string; state: State }) {
   const draft = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role,
-                                               department_id, status)
+                                               department_id, organizer_name, status)
                      select 'Draft ${role} ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() + interval '3 days',
-                            now() + interval '3 days 2 hours', p.id, p.role, p.department_id, 'draft'
+                            now() + interval '3 days 2 hours', p.id, p.role, p.department_id, p.full_name, 'draft'
                      from public.profiles p where p.id = '${person.id}' returning id`);
   mkdirSync('looks', { recursive: true });
   for (const size of Object.keys(SIZES) as Size[]) {
