@@ -1,12 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
+import { use } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { DepartmentPicker } from '@/components/department-picker';
+import { OfficeClub } from '@/components/office/club';
 import { Notice, Screen, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useClubPeople, useClubs, usePortalAccess, useSetClubDepartment, useSetClubTeam } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
 import { errorMessage, strings } from '@/lib/strings';
@@ -14,7 +17,12 @@ import { errorMessage, strings } from '@/lib/strings';
 const t = strings.team;
 
 /** Who runs a club. The team changes itself; an Admin can hand the club to new people. */
-export default function ClubTeamScreen() {
+// On the staff website the team is part of the club's page.
+export default function ClubTeamRoute() {
+  return use(OfficeLook) ? <OfficeClub /> : <ClubTeamScreen />;
+}
+
+function ClubTeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const back = { pathname: '/club/[id]', params: { id } } as const;
   const clubs = useClubs();

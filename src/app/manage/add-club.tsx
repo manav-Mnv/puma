@@ -1,64 +1,35 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { use, useState } from 'react';
 
 import { Button } from '@/components/button';
-import { ChipGroup } from '@/components/chip-group';
-import { DepartmentPicker } from '@/components/department-picker';
+import { ClubPlaceFields, useClubPlace } from '@/components/club-place';
+import { OfficeClubs } from '@/components/office/clubs';
 import { Notice, Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { useDepartments } from '@/lib/api/admin';
+import { OfficeLook } from '@/hooks/use-theme';
 import { usePortalAccess } from '@/lib/api/portal';
-import { useInstitutes } from '@/lib/api/profile';
 import { useCreateClub } from '@/lib/api/roles';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.addClub;
 
-type ScopeKind = 'department' | 'institute';
+// On the staff website this is the clubs page with the form open.
+export default function AddClubRoute() {
+  return use(OfficeLook) ? <OfficeClubs startAdding /> : <AddClubScreen />;
+}
 
 /** For approvers and Admins. The student has already met them in person. */
-export default function AddClubScreen() {
+function AddClubScreen() {
   const access = usePortalAccess();
-  const { isReviewer, isAD, isAdmin, needsDepartment, scopeError, refetchScopes } = access;
-  const departmentIds = access.departmentIds ?? (access.departmentId != null ? [access.departmentId] : []);
-  const instituteIds = access.instituteIds ?? [];
+  const { isReviewer, isAD, needsDepartment, scopeError, refetchScopes } = access;
   const create = useCreateClub();
-  const departments = useDepartments();
-  const institutes = useInstitutes();
+  const place = useClubPlace(access);
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [lead, setLead] = useState('');
-  const [scopeChoice, setScopeChoice] = useState<ScopeKind | null>(null);
-  const [departmentId, setDepartmentId] = useState<number | null>(null);
-  const [instituteId, setInstituteId] = useState<number | null>(null);
   const backTo = isAD ? '/ad' : '/clubs';
-
-  const canPickDepartment = isAdmin || departmentIds.length > 0;
-  const canPickInstitute = isAdmin || instituteIds.length > 0;
-  const scope: ScopeKind =
-    scopeChoice && (scopeChoice === 'department' ? canPickDepartment : canPickInstitute)
-      ? scopeChoice
-      : canPickDepartment
-        ? 'department'
-        : 'institute';
-
-  const allowedDepartments = isAdmin
-    ? (departments.data ?? [])
-    : (departments.data ?? []).filter((d) => departmentIds.includes(d.id));
-  const allowedInstitutes = isAdmin
-    ? (institutes.data ?? [])
-    : (institutes.data ?? []).filter((i) => instituteIds.includes(i.id));
-
-  const resolvedDepartmentId =
-    scope === 'department'
-      ? departmentId ?? (!isAdmin && departmentIds.length === 1 ? departmentIds[0] : null)
-      : null;
-  const resolvedInstituteId =
-    scope === 'institute'
-      ? instituteId ?? (!isAdmin && instituteIds.length === 1 ? instituteIds[0] : null)
-      : null;
 
   if (scopeError) {
     return (
@@ -77,9 +48,6 @@ export default function AddClubScreen() {
     );
   }
 
-  const missingScope =
-    scope === 'department' ? resolvedDepartmentId == null : resolvedInstituteId == null;
-
   return (
     <Screen title={t.title} backTo={backTo}>
       <ThemedText>{t.hint}</ThemedText>
@@ -89,65 +57,16 @@ export default function AddClubScreen() {
       <ThemedText type="small" themeColor="textSecondary">
         {t.leadHint}
       </ThemedText>
-
-      {canPickDepartment && canPickInstitute ? (
-        <ChipGroup
-          label={t.scope}
-          options={[
-            { value: 'department' as ScopeKind, label: t.scopeDepartment },
-            { value: 'institute' as ScopeKind, label: t.scopeInstitute },
-          ]}
-          value={scope}
-          onChange={setScopeChoice}
-        />
-      ) : null}
-
-      {scope === 'department' ? (
-        isAdmin ? (
-          <DepartmentPicker label={t.department} value={resolvedDepartmentId} onChange={setDepartmentId} />
-        ) : departmentIds.length > 1 ? (
-          <ChipGroup
-            label={t.department}
-            options={
-              allowedDepartments.length
-                ? allowedDepartments.map((d) => ({ value: d.id, label: d.label }))
-                : departmentIds.map((id) => ({ value: id, label: `${t.department} ${id}` }))
-            }
-            value={resolvedDepartmentId}
-            onChange={setDepartmentId}
-          />
-        ) : (
-          <ThemedText type="small" themeColor="textSecondary">
-            {t.ownDepartment}
-          </ThemedText>
-        )
-      ) : isAdmin || instituteIds.length > 1 ? (
-        <ChipGroup
-          label={t.institute}
-          options={
-            allowedInstitutes.length
-              ? allowedInstitutes.map((i) => ({ value: i.id, label: i.name }))
-              : instituteIds.map((id) => ({ value: id, label: `${t.institute} ${id}` }))
-          }
-          value={resolvedInstituteId}
-          onChange={setInstituteId}
-        />
-      ) : (
-        <ThemedText type="small" themeColor="textSecondary">
-          {t.ownInstitute}
-        </ThemedText>
-      )}
+      <ClubPlaceFields place={place} />
 
       {create.error ? <Notice tone="danger">{errorMessage(create.error)}</Notice> : null}
       <Button
         label={t.submit}
-        disabled={name.trim().length < 3 || !lead.trim() || missingScope}
+        disabled={name.trim().length < 3 || !lead.trim() || place.missing}
         loading={create.isPending}
         onPress={() =>
           create.mutate(
-            scope === 'institute'
-              ? { name, description, lead, institute_id: resolvedInstituteId, department_id: null }
-              : { name, description, lead, department_id: resolvedDepartmentId, institute_id: null },
+            { name, description, lead, ...place.value },
             { onSuccess: (club) => router.replace({ pathname: '/club/[id]', params: { id: club.id } }) }
           )
         }

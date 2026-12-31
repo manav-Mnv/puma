@@ -29,6 +29,18 @@ export const office = {
     blockedBody: 'Another role looks after it. If you need it, ask your department admin.',
     toEvents: 'Go to my events',
   },
+  /** The clubs list and one club's page. */
+  clubs: {
+    emptyBody: 'A club shows here after an admin adds it.',
+    added: (name: string) => `${name} is added. Its first person can now add the team.`,
+    onTeam: (name: string) => `${name} is on the team.`,
+    removed: (name: string) => `${name} is off the team.`,
+    removeAsk: (name: string) => `Take ${name} off the team? They stay a member.`,
+    leaveAsk: 'Take yourself off the team? Only the team or an admin can put you back.',
+    removeYes: 'Yes, take off',
+    need: 'Write the club name (3 letters or more) and the first person on the team.',
+    needPlace: 'Choose where the club goes.',
+  },
   status: {
     draft: 'Draft',
     waiting: 'Waiting for approval',

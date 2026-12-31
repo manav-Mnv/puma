@@ -190,7 +190,7 @@ export const strings = {
   },
   team: {
     title: 'Club team',
-    rule: 'A team has 2 to 5 people. Everyone on it can create, edit and run the club’s events.',
+    rule: 'A team has 2 to 8 people. Everyone on it can create, edit and run the club’s events.',
     needsMore: 'Add one more person. A club needs at least 2 on its team before it can host an event.',
     onTeam: 'On the team',
     members: 'Members',
@@ -573,7 +573,7 @@ export const strings = {
     event_not_started: 'You can complete an event once it has started.',
     not_club_team: 'Only the team of an approved club can do this.',
     club_needs_team: 'Add one more person to the club’s team first. A club needs at least 2 to host an event.',
-    club_team_full: 'The team is full. A club can have 5 people on its team.',
+    club_team_full: 'The team is full. A club can have 8 people on its team.',
     club_team_too_small: 'A team needs at least 2 people. Add someone else first.',
     not_club_member: 'They must join the club first.',
     club_name_taken: 'A club with that name already exists.',

@@ -33,6 +33,9 @@ jest.mock('@/lib/api/admin', () => ({
   useChangeLog: () => ({ isPending: false, data: { pages: [mockLog] } }),
 }));
 
+// The team page also holds the staff website's copy, which asks about scope.
+jest.mock('@/lib/api/roles', () => ({ useIsScopeAdmin: () => ({ data: false }) }));
+
 jest.mock('@/lib/api/portal', () => ({
   usePortalAccess: () => mockAccess,
   useClubs: () => ({ isPending: false, data: [mockClub] }),

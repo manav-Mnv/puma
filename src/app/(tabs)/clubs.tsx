@@ -1,14 +1,17 @@
 import { Link, router } from 'expo-router';
+import { use } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { OfficeClubs } from '@/components/office/clubs';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TabScreen } from '@/components/tab-screen';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useClubEvents, useClubs, usePortalAccess, useToggleMembership } from '@/lib/api/portal';
 import { formatEventDate } from '@/lib/datetime';
@@ -17,7 +20,11 @@ import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.clubs;
 
-export default function ClubsScreen() {
+export default function ClubsRoute() {
+  return use(OfficeLook) ? <OfficeClubs /> : <ClubsScreen />;
+}
+
+function ClubsScreen() {
   const wide = useWide();
   const clubs = useClubs();
   const events = useClubEvents();

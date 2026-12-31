@@ -204,7 +204,7 @@ test('pictures: faculty', async ({ browser }) => {
   await pictures(
     browser,
     'faculty',
-    ['/', '/create', `/event/${event}`, `/event/${event}/edit`, `/event/${event}/scan`, `/event/${event}/display`, `/club/${club}/team`, '/profile'],
+    ['/', '/create', `/event/${event}`, `/event/${event}/edit`, `/event/${event}/scan`, `/event/${event}/display`, `/club/${club}/team`, '/clubs', '/manage/add-club', '/profile'],
     faculty
   );
   // On the team of the Looks club, so the menu has My club too.
@@ -365,6 +365,11 @@ test('staff who do not approve are refused the approvals page', async ({ browser
   await expect(page.getByText('This page is not for your role')).toBeVisible();
   await page.goto('/admin/log');
   await expect(page.getByText('This page is not for your role')).toBeVisible();
+  await page.goto('/manage/add-club');
+  await expect(page.getByText('This page is not for your role')).toBeVisible();
+  await page.goto('/clubs');
+  await expect(page.getByRole('link').filter({ hasText: `Looks Club ${run}` })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add a club' })).toHaveCount(0);
   // The old Manage address still has links to it: it leads to their events.
   await page.goto('/manage');
   await expect(page).toHaveURL((url) => url.pathname === '/');
@@ -376,7 +381,7 @@ test('pictures: department admin', async ({ browser }) => {
   sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
   await steps(browser, 'department-admin', { id, state });
   requests();
-  await pictures(browser, 'department-admin', ['/', '/create', '/ad', '/profile'], state);
+  await pictures(browser, 'department-admin', ['/', '/create', '/ad', '/clubs', '/manage/add-club', `/club/${club}`, '/profile'], state);
   await answers(browser, state);
   await menu(browser, state, [
     ['Events', '/'],
@@ -386,6 +391,49 @@ test('pictures: department admin', async ({ browser }) => {
     ['My passes', '/tickets'],
     ['My profile', '/profile'],
   ]);
+});
+
+test('a department admin adds a club and changes its team, and both stay after a reload', async ({ browser }) => {
+  const { id, state } = await person(browser, 'ad', 0, 'clubadmin');
+  sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
+  // Two students the event pictures signed up.
+  sql(`update public.profiles set full_name = 'Looks Member' where parul_email = 'student7.${run}@paruluniversity.ac.in'`);
+  const name = `Added Club ${run}`;
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/manage/add-club');
+  await page.getByLabel('Club name').fill(name);
+  await page.getByLabel('What is it about?').fill('We fly paper planes.');
+  await page.getByLabel('First person on the team').fill(`student8.${run}@paruluniversity.ac.in`);
+  await page.getByRole('button', { name: 'Add club', exact: true }).click();
+  await expect(page.getByText(`${name} is added.`)).toBeVisible();
+
+  await page.goto('/clubs');
+  await settled(page);
+  await page.getByRole('link').filter({ hasText: name }).click();
+  const newClub = sql(`select c.id from public.clubs c join public.departments d on d.id = c.department_id
+                       where c.name = '${name}' and c.status = 'approved' and d.name = 'Looks CSE'`);
+  await expect(page).toHaveURL((url) => url.pathname === `/club/${newClub}`);
+  sql(`insert into public.club_members (club_id, user_id)
+       select '${newClub}', id from public.profiles where full_name = 'Looks Member' and parul_email like '%.${run}@%'`);
+  const onTeam = () =>
+    sql(`select m.is_team from public.club_members m join public.profiles p on p.id = m.user_id
+         where m.club_id = '${newClub}' and p.full_name = 'Looks Member'`);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Add to team: Looks Member' }).click();
+  await expect(page.getByText('Looks Member is on the team.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Remove from team: Looks Member' })).toBeVisible();
+  expect(onTeam()).toBe('t');
+
+  await page.getByRole('button', { name: 'Remove from team: Looks Member' }).click();
+  await page.getByRole('button', { name: 'Yes, take off' }).click();
+  await expect(page.getByText('Looks Member is off the team.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Add to team: Looks Member' })).toBeVisible();
+  expect(onTeam()).toBe('f');
+  await context.close();
 });
 
 /** A search finds a change that is older than the first page of the log. */
@@ -410,7 +458,7 @@ async function logSearch(browser: Browser, state: State) {
 
 test('pictures: super admin', async ({ browser }) => {
   const { state } = await person(browser, 'super_admin', 4);
-  await pictures(browser, 'super-admin', ['/', '/manage', '/super', '/admin/log', '/admin/roles', '/profile'], state);
+  await pictures(browser, 'super-admin', ['/', '/manage', '/clubs', '/manage/add-club', `/club/${club}`, '/super', '/admin/log', '/admin/roles', '/profile'], state);
   await menu(browser, state, [
     ['Events', '/'],
     ['Approvals', '/manage'],
