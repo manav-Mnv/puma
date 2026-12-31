@@ -1,6 +1,8 @@
 // All user-facing copy lives here (i18n-ready, NFR-4). Hindi/Gujarati later.
+import { office } from './office';
 
 export const strings = {
+  office,
   appName: 'EDGE',
   university: 'Parul University',
   openInApp: 'Open in the EDGE app',

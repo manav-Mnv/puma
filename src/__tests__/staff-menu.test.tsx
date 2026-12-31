@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { Platform, Text } from 'react-native';
 
 import { OfficeFrame } from '@/components/office-menu';
+import { MenuPaint } from '@/constants/theme';
 import type { ScopedRole } from '@/lib/api/platform.types';
 import { staffMenu } from '@/lib/staff-menu';
 import { strings } from '@/lib/strings';
@@ -121,4 +122,21 @@ describe('the menu on screen', () => {
     expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(screen.getByText('the page')).toBeTruthy();
   });
+});
+
+// The menu has its own colours, so its text is checked here (dark-mode.test checks the pages).
+it.each(Object.entries(MenuPaint))('%s menu text reaches 4.5:1', (_look, paint) => {
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
+    return (high + 0.05) / (low + 0.05);
+  };
+  for (const [text, ground] of [[paint.ink, paint.ground], [paint.ink, paint.hover], [paint.onChosen, paint.chosen]]) {
+    expect(ratio(text, ground)).toBeGreaterThanOrEqual(4.5);
+  }
 });

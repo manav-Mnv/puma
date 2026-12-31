@@ -1,11 +1,12 @@
 import { TabList, TabSlot, TabTrigger, Tabs, type TabListProps, type TabTriggerSlotProps } from 'expo-router/ui';
+import { use } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from './icon';
 import { ThemedText } from './themed-text';
 
 import { MaxContentWidth, Paint, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { OfficeLook, useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { usePortalAccess } from '@/lib/api/portal';
 import { strings } from '@/lib/strings';
@@ -83,8 +84,13 @@ function TabButton({
 
 function TabBar({ wide, children, ...props }: TabListProps & { wide: boolean }) {
   const theme = useTheme();
+  // Beside the staff left menu the header is only hidden: the tabs need their list to exist.
+  const hidden = use(OfficeLook);
   return (
-    <View {...props} role="navigation" style={wide ? [styles.barTop, { backgroundColor: theme.background }] : styles.barBottom}>
+    <View
+      {...props}
+      role="navigation"
+      style={hidden ? styles.hidden : wide ? [styles.barTop, { backgroundColor: theme.background }] : styles.barBottom}>
       <View style={wide ? styles.innerWide : styles.inner}>
         {wide ? <ThemedText style={styles.brand}>{strings.appName}</ThemedText> : null}
         {children}
@@ -97,6 +103,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, flexDirection: 'column' },
   columnReverse: { flex: 1, flexDirection: 'column-reverse' },
   slot: { flex: 1 },
+  hidden: { display: 'none' },
   barBottom: {
     position: 'absolute',
     left: 12,

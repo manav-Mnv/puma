@@ -6,7 +6,7 @@ import ProfileScreen from '@/app/(tabs)/profile';
 import { CertificateView } from '@/components/certificate-view';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { night, Themes, type Theme, type ThemeColor } from '@/constants/theme';
+import { night, officeNight, Themes, type Theme, type ThemeColor } from '@/constants/theme';
 import { loadDarkMode, setDarkMode } from '@/hooks/use-dark-mode';
 import { useTheme } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
@@ -141,7 +141,12 @@ const PAIRS: [ThemeColor, ThemeColor][] = [
   ['ink', 'card'],
   ['placeholder', 'card'],
 ];
-const LOOKS: [string, Theme][] = [['light', Themes.day], ['dark', night]];
+const LOOKS: [string, Theme][] = [
+  ['light', Themes.day],
+  ['dark', night],
+  ['staff light', Themes.office],
+  ['staff dark', officeNight],
+];
 
 describe('both looks', () => {
   it('have the same keys', () => {
