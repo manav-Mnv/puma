@@ -158,6 +158,14 @@ describe('both looks', () => {
   });
 });
 
+describe('fields in the dark look', () => {
+  it('have an edge that reaches 3:1 on the page and on the field', () => {
+    expect(contrast(night.fieldBorder, night.background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(night.fieldBorder, night.card)).toBeGreaterThanOrEqual(3);
+    expect(contrast(night.fieldBorder, night.backgroundElement)).toBeGreaterThanOrEqual(3);
+  });
+});
+
 describe('the empty badge', () => {
   // The drawing library turns '#RRGGBB' into a number.
   const drawn = (hex: string) => `"payload":${Number(`0xff${hex.slice(1)}`)}`;

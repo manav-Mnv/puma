@@ -145,6 +145,16 @@ test('dark mode: off at first, the switch turns it on, and it stays after a relo
   await context.close();
 });
 
+test('dark mode: the page is dark before the app starts', async ({ browser }) => {
+  const context = await open(browser, 'phone');
+  await context.addInitScript(() => localStorage.setItem('edge.dark', '1'));
+  await context.route('**/*.js', (route) => route.abort());
+  const page = await context.newPage();
+  await page.goto('/sign-in');
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'dark');
+  await context.close();
+});
+
 test('pictures: signed out', async ({ browser }) => {
   await pictures(browser, 'signed-out', ['/sign-in', '/terms']);
 });
