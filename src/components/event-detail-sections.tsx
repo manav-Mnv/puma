@@ -326,6 +326,10 @@ export function EventQuestionsModal({
   eventTitle,
   questions,
   clashesWithTitle,
+  body,
+  submitLabel,
+  serverError,
+  submitting,
   onClose,
   onSubmit,
 }: {
@@ -333,6 +337,11 @@ export function EventQuestionsModal({
   eventTitle: string;
   questions: SampleQuestion[];
   clashesWithTitle?: string;
+  body?: string;
+  submitLabel?: string;
+  /** Error from the last submit. Answers stay filled in so they can be fixed. */
+  serverError?: string | null;
+  submitting?: boolean;
   onClose: () => void;
   onSubmit: (answers: Record<string, AnswerValue>) => void;
 }) {
@@ -350,12 +359,6 @@ export function EventQuestionsModal({
     const current = Array.isArray(answers[id]) ? (answers[id] as string[]) : [];
     const next = current.includes(option) ? current.filter((x) => x !== option) : [...current, option];
     setValue(id, next);
-  }
-
-  function handleClose() {
-    setAnswers({});
-    setError(null);
-    onClose();
   }
 
   function submit() {
@@ -383,14 +386,12 @@ export function EventQuestionsModal({
         return;
       }
     }
-    const submitted = answers;
-    setAnswers({});
     setError(null);
-    onSubmit(submitted);
+    onSubmit(answers);
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={handleClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <ThemedView style={styles.flex}>
         <SafeAreaView style={styles.flex}>
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
@@ -398,7 +399,7 @@ export function EventQuestionsModal({
               <ThemedText type="title" accessibilityRole="header">
                 {t.questionsModalTitle}
               </ThemedText>
-              <ThemedText type="small">{`${eventTitle} — ${t.questionsModalBody}`}</ThemedText>
+              <ThemedText type="small">{`${eventTitle} — ${body ?? t.questionsModalBody}`}</ThemedText>
 
               {clashesWithTitle ? (
                 <Notice tone="warning">{`${t.clashTitle}: ${t.clashBody(clashesWithTitle)}`}</Notice>
@@ -412,6 +413,11 @@ export function EventQuestionsModal({
                     <Tag label={q.required ? t.requiredTag : t.optionalTag} tone={q.required ? 'warning' : 'info'} />
                     {q.addedLate ? <Tag label={t.lateQuestionBadge} tone="danger" /> : null}
                   </View>
+                  {q.help ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {q.help}
+                    </ThemedText>
+                  ) : null}
 
                   {q.type === 'short_text' ? (
                     <TextField
@@ -499,10 +505,10 @@ export function EventQuestionsModal({
                 </View>
               ))}
 
-              {error ? <Notice tone="danger">{error}</Notice> : null}
+              {error || serverError ? <Notice tone="danger">{error ?? serverError}</Notice> : null}
 
-              <Button label={t.submitRegistration} onPress={submit} />
-              <Button label={strings.common.notNow} variant="plain" onPress={handleClose} />
+              <Button label={submitLabel ?? t.submitRegistration} loading={submitting} onPress={submit} />
+              <Button label={strings.common.notNow} variant="plain" onPress={onClose} />
             </View>
           </ScrollView>
         </SafeAreaView>
