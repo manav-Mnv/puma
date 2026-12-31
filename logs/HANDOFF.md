@@ -14,7 +14,7 @@
 - **T63** (database for speakers, agenda, FAQ, contact) runs in its own chat beside T60. It has migration day `20270112` and database test `028`.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
-- **T59e** ("Open in Google Sheets", PR 129) is merged. Left: one try with a real Google account.
+- **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. Follow-up PR 131 (column order and table design) is merged into `main` as `d1a0222`.
 
 ## Facts to know
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.

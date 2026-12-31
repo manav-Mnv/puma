@@ -237,8 +237,16 @@ function dayAndTime(iso: string) {
   return `${date} ${time}`;
 }
 
+/** The Sheet starts with these, then the other columns in the file's order. */
+function sheetOrder(row: Record<string, unknown>) {
+  const c = t.columns;
+  const first = [c.registeredOn, c.status, c.name, c.number, c.semester, c.programme, c.department, c.batch, c.institute, c.days];
+  // A repeated key keeps its first place.
+  return { ...Object.fromEntries(first.map((key) => [key, row[key]])), ...row };
+}
+
 /** One row per person with a column per question; repeated labels are numbered. */
-function exportRows(people: RegistrationRow[], questions: EventQuestion[], phones = true) {
+function exportRows(people: RegistrationRow[], questions: EventQuestion[], sheet?: { phones: boolean }) {
   const c = t.columns;
   const seen = new Map<string, number>();
   const asked = questionColumns(questions, people).map((q) => {
@@ -247,12 +255,14 @@ function exportRows(people: RegistrationRow[], questions: EventQuestion[], phone
     seen.set(header, times);
     return { id: q.id, header: times > 1 ? `${header} (${times})` : header };
   });
-  return people.map((p) => ({
+  // A Sheet reads like a form's responses, earliest first. Columns are numbered before this, as in the file.
+  const listed = sheet ? [...people].sort((a, b) => Date.parse(a.registered_at) - Date.parse(b.registered_at)) : people;
+  const rows = listed.map((p) => ({
     [c.name]: p.full_name,
     [c.number]: p.student_id,
     [c.status]: p.status === 'waiting' ? c.onWaiting : c.registered,
     [c.registeredOn]: dayAndTime(p.registered_at),
-    ...(phones ? { [c.phone]: p.phone } : {}),
+    ...(!sheet || sheet.phones ? { [c.phone]: p.phone } : {}),
     [c.programme]: p.programme,
     [c.batch]: p.batch,
     [c.semester]: p.semester,
@@ -264,6 +274,7 @@ function exportRows(people: RegistrationRow[], questions: EventQuestion[], phone
     [c.days]: p.days_attended.join(', '),
     ...Object.fromEntries(asked.map((q) => [q.header, answerText(p.answers[q.id])])),
   }));
+  return sheet ? rows.map(sheetOrder) : rows;
 }
 
 /** The database logs every export, so it runs only when a button is pressed. */
@@ -286,7 +297,7 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
   }, [web]);
 
   /** The rows both buttons use, or nothing when there is nobody. */
-  async function fetchRows(withPhones: boolean) {
+  async function fetchRows(forSheet?: { phones: boolean }) {
     const people = await exporter.mutateAsync();
     if (!people.length) {
       setProblem(t.downloadEmpty);
@@ -295,7 +306,7 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
     // A question may have been added since the page opened.
     const fresh = await questions.refetch();
     if (fresh.isError || !fresh.data) throw fresh.error;
-    return exportRows(people, fresh.data, withPhones);
+    return exportRows(people, fresh.data, forSheet);
   }
 
   async function once(kind: 'file' | 'sheet', work: () => Promise<void>, failed: string) {
@@ -320,7 +331,7 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
     once(
       'file',
       async () => {
-        const rows = await fetchRows(true);
+        const rows = await fetchRows();
         if (rows) await shareCsv(`edge-people-${eventId.slice(0, 8)}.csv`, toCsv(rows));
       },
       t.downloadFailed,
@@ -332,7 +343,7 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
       async () => {
         // First, with no wait before it: the browser opens Google's window only straight from the press.
         const token = await askGoogle();
-        const rows = await fetchRows(phones);
+        const rows = await fetchRows({ phones });
         if (!rows) return;
         const url = await createSheet(token, t.sheetTitle(title, toIstParts(new Date().toISOString()).date), rows);
         setSheet({ url, opened: openInNewTab(url) });

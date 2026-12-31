@@ -375,6 +375,22 @@ describe('Open in Google Sheets', () => {
     expect(rows()[0].Phone).toBe('9876543210');
   });
 
+  test('the sheet has its own column order, earliest registration first; the file keeps its order', async () => {
+    const people = [person(1, { registered_at: '2026-01-01T09:00:00Z' }), person(2)];
+    mockExport.mockResolvedValue(people);
+    await show();
+    await press();
+    expect(Object.keys(rows()[0]).slice(0, 13)).toEqual([
+      'Registered on', 'Status', 'Name', 'Enrolment number', 'Semester', 'Programme', 'Department', 'Batch',
+      'Institute', 'Days attended', 'Lives in', 'Guest', 'Guest college',
+    ]);
+    expect(rows().map((r) => r.Name)).toEqual(['Student 2', 'Student 1']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Download list for Excel' }));
+    const csv = (shareCsv as jest.Mock).mock.calls[0][1] as string;
+    expect(csv.startsWith('"Name","Enrolment number"')).toBe(true);
+    expect(csv.indexOf('Student 1')).toBeLessThan(csv.indexOf('Student 2'));
+  });
+
   test('phone numbers go in only when ticked, and the Excel file keeps them', async () => {
     await show();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Include phone numbers in the Google Sheet' }));
