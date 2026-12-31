@@ -6,23 +6,20 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan, **T59a** (PR 124, `6a8b5cd`), **T59b** (PR 126, `db2a7d7`) and **T59c** (PR 127, `cead35b`), merged on 2027-01-01. The live database has every migration up to `20270110`.
+- `main` (`d1875e6`) has T68, T58, T62 (database), the plan and **T59a to T59d** (PR 124, 126, 127, 128; all merged and published on 2027-01-01). The live and the staging database have every migration up to `20270111`.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
-## Now: T59, stacked pull requests, merged in this order
-1. **T59a**, **T59b**, **T59c**: done.
-2. **T59d** check-in, certificates, database clean-up: PR 128 into `main`, folder `.claude/worktrees/t59-event-people-work-27c24b`. Opus review found nothing that blocks; its findings and two small picture flaws are fixed. All four checks passed on the same code (run 53025154698); they run once more because `main` was merged in.
-Left: rehearse the migration on staging (`db-deploy`, staging, from the branch), then with the owner's yes: merge, `db-deploy` (production, dry run first), re-run `deploy`, check the live site.
-
-**After each squash merge:** merge `main` into the next branch with `git merge -s ours origin/main`, but only when that branch already contains the merged branch and `main` has exactly its files. Then merge upwards.
-**Order for T59d:** migration `20270111000001` removes `create_event`. T59a is live, so the usual order works: merge, `db-deploy`, re-run `deploy`. People with an old tab open must reload to create an event.
-
+## Next
+- **T60**, staff screens 2: approvals, clubs, people, numbers, change log, profile. Not split into steps yet; do that first. Start a new branch from `main`. This note is on branch `docs/T59-released`: take it along in the first T60 pull request.
+- Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
 - **T59e** (owner approved on 2026-12-31): "Open in Google Sheets" button. Details are in the T59e row of `logs/TASKS.md` and in `git show b91c89b:logs/HANDOFF.md`. Needs ADR-026 and a Google Cloud client ID that the owner creates.
 
 ## Facts to know
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.
 - The database answers with 1,000 rows at most. Use `allRows` in `src/lib/api/private-query.ts` for lists that can be longer.
 - In `create.tsx` use the screen's own `navigation.setParams`; `router.setParams` changes whichever screen is in front.
+- Stacked pull requests: after a squash merge, use `git merge -s ours origin/main` in the next branch, but only when it already contains the merged branch and `main` has exactly that branch's files.
+- `Fact` in `office/ui.tsx` must stand in a row (`ui.wrap`), or it leaves an empty gap.
 - Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
 - Next free ADR: 026. Next free migration day: `20270112`.
 - Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (after T60).
