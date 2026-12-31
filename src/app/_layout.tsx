@@ -118,6 +118,7 @@ function RootNavigator({ restored }: { restored: boolean }) {
         </Stack.Protected>
         <Stack.Protected guard={!!session && !onboarded}>
           <Stack.Screen name="onboarding" />
+          <Stack.Screen name="first-signup" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />
