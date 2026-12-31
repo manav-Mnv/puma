@@ -362,6 +362,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - PR 127 squash-merged into `main` as `cead35b` with the owner's yes. All four checks passed on `97bc5f0`. No database change.
 - After PR 126 the live site was checked: deploy passed, the new event page is in the live script, the sign-in page opens in Chrome without errors.
 
+### [2027-01-01] Claude Code · T59e · "Open in Google Sheets" built
+- **Built:** button on the staff list of registered people (website only), `src/lib/google-sheets.ts`, ADR-026. Phone numbers go in only when ticked.
+- **Evidence:** 357 app tests in 41 suites and typecheck pass locally after the Opus review fixes; the review found nothing that blocks. Not tried with a real Google account.
+
 ### [2027-01-01] Claude Code (Manager) · T59d · Merged, database changed, live
 - **Status:** with the owner's yes: staging rehearsal (run 53029236985), PR 128 merged as `d1875e6`, dry run (53030676663) showed only `20270111000001`, then backup and migration on the live database (53030771350), then `deploy` run again (53030663082).
 - **Evidence:** all four checks passed on `64cf25c`; deploy and smoke test passed; the live script has the certificates page and no call to `create_event`; the sign-in page opens in Chrome without errors.
