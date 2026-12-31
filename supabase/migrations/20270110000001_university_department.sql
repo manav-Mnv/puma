@@ -98,11 +98,30 @@ begin
 end;
 $$;
 
+-- Anyone can be put on a team, so anyone but the lead may leave a small one. The lead keeps it at two.
+create or replace function public.leave_club(p_club_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1 from public.clubs where id = p_club_id for update;
+  if p_club_id in (select public.my_team_clubs())
+     and exists (select 1 from public.clubs where id = p_club_id and lead_id = auth.uid())
+     and (select count(*) from public.club_members where club_id = p_club_id and is_team) <= 2 then
+    raise exception 'club_team_too_small' using errcode = '22023';
+  end if;
+  delete from public.club_members where club_id = p_club_id and user_id = auth.uid();
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 3. Club members by number
 -- ---------------------------------------------------------------------------
 -- Only a whole student or staff number finds someone, so nobody can browse people. Each added
--- person is told and the change log keeps who added them.
+-- person is told and the change log keeps who added them. A club's team adds at most 50 people
+-- in 24 hours, so numbers cannot be tried one by one to collect names.
 create function public.add_club_member(p_club_id uuid, p_number text)
 returns jsonb
 language plpgsql
@@ -110,18 +129,28 @@ security definer
 set search_path = ''
 as $$
 declare
+  v_admin boolean;
   v_club public.clubs;
   v_key text := upper(regexp_replace(coalesce(p_number, ''), '\s', '', 'g'));
   v_person public.profiles;
   v_new boolean;
 begin
-  select * into v_club from public.clubs where id = p_club_id;
-  if not (public.is_scope_admin(v_club.institute_id, v_club.department_id)
-          or p_club_id in (select public.my_team_clubs())) then
+  -- The same lock as set_club_team, remove_club_member and leave_club. It also keeps the count below right.
+  select * into v_club from public.clubs where id = p_club_id for update;
+  v_admin := public.is_scope_admin(v_club.institute_id, v_club.department_id);
+  if not (v_admin or p_club_id in (select public.my_team_clubs())) then
     raise exception 'not_club_team' using errcode = '42501';
   end if;
   if v_club.status is distinct from 'approved' then
     raise exception 'club_not_open' using errcode = '22023';
+  end if;
+
+  -- Before the number is looked up, so a refused call says nothing about it.
+  if not v_admin and (
+    select count(*) from public.change_log
+    where target_id = p_club_id and action = 'club_member_added' and created_at > now() - interval '24 hours'
+  ) >= 50 then
+    raise exception 'club_add_limit' using errcode = '22023';
   end if;
 
   select * into v_person from public.profiles
@@ -200,6 +229,8 @@ revoke all on function public.add_department(smallint, text) from public, anon;
 grant execute on function public.add_department(smallint, text) to authenticated;
 revoke all on function public.set_club_team(uuid, uuid, boolean) from public, anon;
 grant execute on function public.set_club_team(uuid, uuid, boolean) to authenticated;
+revoke all on function public.leave_club(uuid) from public, anon;
+grant execute on function public.leave_club(uuid) to authenticated;
 revoke all on function public.add_club_member(uuid, text) from public, anon;
 grant execute on function public.add_club_member(uuid, text) to authenticated;
 revoke all on function public.remove_club_member(uuid, uuid) from public, anon;
