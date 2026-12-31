@@ -309,3 +309,14 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Done:** staff events list on a wide screen, new event in four steps with draft and send for approval, students answer the host's questions when they register, institute admins see events of institute-wide clubs. `useCreateEvent` and `event-form.tsx` are gone. No database change.
 - **Evidence:** run by the Manager: typecheck and lint exit 0, 248 app tests in 31 suites passed.
 - **Not checked yet:** browser tests and page pictures (they run in CI). No tests for copying an old event, switching the host, the filter in `useStaffEvents`, or the institute fix in `ad.tsx`.
+
+### [2026-12-31] Claude Code (Manager) · T59a · Crash found by CI, fixed
+- **Cause:** `registerInput` in `src/app/event/[id]/index.tsx` used `data!.id!`. The React Compiler read it before the event had loaded, so every event page broke. Unit tests do not run the compiler. Run 53008181441: 20 browser tests passed, 1 failed (twice, same line).
+- **Fix:** use the id from the page address. Checked on the compiled code: `data.id` is no longer read while drawing. Picture tests now fail on a crashed screen. The description box is tall again and the length limits are back.
+- **Evidence:** typecheck and lint exit 0, 248 app tests passed after the crash fix; after the box fix, typecheck and the 7 form tests. **Not checked yet:** the new CI run.
+
+### [2026-12-31] Claude Code (Sonnet builder, Manager check) · T59b · Staff event page, registered people, Excel file
+- **Status:** In review (draft, on top of T59a)
+- **Done:** staff event page on a wide screen; list with search, details and answers for organisers and scope admins; short list without contacts for coordinators; CSV file for Excel, made only when the button is pressed. Cells that start like a formula are made safe, also in the attendance file.
+- **Evidence:** run by the Manager: typecheck and lint exit 0, 261 app tests in 32 suites passed.
+- **Not checked yet:** browser tests, pictures, a real browser, phones, opening the file in Excel.

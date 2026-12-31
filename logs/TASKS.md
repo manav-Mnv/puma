@@ -96,8 +96,8 @@ Replaces the screen work of T50 and T51.
 | T68 | Own-area publishing, assigned organiser (database) | Done, live 31 Dec (#117) | Live at once and logged; edits stay live; refusals tested |
 | T58 | Design parts, dark mode switch, staff left menu | Done 31 Dec (#118, #120) | Each role sees only its items |
 | T59a | Staff: events list, new event with draft and send for approval | In review (PR 124, draft) | Saves and survives a reload; own-area event is live at once |
-| T59b | Staff: event page, registered people, Excel file | Next | Same; refused without the right role |
-| T59c | Staff: name the organiser, helpers, helper limit | Backlog | An organiser cannot name another organiser |
+| T59b | Staff: event page, registered people, Excel file | In review (draft) | Same; refused without the right role |
+| T59c | Staff: name the organiser, helpers, helper limit | Next | An organiser cannot name another organiser |
 | T59d | Staff: door, certificates; remove the old `create_event` | Backlog | Same; database tests for the removal |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |

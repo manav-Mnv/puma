@@ -30,10 +30,10 @@ function open(browser: Browser, size: Size, storageState?: State) {
 }
 
 /** Signs a new person up and gives them a role. Returns their saved session and ID. */
-async function person(browser: Browser, role: string, n: number) {
+async function person(browser: Browser, role: string, n: number, login = role) {
   const context = await open(browser, 'phone');
   const page = await context.newPage();
-  const email = `${role}.${run}@paruluniversity.ac.in`;
+  const email = `${login}.${run}@paruluniversity.ac.in`;
   await page.goto('/');
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -243,7 +243,7 @@ test('pictures: new event steps', async ({ browser }) => {
 
 test('pictures: staff event page', async ({ browser }) => {
   for (const n of [7, 8]) {
-    const { id } = await person(browser, 'student', n);
+    const { id } = await person(browser, 'student', n, `student${n}`);
     sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);
   }
   const context = await open(browser, 'computer', faculty);
