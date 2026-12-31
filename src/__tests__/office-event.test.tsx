@@ -5,9 +5,10 @@ import { OfficeLook } from '@/hooks/use-theme';
 import { shareCsv } from '@/lib/csv';
 
 const mockPush = jest.fn();
+const mockNavigate = jest.fn();
 let mockView: string | undefined;
 jest.mock('expo-router', () => ({
-  router: { push: (href: unknown) => mockPush(href), navigate: jest.fn(), back: jest.fn() },
+  router: { push: (href: unknown) => mockPush(href), navigate: (href: unknown) => mockNavigate(href), back: jest.fn() },
   useFocusEffect: () => {},
   useLocalSearchParams: () => ({ id: 'evt-1', view: mockView }),
   Link: ({ children }: { children: React.ReactNode }) => children,
@@ -71,6 +72,11 @@ const mockSearch = jest.fn();
 const mockExport = jest.fn();
 const mockRosterCall = jest.fn();
 const mockRefetch = jest.fn();
+const mockFreshQuestions = jest.fn();
+const mockQuestions = [
+  { id: 'q1', label: 'Laptop?', required: true, archived_at: null },
+  { id: 'q2', label: 'Laptop?', required: false, archived_at: null },
+];
 
 jest.mock('@/lib/api/session', () => ({ useSession: () => ({ session: { user: { id: 'me' } } }) }));
 jest.mock('@/lib/api/tickets', () => ({
@@ -100,11 +106,7 @@ jest.mock('@/lib/api/days', () => ({
   useEventDayCounts: () => mockQuery([{ day_id: 'd1', day_no: 1, checked_in: 1 }]),
 }));
 jest.mock('@/lib/api/questions', () => ({
-  useEventQuestions: () =>
-    mockQuery([
-      { id: 'q1', label: 'Laptop?', required: true, archived_at: null },
-      { id: 'q2', label: 'Laptop?', required: false, archived_at: null },
-    ]),
+  useEventQuestions: () => mockQuery(mockQuestions, { refetch: mockFreshQuestions }),
   useEventRegistrations: (_id: string, options: { search: string }) => {
     mockSearch(options);
     return mockQuery(mockPeopleError ? undefined : mockPeople, { error: mockPeopleError, refetch: mockRefetch });
@@ -140,6 +142,7 @@ beforeEach(() => {
   mockPeople = [person(1), person(2, { status: 'waiting', days_attended: [] })];
   mockPeopleError = null;
   mockExport.mockResolvedValue(mockPeople);
+  mockFreshQuestions.mockResolvedValue({ data: mockQuestions, isError: false });
 });
 
 test('the runner sees the event, the list, details and the download', async () => {
@@ -153,7 +156,7 @@ test('the runner sees the event, the list, details and the download', async () =
   await fireEvent.press(screen.getByRole('button', { name: 'Details of Student 1' }));
   expect(screen.getByText('9876543210')).toBeTruthy();
   expect(screen.getByText('A; B')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'See the student page' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Check-in, helpers and finish' }));
   expect(mockPush).toHaveBeenCalledWith('/event/evt-1?view=student');
   expect(mockExport).not.toHaveBeenCalled();
 });
@@ -173,6 +176,45 @@ test('a scope admin who does not run it gets the full list and no change button'
   await show();
   expect(screen.getByRole('button', { name: 'Download list for Excel' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Change this event' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'See the student page' })).toBeTruthy();
+});
+
+test('both change buttons open the edit page of this event', async () => {
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Change this event' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/event/evt-1/edit');
+  mockNavigate.mockClear();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Questions' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Change questions' }));
+  expect(mockNavigate).toHaveBeenLastCalledWith('/event/evt-1/edit');
+});
+
+test('the file uses the questions as they are now, and India time', async () => {
+  mockFreshQuestions.mockResolvedValue({
+    data: [...mockQuestions, { id: 'q3', label: 'Added later', required: false, archived_at: null }],
+    isError: false,
+  });
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Download list for Excel' }));
+  const csv = (shareCsv as jest.Mock).mock.calls[0][1] as string;
+  expect(csv).toContain('"Question: Added later"');
+  expect(csv).toContain('"2026-01-01 10:30"');
+});
+
+test('questions that cannot be fetched again mean no file', async () => {
+  mockFreshQuestions.mockResolvedValue({ data: mockQuestions, isError: true, error: new Error('network') });
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Download list for Excel' }));
+  expect(screen.getByText('The list did not download. Try again.')).toBeTruthy();
+  expect(shareCsv).not.toHaveBeenCalled();
+});
+
+test('details name a removed question without a number', async () => {
+  mockPeople = [person(1, { answers: { gone: 'Blue' } })];
+  await show();
+  await fireEvent.press(screen.getByRole('button', { name: 'Details of Student 1' }));
+  expect(screen.getByText('Removed question')).toBeTruthy();
+  expect(screen.getByText('Blue')).toBeTruthy();
 });
 
 test('a coordinator gets names and arrivals only, and the full list is never asked for', async () => {

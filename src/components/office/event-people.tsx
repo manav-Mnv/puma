@@ -20,7 +20,7 @@ import {
   type useEventQuestions,
 } from '@/lib/api/questions';
 import { shareCsv, toCsv } from '@/lib/csv';
-import { formatDateTime } from '@/lib/datetime';
+import { toIstParts } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.office.event;
@@ -191,12 +191,16 @@ function answerText(value: RegistrationRow['answers'][string] | undefined): stri
  * The questions as columns or facts. A removed question's words are not readable
  * from the app, so its answers are numbered instead of lost.
  */
-function questionColumns(questions: EventQuestion[], people: RegistrationRow[]) {
+function questionColumns(
+  questions: EventQuestion[],
+  people: RegistrationRow[],
+  removedLabel: (i: number) => string = t.removedQuestion,
+) {
   const known = new Set(questions.map((q) => q.id));
   const removed = [...new Set(people.flatMap((p) => Object.keys(p.answers)))].filter((id) => !known.has(id));
   return [
     ...questions.filter((q) => !q.archived_at || people.some((p) => q.id! in p.answers)).map((q) => ({ id: q.id!, label: q.label })),
-    ...removed.map((id, i) => ({ id, label: t.removedQuestion(i + 1) })),
+    ...removed.map((id, i) => ({ id, label: removedLabel(i + 1) })),
   ];
 }
 
@@ -212,7 +216,8 @@ function Details({ person: p, questions }: { person: RegistrationRow; questions:
           <Fact label={t.institute}>{p.institute || t.notGiven}</Fact>
           {p.is_guest ? <Fact label={t.college}>{p.college || t.notGiven}</Fact> : null}
           {questions
-            ? questionColumns(questions, [p]).map((q) => (
+            ? // One person's removed answers cannot be numbered as the file numbers them.
+              questionColumns(questions, [p], () => t.removedQuestionShown).map((q) => (
                 <Fact key={q.id} label={q.label}>
                   {answerText(p.answers[q.id]) || t.noAnswer}
                 </Fact>
@@ -222,6 +227,12 @@ function Details({ person: p, questions }: { person: RegistrationRow; questions:
       </Panel>
     </View>
   );
+}
+
+/** "2026-11-05 17:00" in India time, which Excel can sort. */
+function dayAndTime(iso: string) {
+  const { date, time } = toIstParts(iso);
+  return `${date} ${time}`;
 }
 
 /** One row per person with a column per question; repeated labels are numbered. */
@@ -238,7 +249,7 @@ function exportRows(people: RegistrationRow[], questions: EventQuestion[]) {
     [c.name]: p.full_name,
     [c.number]: p.student_id,
     [c.status]: p.status === 'waiting' ? c.onWaiting : c.registered,
-    [c.registeredOn]: formatDateTime(p.registered_at),
+    [c.registeredOn]: dayAndTime(p.registered_at),
     [c.phone]: p.phone,
     [c.programme]: p.programme,
     [c.batch]: p.batch,
@@ -268,7 +279,12 @@ function Download({ eventId, questions }: { eventId: string; questions: Question
     try {
       const people = await exporter.mutateAsync();
       if (!people.length) setProblem(t.downloadEmpty);
-      else await shareCsv(`edge-people-${eventId.slice(0, 8)}.csv`, toCsv(exportRows(people, questions.data)));
+      else {
+        // A question may have been added since the page opened.
+        const fresh = await questions.refetch();
+        if (fresh.isError || !fresh.data) throw fresh.error;
+        await shareCsv(`edge-people-${eventId.slice(0, 8)}.csv`, toCsv(exportRows(people, fresh.data)));
+      }
     } catch (error) {
       setProblem(isAuthOrPermissionError(error) ? t.refused : t.downloadFailed);
     } finally {

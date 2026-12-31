@@ -86,7 +86,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
 
   const change = runs && e.status !== 'completed' && e.status !== 'cancelled';
   const label = e.status === 'draft' ? t.finishDraft : e.status === 'rejected' ? t.changeAgain : t.change;
-  const edit = () => router.navigate(`/create?id=${id}` as Href);
+  const edit = () => router.navigate(`/event/${id}/edit` as Href);
   const going = e.registered_count ?? 0;
 
   return (
@@ -119,7 +119,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         <Fact label={t.seats}>{strings.office.seats(going, e.seat_limit)}</Fact>
       </View>
       <Button
-        label={t.student}
+        label={runs ? t.runEvent : t.student}
         variant="secondary"
         style={styles.left}
         onPress={() => router.push(`/event/${id}?view=student` as Href)}

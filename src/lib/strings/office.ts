@@ -67,6 +67,7 @@ export const office = {
   event: {
     back: 'All events',
     student: 'See the student page',
+    runEvent: 'Check-in, helpers and finish',
     change: 'Change this event',
     changeAgain: 'Change and send again',
     finishDraft: 'Finish the draft',
@@ -112,6 +113,7 @@ export const office = {
     noAnswer: 'No answer',
     notGiven: 'Not given',
     removedQuestion: (i: number) => `Removed question ${i}`,
+    removedQuestionShown: 'Removed question',
     yes: 'Yes',
     no: 'No',
     more: 'Show more people',
