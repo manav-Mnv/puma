@@ -9,6 +9,7 @@ import { BackButton, Notice } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { checkinUrl } from '@/constants/links';
 import { Paint, Radius, Spacing, Wide } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useEvent } from '@/lib/api/events';
 import { useCheckedInCount, useCheckinCode } from '@/lib/api/tickets';
 import { badgeFor } from '@/lib/design/badge';
@@ -24,12 +25,13 @@ export default function CheckinDisplay() {
   const { width, height } = useWindowDimensions();
   const wide = width >= Wide;
   const event = useEvent(id);
+  const theme = useTheme();
   const { query: code, rotate } = useCheckinCode(id);
   const count = useCheckedInCount(id).data ?? 0;
   const size = Math.max(220, wide ? Math.min(height - 180, width * 0.4, 720) : Math.min(width - 88, 420));
 
   return (
-    <View style={styles.stage}>
+    <View style={[styles.stage, { backgroundColor: theme.background }]}>
       {/* One badge falls for everyone who checks in. Faces only: no names on a big screen. */}
       {wide ? (
         <Pile
@@ -42,7 +44,7 @@ export default function CheckinDisplay() {
       ) : null}
       <SafeAreaView style={styles.through}>
         <ScrollView style={styles.through} contentContainerStyle={[styles.scroll, wide && styles.scrollWide]}>
-          {code.isPending ? <ActivityIndicator color={Paint.ink} /> : null}
+          {code.isPending ? <ActivityIndicator color={theme.text} /> : null}
           {code.error ? <Notice tone="danger">{errorMessage(code.error)}</Notice> : null}
           {code.data ? (
             <View style={styles.qr} accessible accessibilityLabel={t.title}>
@@ -70,7 +72,7 @@ export default function CheckinDisplay() {
 
 const styles = StyleSheet.create({
   through: { flex: 1, pointerEvents: 'box-none' },
-  stage: { flex: 1, backgroundColor: Paint.yellow },
+  stage: { flex: 1 },
   scroll: { flexGrow: 1, padding: 20, gap: Spacing.four, alignItems: 'center', pointerEvents: 'box-none' },
   scrollWide: { flexDirection: 'row', alignItems: 'flex-start', padding: 48, gap: 56 },
   words: { gap: Spacing.three, alignSelf: 'stretch', alignItems: 'flex-start', pointerEvents: 'box-none' },

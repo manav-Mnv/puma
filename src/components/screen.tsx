@@ -29,7 +29,7 @@ type ScreenProps = PropsWithChildren<{ title: string; backTo?: Href; width?: num
 /** Standard stack screen: back button, title, scrollable column. `look` recolours all of it. */
 export function Screen({ title, backTo = '/profile', width = ReadingWidth, look = 'day', children }: ScreenProps) {
   return (
-    <ThemeScope value={Themes[look]}>
+    <ThemeScope value={look === 'day' ? null : Themes[look]}>
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

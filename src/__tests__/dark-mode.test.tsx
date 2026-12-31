@@ -48,14 +48,26 @@ describe('the switch', () => {
   });
 
   it('turns dark on at once and saves it', async () => {
-    await render(<ProfileScreen />);
+    let theme: Theme | undefined;
+    // Rendered beside the screen: a second render would replace the screen.
+    function Probe() {
+      theme = useTheme();
+      return null;
+    }
+    await render(
+      <>
+        <ProfileScreen />
+        <Probe />
+      </>
+    );
     await fireEvent.press(theSwitch());
     expect(theSwitch().props.accessibilityState).toEqual({ checked: true });
-    expect(await currentTheme()).toBe(night);
+    expect(theme).toBe(night);
     expect(await AsyncStorage.getItem(KEY)).toBe('1');
 
     await fireEvent.press(theSwitch());
-    expect(await currentTheme()).toBe(Themes.day);
+    expect(theSwitch().props.accessibilityState).toEqual({ checked: false });
+    expect(theme).toBe(Themes.day);
     expect(await AsyncStorage.getItem(KEY)).toBe('0');
   });
 });

@@ -10,6 +10,17 @@ body {
   outline: 3px solid #2340ff;
   outline-offset: 2px;
 }
+/* The dark look (hooks/use-dark-mode). */
+:root[data-look='dark'] {
+  color-scheme: dark;
+}
+[data-look='dark'] body,
+html[data-look='dark'] {
+  background: #063b29;
+}
+[data-look='dark'] :focus-visible {
+  outline-color: #f2b552;
+}
 /* The white field around it gets a black border instead. */
 input:focus-visible,
 textarea:focus-visible {

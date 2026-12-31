@@ -9,7 +9,7 @@ import { Tag } from './tag';
 import { ThemedText } from './themed-text';
 
 import { Paint, Radius, Spacing, Themes } from '@/constants/theme';
-import { ThemeScope } from '@/hooks/use-theme';
+import { ThemeScope, useTheme } from '@/hooks/use-theme';
 import { ticketQrValue, type Ticket } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
@@ -25,6 +25,8 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
   const { event } = ticket;
   const title = event.title ?? '';
   const angle = useSharedValue(0);
+  // The string hangs on the page, outside the paper, so it follows the look.
+  const theme = useTheme();
 
   useEffect(() => {
     if (reduced) return;
@@ -42,8 +44,8 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
   return (
     <GestureDetector gesture={push} touchAction="pan-y">
       <Animated.View style={[styles.hang, reduced ? null : swing]}>
-        <View style={styles.string} />
-        <View style={styles.pin} />
+        <View style={[styles.string, { backgroundColor: theme.text }]} />
+        <View style={[styles.pin, { backgroundColor: theme.text }]} />
         <ThemeScope value={Themes.paper}>
           <View style={styles.paper}>
             <ThemedText type="subtitle" style={styles.title}>
@@ -84,8 +86,8 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
 
 const styles = StyleSheet.create({
   hang: { alignSelf: 'center', width: 276, paddingTop: STRING, transformOrigin: '50% 8px' },
-  string: { position: 'absolute', top: 8, height: STRING - 6, width: 4, left: 136, backgroundColor: Paint.ink },
-  pin: { position: 'absolute', top: 0, left: 130, width: 16, height: 16, borderRadius: 8, backgroundColor: Paint.ink },
+  string: { position: 'absolute', top: 8, height: STRING - 6, width: 4, left: 136 },
+  pin: { position: 'absolute', top: 0, left: 130, width: 16, height: 16, borderRadius: 8 },
   paper: { backgroundColor: Paint.white, borderRadius: Radius.surface - 4, padding: Spacing.four, gap: Spacing.three },
   title: { fontSize: 30, lineHeight: 30 },
   qr: { alignItems: 'center' },

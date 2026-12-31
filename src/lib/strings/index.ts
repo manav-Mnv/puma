@@ -487,6 +487,7 @@ export const strings = {
     first: 'Go to an event and check in. Your first badge lands here.',
     pick: 'Tap a badge to see where you won it.',
     signOut: 'Sign out',
+    darkMode: 'Dark mode',
     verified: 'Verified',
     unverified: 'Unverified',
     deleteAccount: 'Delete my account',

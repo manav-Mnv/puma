@@ -8,7 +8,8 @@ import { OpenInApp } from '@/components/open-in-app';
 import { EdgeLoader, Pile } from '@/components/pile';
 import { BackButton, Notice, Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Paint, ReadingWidth, Spacing } from '@/constants/theme';
+import { ReadingWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { useMyBadges } from '@/lib/api/badges';
 import { useSelfCheckIn } from '@/lib/api/tickets';
 import { badgeFor } from '@/lib/design/badge';
@@ -21,6 +22,7 @@ const t = strings.selfCheckIn;
 function Done({ title, message }: { title: string; message: string }) {
   const insets = useSafeAreaInsets();
   const badges = useMyBadges();
+  const theme = useTheme();
   const [landed, setLanded] = useState(false);
   const old = badges.titles.filter((x) => x !== title).slice(-20);
 
@@ -31,7 +33,7 @@ function Done({ title, message }: { title: string; message: string }) {
   }, [badges.isPending]);
 
   return (
-    <View style={styles.done}>
+    <View style={[styles.done, { backgroundColor: theme.background }]}>
       {badges.isPending ? null : (
         <Pile
           settled
@@ -112,7 +114,7 @@ export default function SelfCheckIn() {
 
 const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.five },
-  done: { flex: 1, backgroundColor: Paint.yellow },
+  done: { flex: 1 },
   words: { width: '100%', maxWidth: ReadingWidth + 40, alignSelf: 'center', padding: 20, gap: Spacing.two, pointerEvents: 'box-none' },
   giant: { fontSize: 72, lineHeight: 68, letterSpacing: -3.6, marginTop: Spacing.two },
   action: { alignSelf: 'flex-start', marginTop: Spacing.two },
