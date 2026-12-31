@@ -94,8 +94,11 @@ Replaces the screen work of T50 and T51.
 | T56 | Plan, ADR-024 and ADR-025 | Approved 31 Dec | Owner says yes |
 | T57 | Base: PRs 113, 114, 111 + live database up to date | Done: 113, 114 and 111 merged and live 31 Dec | Every migration live, web deploy green |
 | T68 | Own-area publishing, assigned organiser (database) | Done, live 31 Dec (#117) | Live at once and logged; edits stay live; refusals tested |
-| T58 | Design parts, dark mode switch, staff left menu | Dark mode live 31 Dec (#118); menu in review (#120) | Each role sees only its items |
-| T59 | Staff: events, new event, event page | Backlog | Saves and survives a reload |
+| T58 | Design parts, dark mode switch, staff left menu | Done 31 Dec (#118, #120) | Each role sees only its items |
+| T59a | Staff: events list, new event with draft and send for approval | Next | Saves and survives a reload; own-area event is live at once |
+| T59b | Staff: event page, registered people, Excel file | Backlog | Same; refused without the right role |
+| T59c | Staff: name the organiser, helpers, helper limit | Backlog | An organiser cannot name another organiser |
+| T59d | Staff: door, certificates; remove the old `create_event` | Backlog | Same; database tests for the removal |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
