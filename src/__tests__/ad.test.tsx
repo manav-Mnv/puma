@@ -90,6 +90,23 @@ describe('AD page (/ad)', () => {
     expect(screen.queryByText('Rust Night')).toBeNull();
   });
 
+  it('shows an error and retry when scope RPCs fail', async () => {
+    const refetchScopes = jest.fn();
+    mockAccess = { isAD: true, needsDepartment: false, scopeError: new Error('network failed'), refetchScopes };
+    await render(<AdScreen />);
+    expect(screen.queryByText(strings.portal.approverNoDepartment)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: strings.common.retry }));
+    expect(refetchScopes).toHaveBeenCalled();
+  });
+
+  it('shows all departments for a multi-department AD', async () => {
+    mockAccess = { isAD: true, needsDepartment: false, departmentId: 7, departmentIds: [7, 9] };
+    await render(<AdScreen />);
+    expect(screen.getByText('Department: CSE, Civil')).toBeTruthy();
+    expect(screen.getByText('Linux Club')).toBeTruthy();
+    expect(screen.getByText('Civil Guild')).toBeTruthy();
+  });
+
   it('handles empty, loading, and error states with retry', async () => {
     mockAccess = { isAD: true, needsDepartment: false, departmentId: 7 };
     mockQueueState = { isPending: false, error: null, refetch: mockRefetchQueue, data: [] };

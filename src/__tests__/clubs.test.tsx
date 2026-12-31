@@ -6,7 +6,7 @@ import ClubScreen from '@/app/club/[id]/index';
 import AddClubScreen from '@/app/manage/add-club';
 
 const mockToggle = jest.fn();
-const mockAdd = jest.fn();
+const mockCreate = jest.fn();
 let mockAccess: Record<string, unknown> = {};
 let mockClub: Record<string, unknown> = {};
 let mockEvents: Record<string, unknown>[] = [];
@@ -17,10 +17,15 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => ({ id: 'c1' }),
 }));
-jest.mock('@/lib/api/profile', () => ({ useInstitutes: () => ({ data: [] }) }));
+jest.mock('@/lib/api/profile', () => ({
+  useInstitutes: () => ({ data: [{ id: 1, name: 'PIET' }, { id: 2, name: 'PIT' }] }),
+}));
 jest.mock('@/lib/api/admin', () => ({
-  useDepartments: () => ({ data: [{ id: 7, label: 'CSE' }] }),
+  useDepartments: () => ({ data: [{ id: 7, label: 'CSE' }, { id: 9, label: 'AI' }] }),
   useAddDepartment: () => ({ mutate: jest.fn() }),
+}));
+jest.mock('@/lib/api/roles', () => ({
+  useCreateClub: () => ({ mutate: mockCreate, isPending: false, error: null }),
 }));
 jest.mock('@/lib/api/portal', () => ({
   usePortalAccess: () => mockAccess,
@@ -29,7 +34,6 @@ jest.mock('@/lib/api/portal', () => ({
   useClubMemberCount: () => ({ data: 12 }),
   useClubPastEvents: () => ({ data: mockPast }),
   useToggleMembership: () => ({ mutate: mockToggle }),
-  useAddClub: () => ({ mutate: mockAdd }),
 }));
 
 const event = {
@@ -117,22 +121,47 @@ describe('Add a club', () => {
   });
 
   it('uses the approver’s own department', async () => {
-    mockAccess = { isReviewer: true };
+    mockAccess = { isReviewer: true, departmentIds: [7] };
     await render(<AddClubScreen />);
     expect(screen.queryByRole('radio', { name: 'CSE' })).toBeNull();
     await fill();
     await fireEvent.press(screen.getByRole('button', { name: 'Add club' }));
-    expect(mockAdd).toHaveBeenCalledWith({ name: 'AI Club', description: '', lead: '25UG000001', departmentId: undefined }, expect.anything());
+    expect(mockCreate).toHaveBeenCalledWith(
+      { name: 'AI Club', description: '', lead: '25UG000001', department_id: 7, institute_id: null },
+      expect.anything(),
+    );
   });
 
-  it('makes an Admin choose a department', async () => {
+  it('lets an institute-only admin create an institute-wide club without a department', async () => {
+    mockAccess = { isReviewer: true, isAD: true, departmentIds: [], instituteIds: [1], needsDepartment: false };
+    await render(<AddClubScreen />);
+    await fill();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add club' }));
+    expect(mockCreate).toHaveBeenCalledWith(
+      { name: 'AI Club', description: '', lead: '25UG000001', institute_id: 1, department_id: null },
+      expect.anything(),
+    );
+  });
+
+  it('shows a retry state when scope RPCs fail', async () => {
+    const refetchScopes = jest.fn();
+    mockAccess = { isReviewer: true, isAD: true, scopeError: new Error('network'), refetchScopes };
+    await render(<AddClubScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetchScopes).toHaveBeenCalled();
+  });
+
+  it('makes an Admin choose a department or institute', async () => {
     mockAccess = { isReviewer: true, isAdmin: true };
     await render(<AddClubScreen />);
     await fill();
     await fireEvent.press(screen.getByRole('button', { name: 'Add club' }));
-    expect(mockAdd).not.toHaveBeenCalled();
+    expect(mockCreate).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('radio', { name: 'CSE' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Add club' }));
-    expect(mockAdd).toHaveBeenCalledWith(expect.objectContaining({ departmentId: 7 }), expect.anything());
+    expect(mockCreate).toHaveBeenCalledWith(
+      expect.objectContaining({ department_id: 7, institute_id: null }),
+      expect.anything(),
+    );
   });
 });
