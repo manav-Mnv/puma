@@ -49,12 +49,14 @@ export function Certificates({ event: e, runs }: { event: FeedEvent; runs: boole
       </>
     );
   }
-  return <Loaded event={e} runs={runs} rows={list.data} days={days.data} />;
+  return <Loaded event={e} runs={runs} rows={list.data} days={days.data} refresh={list.refetch} />;
 }
 
-type LoadedProps = { event: FeedEvent; runs: boolean; rows: Row[]; days: { starts_at: string }[] };
+/** Reads the list again; other phones may have checked people in since. */
+type Refresh = () => Promise<{ error: Error | null }>;
+type LoadedProps = { event: FeedEvent; runs: boolean; rows: Row[]; days: { starts_at: string }[]; refresh: Refresh };
 
-function Loaded({ event: e, runs, rows, days }: LoadedProps) {
+function Loaded({ event: e, runs, rows, days, refresh }: LoadedProps) {
   const id = e.id!;
   const now = useNow();
   const [filter, setFilter] = useState<'all' | 'without'>('all');
@@ -92,7 +94,7 @@ function Loaded({ event: e, runs, rows, days }: LoadedProps) {
         </ThemedText>
       </View>
       {runs && e.status === 'published' && started ? (
-        <Finish eventId={id} count={total} early={now < Date.parse(e.ends_at!)} onDone={setDone} />
+        <Finish eventId={id} count={total} early={now < Date.parse(e.ends_at!)} refresh={refresh} onDone={setDone} />
       ) : null}
       {rows.length ? (
         <>
@@ -152,17 +154,24 @@ function Rule({ eventId, days, min }: { eventId: string; days: number; min: numb
   );
 }
 
-type FinishProps = { eventId: string; count: number; early: boolean; onDone: (text: string) => void };
+type FinishProps = { eventId: string; count: number; early: boolean; refresh: Refresh; onDone: (text: string) => void };
 
-function Finish({ eventId, count, early, onDone }: FinishProps) {
+function Finish({ eventId, count, early, refresh, onDone }: FinishProps) {
   const completer = useCompleteEvent(eventId);
-  const { busy, problem, setProblem, run } = useSaving();
+  const { busy, problem, run } = useSaving();
   const [asking, setAsking] = useState(false);
   const finish = () =>
     run(async () => {
       const { issued, total } = await completer.mutateAsync();
       setAsking(false);
       onDone(strings.complete.done(issued, total));
+    });
+  /** Finishing is final, so the question must show the newest number. */
+  const ask = () =>
+    run(async () => {
+      const { error } = await refresh();
+      if (error) throw error;
+      setAsking(true);
     });
   return (
     <View style={styles.rule}>
@@ -178,10 +187,8 @@ function Finish({ eventId, count, early, onDone }: FinishProps) {
         <Button
           label={t.finish}
           style={styles.left}
-          onPress={() => {
-            setProblem(null);
-            setAsking(true);
-          }}
+          loading={busy}
+          onPress={() => void ask()}
         />
       )}
       {problem ? <Notice tone="danger">{problem}</Notice> : null}

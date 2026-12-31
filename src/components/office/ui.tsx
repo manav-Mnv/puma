@@ -150,7 +150,8 @@ export function useSaving() {
     try {
       await work();
     } catch (error) {
-      setProblem(errorMessage(error));
+      const refused = error instanceof Error && error.message === 'not_event_organizer';
+      setProblem(refused ? strings.office.event.mayNotChange : errorMessage(error));
     } finally {
       running.current = false;
       setBusy(false);

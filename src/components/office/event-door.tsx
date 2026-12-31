@@ -35,7 +35,10 @@ export function Door({ event: e, runs }: { event: FeedEvent; runs: boolean }) {
   const [camera, setCamera] = useState(false);
 
   const spans = days?.length ? days : [{ day_no: 1, starts_at: e.starts_at!, ends_at: e.ends_at! }];
-  const open = spans.find((d) => now >= Date.parse(d.starts_at) - GRACE && now <= Date.parse(d.ends_at) + GRACE);
+  const within = (extra: number) =>
+    spans.filter((d) => now >= Date.parse(d.starts_at) - extra && now <= Date.parse(d.ends_at) + extra).at(-1);
+  // The day the server counts a scan for: the one running now, else the latest within the two hours.
+  const open = within(0) ?? within(GRACE);
   const coming = spans.find((d) => Date.parse(d.starts_at) - GRACE > now);
   const arrived = open ? counts.data?.find((d) => d.day_no === open.day_no)?.checked_in : total.data;
   const failed = open ? counts : total;

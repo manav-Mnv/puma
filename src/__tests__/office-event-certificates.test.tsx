@@ -118,6 +118,27 @@ beforeEach(() => {
   mockRule.mockResolvedValue(null);
   mockDecide.mockResolvedValue(null);
   mockComplete.mockResolvedValue({ issued: 1, total: 1 });
+  mockRetry.mockResolvedValue({ error: null });
+});
+
+test('the finish question reads the list again first, and stays closed when that fails', async () => {
+  await open();
+  mockRetry.mockResolvedValueOnce({ error: new Error('not_event_organizer') });
+  await press(FINISH);
+  expect(button('Yes, finish the event')).toBeNull();
+  expect(screen.getByText(/You can no longer change this event/)).toBeTruthy();
+  mockRetry.mockImplementationOnce(async () => {
+    mockRows = [person(1), person(4)];
+    return { error: null };
+  });
+  await press(FINISH);
+  // The real list redraws the page by itself when new rows arrive.
+  await screen.rerender(
+    <OfficeLook value>
+      <EventScreen />
+    </OfficeLook>,
+  );
+  expect(screen.getByText(/2 people get a certificate now/)).toBeTruthy();
 });
 
 test('lists who came with their days and result, and filters those without', async () => {

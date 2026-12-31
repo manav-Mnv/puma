@@ -210,6 +210,15 @@ test('on a later day of a long event it names the day', async () => {
   expect(screen.getByText(/^Day 2 of 2,/)).toBeTruthy();
 });
 
+test('when two days touch, it names the day that is running', async () => {
+  mockDays = [
+    { day_no: 1, starts_at: at(-4), ends_at: at(-0.5) },
+    { day_no: 2, starts_at: at(-0.5), ends_at: at(3) },
+  ];
+  await openDoor();
+  expect(screen.getByText(/^Day 2 of 2,/)).toBeTruthy();
+});
+
 test('a finished event has no scanner', async () => {
   mockEvent = { ...base, status: 'completed' };
   await openDoor();

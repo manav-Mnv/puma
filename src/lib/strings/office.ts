@@ -94,6 +94,7 @@ export const office = {
     find: 'Search by name or enrolment number',
     nobody: 'Nobody has registered yet',
     noMatch: 'Nobody on this list has that name or number.',
+    mayNotChange: 'You can no longer change this event. Ask an organiser of the event.',
     refused: 'You cannot see this list. Ask the event admin if you need something from it.',
     noName: 'No name',
     onWaiting: 'Waiting list',
