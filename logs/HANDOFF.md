@@ -12,9 +12,9 @@
 ## Now: T59, stacked pull requests, merged in this order
 1. **T59a**, PR 124 into `main`, folder `.worktrees/T59a`. Opus review done, its 12 findings are fixed (`ebacab2`). Another session adds tests through PR 125 (`test/T59a-gaps`) into this branch.
 2. **T59b**, PR 126 into the T59a branch, folder `.worktrees/T59`. Opus review done, findings fixed, T59a merged in (`4862a54`). After PR 124 is merged, point it at `main`.
-3. **T59c** event team, branch `feat/T59c-event-team`, built and checked locally, not pushed.
-4. **T59d** door, certificates, database clean-up, branch `feat/T59d-door-certificates`. Database part committed; its SQL first runs in CI.
-Left for each: green CI, look at the pictures (artifact `looks`), one Opus review for T59c and T59d, then ask the owner before the merge. Bring T59c and T59d on top of the new T59b before pushing them.
+3. **T59c** event team, draft PR 127 into the T59b branch.
+4. **T59d** check-in, certificates, database clean-up, draft PR 128 into the T59c branch (318 app tests pass). Its SQL first runs in CI there.
+Left for each: green CI, look at the pictures (artifact `looks`), then ask the owner before the merge. One Opus review covers PR 127 and 128 together. When a lower branch changes, merge it upwards (no force push).
 
 **Order for T59d:** migration `20270111000001` removes `create_event`. The app that is live today still calls it, so T59a must be live before this migration runs. After that the usual order works: merge, `db-deploy`, re-run `deploy`.
 
