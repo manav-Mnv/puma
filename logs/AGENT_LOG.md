@@ -418,6 +418,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** staff versions of `/clubs`, `/manage/add-club` and `/club/[id]` with its team; phones and students keep the old pages. No database change. Draft PR 134.
 - **Opus review:** no security or data-loss fault. Seven findings fixed: member list stale after Join or Leave; offline buttons spun and sent later; add-club form lost typed text on a failed scope check; a Join recounted every club; failed scope check hid the team; old refusal stayed after Cancel; no retry or offline text on the club page.
 - **Not checked:** the review fixes were not reviewed a second time; Android not tried. Browser tests and pictures run only in GitHub CI.
+- **Released:** the owner said "Merge and publish". Squash-merged as `103405d`; deploy run 53054855305 passed with its smoke test, and the live script has the new texts.
 
 ### [2027-01-01] Claude Code · T60d · People and their roles (staff website)
 - **Did:** staff version of `/admin/roles`: search, give and remove roles, fix a student ID; the Super Admin also sees and removes department and institute admins. Phones keep the old page. No database change. Draft PR 136.

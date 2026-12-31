@@ -10,7 +10,7 @@
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club, PR 134) is merged as `103405d`; whether that deploy passed was not checked in the T60d chat. **T60d** (people) is draft PR 136 on `feat/T60d-people`: not merged, ask the owner first; no database change. Faculty and university admins are found by search only (a full list needs a new read function). Then T60e (`logs/TASKS.md`).
+- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club, PR 134) is merged and live as `103405d` (deploy run 53054855305); no database change. **T60d** (people) is draft PR 136 on `feat/T60d-people`: not merged, ask the owner first; no database change. Faculty and university admins are found by search only (a full list needs a new read function). Then T60e (`logs/TASKS.md`).
 - **T63** (database for speakers, agenda, FAQ, contact) runs in its own chat beside T60. It has migration day `20270112` and database test `028`.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
