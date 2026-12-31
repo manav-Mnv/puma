@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
@@ -7,18 +8,22 @@ import { DepartmentPicker } from '@/components/department-picker';
 import { Notice, Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { useWide } from '@/hooks/use-wide';
 import { useDepartments } from '@/lib/api/admin';
 import { usePortalAccess } from '@/lib/api/portal';
 import { useInstitutes } from '@/lib/api/profile';
 import { useCreateClub } from '@/lib/api/roles';
 import { errorMessage, strings } from '@/lib/strings';
+import { t50Admin } from '@/lib/strings/t50-admin';
 
 const t = strings.addClub;
+const w = t50Admin.webFirst;
 
 type ScopeKind = 'department' | 'institute';
 
 /** For approvers and Admins. The student has already met them in person. */
 export default function AddClubScreen() {
+  const wide = useWide();
   const access = usePortalAccess();
   const { isReviewer, isAD, isAdmin, needsDepartment, scopeError, refetchScopes } = access;
   const departmentIds = access.departmentIds ?? (access.departmentId != null ? [access.departmentId] : []);
@@ -34,6 +39,7 @@ export default function AddClubScreen() {
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [instituteId, setInstituteId] = useState<number | null>(null);
   const backTo = isAD ? '/ad' : '/clubs';
+  const needsWebNotice = !wide || Platform.OS !== 'web';
 
   const canPickDepartment = isAdmin || departmentIds.length > 0;
   const canPickInstitute = isAdmin || instituteIds.length > 0;
@@ -48,7 +54,7 @@ export default function AddClubScreen() {
     ? (departments.data ?? [])
     : (departments.data ?? []).filter((d) => departmentIds.includes(d.id));
   const allowedInstitutes = isAdmin
-    ? (institutes.data ?? [])
+    ? (institutes.data ?? []).filter((i) => !i.is_other)
     : (institutes.data ?? []).filter((i) => instituteIds.includes(i.id));
 
   const resolvedDepartmentId =
@@ -82,6 +88,11 @@ export default function AddClubScreen() {
 
   return (
     <Screen title={t.title} backTo={backTo}>
+      {needsWebNotice ? (
+        <Notice tone="warning">
+          {w.notice} {w.hint}
+        </Notice>
+      ) : null}
       <ThemedText>{t.hint}</ThemedText>
       <TextField label={t.name} value={name} onChangeText={setName} maxLength={80} />
       <TextField label={t.description} value={description} onChangeText={setDescription} maxLength={2000} />

@@ -115,6 +115,8 @@ function RootNavigator({ restored }: { restored: boolean }) {
           <Stack.Screen name="checkin/index" />
           <Stack.Screen name="checkin/[id]" />
           <Stack.Screen name="event/[id]/edit" />
+          <Stack.Screen name="event/[id]/registrations" />
+          <Stack.Screen name="manage/review/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!!session && !onboarded}>
           <Stack.Screen name="onboarding" />

@@ -24,6 +24,7 @@ import {
   type SignupInput,
 } from '@/lib/api/profile';
 import {
+  useAllEventRegistrations,
   useAnswerEventQuestions,
   useEventQuestions,
   useEventRegistrations,
@@ -508,4 +509,18 @@ it('derives departmentId from departmentIds and surfaces scope RPC failures in u
   const failed = await renderHook(usePortalAccess, { wrapper: Wrapper });
   await waitFor(() => expect(failed.result.current.scopeError).toBeTruthy());
   expect(failed.result.current.needsDepartment).toBe(false);
+});
+
+describe('full roster', () => {
+  it('loads every page of registrations', async () => {
+    mockUser = 'me';
+    const rows = Array.from({ length: 250 }, (_, i) => ({ user_id: `u${i}`, total: 250 }));
+    mockRpc.mockImplementation((_name: string, args: { p_offset: number; p_limit: number }) =>
+      Promise.resolve(ok(rows.slice(args.p_offset, args.p_offset + args.p_limit))));
+
+    const { result } = await renderHook(() => ({ ...useAllEventRegistrations(eventId) }), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.data).toHaveLength(250));
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+  });
 });
