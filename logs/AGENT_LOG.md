@@ -282,3 +282,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** In review (PR 120, draft)
 - **Evidence:** run 52981752399 on `52f496c`: 221 app tests, 729 database tests, 9 browser tests. The Manager looked at the new pictures of the Super Admin and department admin (computer) and faculty (phone).
 - **Not checked in a real browser:** the waiting count, the "Institute admin" title, widths from 860 to 1107 px.
+
+### [2026-12-31] Manager · T58, T56 · Merge
+- **Status:** DONE, approved by the owner.
+- **Evidence:** PR 120 merged (`e3dfbe2`) with all checks green on `e5d3265` (221 app tests, 877 database tests, 9 browser tests, run 52983783079) and an Opus recheck that said merge. PR 116 merged (`51cfe94`, documents only). T59 split into four pull requests.
