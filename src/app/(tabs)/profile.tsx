@@ -8,6 +8,7 @@ import { LegalLinks } from '@/components/legal';
 import { ListRow } from '@/components/list-row';
 import { Pile } from '@/components/pile';
 import { Card, Notice } from '@/components/screen';
+import { StudentRecordSection } from '@/components/student-record-section';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -16,9 +17,12 @@ import { ThemeScope } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useDeleteMyAccount, useSignOut } from '@/lib/api/auth';
 import { useMyBadges } from '@/lib/api/badges';
+import { useMyCertificates } from '@/lib/api/certificates';
+import { useMyActivityEvents } from '@/lib/api/days';
 import { useUnreadCount } from '@/lib/api/inbox';
 import { useLinkParulEmail, usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
+import { useMyRoles } from '@/lib/api/roles';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -145,10 +149,20 @@ function DeleteAccountSection() {
 
 export default function ProfileScreen() {
   const wide = useWide();
-  const unverified = useMyProfile().data?.verification_status === 'unverified';
+  const profileQuery = useMyProfile();
+  const profile = profileQuery.data;
+  const activity = useMyActivityEvents();
+  const roles = useMyRoles();
+  const certificates = useMyCertificates();
+  const unverified = profile?.verification_status === 'unverified';
   const signOut = useSignOut();
   const access = usePortalAccess();
   const unread = useUnreadCount();
+  const recordLoading =
+    profileQuery.isPending || activity.isPending || roles.isPending || certificates.isPending;
+  // Failed with nothing to show: an empty record here would be false.
+  const recordQueries = [profileQuery, activity, roles, certificates];
+  const failed = recordQueries.filter((q) => q.error && q.data === undefined);
 
   return (
     <View style={styles.page}>
@@ -171,6 +185,16 @@ export default function ProfileScreen() {
                   <ListRow icon="bell" label={strings.inbox.title} count={unread} href="/inbox" />
                 </View>
                 {unverified ? <LinkParulEmail /> : null}
+                <StudentRecordSection
+                  studentName={profile?.full_name}
+                  studentId={profile?.student_id ?? profile?.staff_mis_id}
+                  loading={recordLoading}
+                  error={failed[0]?.error}
+                  onRetry={() => failed.forEach((q) => void q.refetch())}
+                  activityEvents={activity.data ?? []}
+                  scopedRoles={roles.data ?? []}
+                  certificates={certificates.data ?? []}
+                />
                 {Platform.OS === 'web' ? (
                   <Card>
                     <ThemedText type="heading">{strings.install.title}</ThemedText>

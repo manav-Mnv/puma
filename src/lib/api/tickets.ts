@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { FeedEvent } from '@/lib/api/events';
+import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
 
@@ -12,23 +13,18 @@ export type Ticket = {
   event: FeedEvent;
 };
 
-export type ScanResult = {
-  status: 'ok' | 'already';
-  full_name: string | null;
-  student_id: string | null;
-  verification_status: 'verified' | 'unverified';
-  avatar_url: string | null;
-};
+export type { ScanResult } from '@/lib/api/platform.types';
 
 /** QR payload. The prefix lets the scanner ignore unrelated QR codes. */
 export function ticketQrValue(ticketCode: string) {
   return `edge:ticket:${ticketCode}`;
 }
 
-async function fetchTickets(): Promise<Ticket[]> {
+async function fetchTickets(userId: string): Promise<Ticket[]> {
   const { data: registrations, error } = await supabase
     .from('registrations')
     .select('id, event_id, ticket_code, status')
+    .eq('user_id', userId)
     .in('status', ['registered', 'waiting']);
   if (error) throw error;
   if (!registrations.length) return [];
@@ -68,9 +64,12 @@ export function useMyTickets() {
     enabled: !!userId,
     queryFn: async () => {
       try {
-        const tickets = await fetchTickets();
+        const tickets = await fetchTickets(userId!);
         return { tickets, offline: false };
       } catch (error) {
+        if (error instanceof Error && /not_authenticated|jwt|permission|denied|unauthorized/i.test(error.message)) {
+          throw error;
+        }
         const cached = queryClient.getQueryData<{ tickets: Ticket[]; offline: boolean }>(['tickets', userId]);
         if (cached) return { tickets: cached.tickets, offline: true };
         throw error;
@@ -113,15 +112,8 @@ export type EventHelper = {
 };
 
 export function useEventHelpers(eventId: string | undefined, enabled: boolean) {
-  return useQuery({
-    queryKey: ['event-helpers', eventId],
-    enabled: !!eventId && enabled,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('event_helpers_list', { p_event_id: eventId! });
-      if (error) throw new Error(error.message);
-      return (data ?? []) as EventHelper[];
-    },
-  });
+  return usePrivateQuery(['event-helpers', eventId], () =>
+    unwrap(supabase.rpc('event_helpers_list', { p_event_id: eventId! })), !!eventId && enabled);
 }
 
 export function useAddEventHelper(eventId: string) {
@@ -135,7 +127,8 @@ export function useAddEventHelper(eventId: string) {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-helpers', eventId] }),
+    onSuccess: () => invalidate(queryClient, ['event-helpers', eventId], ['event-team', eventId],
+      ['my-roles'], ['can-check-in', eventId], ['change-log']),
   });
 }
 
@@ -149,7 +142,8 @@ export function useRemoveEventHelper(eventId: string) {
       });
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['event-helpers', eventId] }),
+    onSuccess: () => invalidate(queryClient, ['event-helpers', eventId], ['event-team', eventId],
+      ['my-roles'], ['can-check-in', eventId], ['can-see-registrations', eventId], ['change-log']),
   });
 }
 
@@ -166,59 +160,51 @@ export function useCheckedInCount(eventId: string) {
   });
 }
 
-export function useCheckIn(eventId: string) {
+function useRefreshAttendance() {
   const queryClient = useQueryClient();
+  return (eventId: string) => {
+    // A scan has committed. The next ticket must not wait for the roster or projector.
+    void invalidate(queryClient, ['checked-in', eventId], ['checked-in-registration'],
+      ['day-counts', eventId], ['certificate-list', eventId], ['event-registrations', eventId], ['tickets'],
+      ['my-activity-events']);
+  };
+}
+
+export function useCheckIn(eventId: string) {
+  const refresh = useRefreshAttendance();
   return useMutation({
-    mutationFn: async (ticketCode: string) => {
-      const { data, error } = await supabase.rpc('check_in_by_ticket', {
+    mutationFn: (ticketCode: string) =>
+      unwrap(supabase.rpc('check_in_by_ticket', {
         p_event_id: eventId,
         p_ticket_code: ticketCode,
-      });
-      if (error) throw new Error(error.message);
-      return data as unknown as ScanResult;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['checked-in', eventId] });
-      queryClient.invalidateQueries({ queryKey: ['checked-in-registration'] });
-    },
+      })),
+    onSuccess: () => refresh(eventId),
   });
 }
 
 /** Mode B: the code behind the big-screen QR (organizer only). */
 export function useCheckinCode(eventId: string) {
   const queryClient = useQueryClient();
-  const query = useQuery({
-    queryKey: ['checkin-code', eventId],
-    // Codes belong to 20s server slots: refresh automatically while the projector is open.
-    refetchInterval: 20_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_checkin_code', { p_event_id: eventId });
-      if (error) throw new Error(error.message);
-      return data;
-    },
-  });
+  const { session } = useSession();
+  // Codes belong to 20s server slots and must never be shared between accounts.
+  const query = usePrivateQuery(['checkin-code', eventId], () =>
+    unwrap(supabase.rpc('get_checkin_code', { p_event_id: eventId })), !!eventId, 20_000);
   const rotate = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.rpc('get_checkin_code', { p_event_id: eventId, p_rotate: true });
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: (code) => queryClient.setQueryData(['checkin-code', eventId], code),
+    onSuccess: (code) => queryClient.setQueryData(['checkin-code', eventId, session?.user.id], code),
   });
   return { query, rotate };
 }
 
 export function useSelfCheckIn() {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshAttendance();
   return useMutation({
-    mutationFn: async ({ eventId, code }: { eventId: string; code: string }) => {
-      const { data, error } = await supabase.rpc('self_check_in', { p_event_id: eventId, p_code: code });
-      if (error) throw new Error(error.message);
-      return data as unknown as { status: 'ok' | 'already'; event_title: string };
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tickets'] });
-      queryClient.invalidateQueries({ queryKey: ['checked-in-registration'] });
-    },
+    mutationFn: ({ eventId, code }: { eventId: string; code: string }) =>
+      unwrap(supabase.rpc('self_check_in', { p_event_id: eventId, p_code: code })),
+    onSuccess: (_, { eventId }) => refresh(eventId),
   });
 }

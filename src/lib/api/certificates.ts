@@ -11,6 +11,8 @@ export type CertificateSnapshot = {
   event_starts_at: string;
   venue: string;
   issuer: string;
+  days_attended?: number;
+  days_total?: number;
 };
 
 export type Certificate = {
@@ -88,6 +90,13 @@ export function useCompleteEvent(eventId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['event', eventId] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['my-events'] });
+      queryClient.invalidateQueries({ queryKey: ['my-roles'] });
+      queryClient.invalidateQueries({ queryKey: ['certificate-list', eventId] });
+      queryClient.invalidateQueries({ queryKey: ['certificates'] });
+      queryClient.invalidateQueries({ queryKey: ['can-check-in', eventId] });
+      queryClient.invalidateQueries({ queryKey: ['pending-questions'] });
+      queryClient.invalidateQueries({ queryKey: ['tickets'] });
     },
   });
 }
