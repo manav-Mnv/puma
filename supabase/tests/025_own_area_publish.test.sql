@@ -1,7 +1,7 @@
 -- T68 (ADR-025): an area admin publishes in their own area at once, and names the event's organiser.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(86);
+select plan(100);
 
 -- 01..04 and 06 verified students, 05 unverified student (Gmail),
 -- c1 Alpha admin, c2 Beta admin, c3 institute 1 admin, c4 Alpha admin who loses it,
@@ -301,11 +301,69 @@ select throws_ok($$ select public.remove_event_helper(pg_temp.id('b4'), pg_temp.
 select is(pg_temp.role_on('b4', '03'), null, 'Nobody was added');
 
 -- ---------------------------------------------------------------------------
+-- The creator stops being admin of the area
+-- ---------------------------------------------------------------------------
+select pg_temp.act_as('c2');
+select pg_temp.draft(k, jsonb_build_object('department_id', pg_temp.dept('Beta'))) from unnest(array['ca','cb','cc','cd']) k;
+select pg_temp.draft('cf', jsonb_build_object('department_id', pg_temp.dept('Beta'),
+  'starts_at', now() - interval '30 minutes', 'ends_at', now() + interval '1 hour'));
+select pg_temp.submit(k) from unnest(array['ca','cb','cc','cd','cf']) k;
+select public.set_event_role(pg_temp.id(k), '25UG680001', 'event_admin') from unnest(array['cb','cc','cd']) k;
+select is((public.update_event(pg_temp.id('ca'), pg_temp.moved('While admin'))).status::text, 'published', 'While admin, the creator''s edit stays live');
+select pg_temp.act_as('01');
+select public.set_event_days(pg_temp.id('cb'), pg_temp.two_days(5));
+select is(pg_temp.state('cb'), 'published|true|true|true', 'And so does the organiser''s');
+
+-- Still an admin afterwards, but of another department.
+select pg_temp.act_as('50');
+select public.grant_admin(pg_temp.id('c2'), null, pg_temp.dept('Gamma'));
+select public.revoke_admin(pg_temp.scope_id('c2'));
+-- Live before this rule existed: no log row, and marked as reviewed by the backfill.
+reset role;
+insert into public.events (id, title, venue, starts_at, ends_at, department_id, creator_id, creator_role, status, is_verified, approved_by_review)
+values (pg_temp.id('ce'), 'T68 ce', 'Lab 1', now() + interval '1 day', now() + interval '1 day 2 hours', pg_temp.dept('Beta'),
+  pg_temp.id('c2'), 'ad', 'published', true, true);
+set local role authenticated;
+
+select pg_temp.act_as('c2');
+select is((public.update_event(pg_temp.id('ca'), pg_temp.moved('No longer admin'))).status::text, 'pending',
+  'After that, the creator''s edit goes for approval');
+select is(pg_temp.state('ca'), 'pending|false|true|false', 'And the event is no longer verified');
+select public.set_event_days(pg_temp.id('cb'), pg_temp.two_days(8));
+select is(pg_temp.state('cb'), 'pending|false|true|false', 'So does a change of days');
+select is((public.update_event(pg_temp.id('cc'), pg_temp.ev('T68 cc', '{"description": "New text"}'))).status::text, 'published',
+  'A new description alone does not, like for other events');
+select pg_temp.act_as('01');
+select is((public.update_event(pg_temp.id('cc'), pg_temp.moved('Organiser edit'))).status::text, 'pending', 'The organiser''s edit goes for approval too');
+select public.set_event_days(pg_temp.id('cd'), pg_temp.two_days(5));
+select is(pg_temp.state('cd'), 'pending|false|true|false', 'And their change of days');
+
+-- Once started it follows the rule for approved events: only the approver adds days.
+select pg_temp.act_as('c2');
+select throws_ok($$ select public.set_event_days(pg_temp.id('cf'), jsonb_build_array(
+    jsonb_build_object('starts_at', now() - interval '30 minutes', 'ends_at', now() + interval '1 hour'),
+    jsonb_build_object('starts_at', now() + interval '2 days', 'ends_at', now() + interval '2 days 1 hour'))) $$,
+  '22023', 'event_started', 'The creator cannot add days once it has started');
+select pg_temp.act_as('c3');
+select lives_ok($$ select public.set_event_days(pg_temp.id('cf'), jsonb_build_array(
+    jsonb_build_object('starts_at', now() - interval '30 minutes', 'ends_at', now() + interval '1 hour'),
+    jsonb_build_object('starts_at', now() + interval '2 days', 'ends_at', now() + interval '2 days 1 hour'))) $$,
+  'The approver can');
+select is(pg_temp.state('cf'), 'published|true|true|true', 'And it stays live');
+
+select pg_temp.act_as('c2');
+select is((public.update_event(pg_temp.id('ce'), pg_temp.moved('Old event'))).status::text, 'published', 'An older live event keeps its behaviour');
+select public.set_event_days(pg_temp.id('ce'), pg_temp.two_days(5));
+select is(pg_temp.state('ce'), 'published|true|true|true', 'Also for its days');
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 reset role;
 select is(has_function_privilege('authenticated', to_regprocedure('public.is_event_owner(uuid)'), 'execute'), false,
   'The ownership helper is not callable from the app');
+select is(has_function_privilege('authenticated', to_regprocedure('public.own_area_ended(uuid)'), 'execute'), false,
+  'Nor is the helper for a lost area');
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 select throws_ok($$ select public.submit_event('00000000-0000-0000-0000-0000000000e2') $$, '42501', null, 'Anon cannot submit');
