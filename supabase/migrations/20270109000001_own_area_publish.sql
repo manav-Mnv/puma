@@ -255,9 +255,263 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
--- 4. Grants
+-- 4. When the creator is no longer admin of the area, the event follows the rule for
+--    approved events: a new name, place or time goes back for approval, whoever changes it.
+-- ---------------------------------------------------------------------------
+-- The log row marks these events. approved_by_review does not: older live events have it too.
+create function public.own_area_ended(p_event_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.events e
+    where e.id = p_event_id and e.status = 'published' and e.decided_at is null
+      and exists (
+        select 1 from public.change_log l
+        where l.target_id = e.id and l.action = 'event_published_own_area'
+      )
+      and not exists (
+        select 1 from public.admin_scopes s
+        left join public.departments d on d.id = e.department_id
+        where s.user_id = e.creator_id
+          and (s.department_id = e.department_id or s.institute_id in (e.institute_id, d.institute_id))
+      )
+  );
+$$;
+
+-- Same as before, except for own_area_ended.
+create or replace function public.update_event(p_event_id uuid, p jsonb)
+returns public.events
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_event public.events;
+  v_title text := trim(p ->> 'title');
+  v_description text := coalesce(trim(p ->> 'description'), '');
+  v_venue text := trim(p ->> 'venue');
+  v_starts_at timestamptz := (p ->> 'starts_at')::timestamptz;
+  v_ends_at timestamptz := (p ->> 'ends_at')::timestamptz;
+  v_seat_limit integer;
+  v_registered integer;
+  v_reapprove boolean;
+begin
+  if not public.is_event_organizer(p_event_id) then
+    raise exception 'not_event_organizer' using errcode = '42501';
+  end if;
+  select * into v_event from public.events where id = p_event_id for update;
+  if not found or v_event.status in ('completed', 'cancelled') then
+    raise exception 'event_not_editable' using errcode = '22023';
+  end if;
+  if v_starts_at is distinct from v_event.starts_at and v_starts_at < now() - interval '1 hour' then
+    raise exception 'event_in_past' using errcode = '22023';
+  end if;
+
+  if p ? 'seat_limit' then
+    v_seat_limit := nullif(trim(coalesce(p ->> 'seat_limit', '')), '')::integer;
+  else
+    v_seat_limit := v_event.seat_limit;
+  end if;
+
+  if v_seat_limit is not null then
+    if v_seat_limit <= 0 then
+      raise exception 'invalid_seat_limit' using errcode = '22023';
+    end if;
+    select count(*)::int into v_registered
+    from public.registrations
+    where event_id = p_event_id and status = 'registered';
+    if v_seat_limit < v_registered then
+      raise exception 'seat_limit_below_registered' using errcode = '22023';
+    end if;
+  end if;
+
+  v_reapprove := (v_event.club_id is not null or v_event.decided_at is not null or public.own_area_ended(p_event_id))
+    and v_event.status = 'published'
+    and (
+      v_title is distinct from v_event.title
+      or v_venue is distinct from v_event.venue
+      or v_starts_at is distinct from v_event.starts_at
+      or v_ends_at is distinct from v_event.ends_at
+    );
+
+  begin
+    update public.events
+    set title = v_title,
+        description = v_description,
+        venue = v_venue,
+        starts_at = v_starts_at,
+        ends_at = v_ends_at,
+        seat_limit = v_seat_limit,
+        status = case when v_reapprove then 'pending'::public.event_status else status end,
+        is_verified = case when v_reapprove then false else is_verified end,
+        remarks = case when v_reapprove then null else remarks end,
+        decided_by = case when v_reapprove then null else decided_by end,
+        decided_at = case when v_reapprove then null else decided_at end
+    where id = p_event_id
+    returning * into v_event;
+  exception
+    when check_violation or not_null_violation then
+      raise exception 'invalid_event' using errcode = '22023';
+  end;
+
+  -- If the host raised (or removed) the seat limit, promote waiting students automatically.
+  if v_event.seat_limit is null or v_event.seat_limit > coalesce(
+       (select count(*)::int from public.registrations where event_id = p_event_id and status = 'registered'), 0
+     ) then
+    perform public.promote_waitlist(p_event_id);
+  end if;
+
+  return v_event;
+end;
+$$;
+
+-- Same as before, except for own_area_ended.
+create or replace function public.set_event_days(p_event_id uuid, p_days jsonb)
+returns setof public.event_days
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_event public.events;
+  v_count integer;
+  v_first timestamptz;
+  v_last timestamptz;
+  v_changed boolean;
+  v_reapprove boolean;
+begin
+  -- Organisers edit days. The approver may also edit them once an approved event has started.
+  if not (coalesce(public.is_event_organizer(p_event_id), false) or exists (
+    select 1 from public.events e
+    where e.id = p_event_id and e.status = 'published' and e.starts_at <= now()
+      and (e.club_id is not null or e.decided_at is not null or public.own_area_ended(e.id)) and public.can_review_event(e.id)
+  )) then
+    raise exception 'not_event_organizer' using errcode = '42501';
+  end if;
+  select * into v_event from public.events where id = p_event_id for update;
+  if not found or v_event.status in ('completed', 'cancelled') then
+    raise exception 'event_not_editable' using errcode = '22023';
+  end if;
+
+  if p_days is null or jsonb_typeof(p_days) <> 'array' then
+    raise exception 'invalid_days' using errcode = '22023';
+  end if;
+  v_count := jsonb_array_length(p_days);
+  if v_count not between 1 and 31 then
+    raise exception 'invalid_days' using errcode = '22023';
+  end if;
+
+  begin
+    -- In order, no overlap, one day per calendar date in India.
+    if exists (
+      select 1 from (
+        select length(trim(coalesce(x.d ->> 'label', ''))) as label_length,
+               (x.d ->> 'starts_at')::timestamptz as s,
+               (x.d ->> 'ends_at')::timestamptz as e,
+               lag((x.d ->> 'starts_at')::timestamptz) over (order by x.n) as prev_s,
+               lag((x.d ->> 'ends_at')::timestamptz) over (order by x.n) as prev_e
+        from jsonb_array_elements(p_days) with ordinality as x(d, n)
+      ) q
+      where q.s is null or q.e is null or q.e <= q.s or q.label_length > 60
+        or q.s < q.prev_e
+        or (q.s at time zone 'Asia/Kolkata')::date = (q.prev_s at time zone 'Asia/Kolkata')::date
+    ) then
+      raise exception 'invalid_days' using errcode = '22023';
+    end if;
+  exception
+    when data_exception then
+      raise exception 'invalid_days' using errcode = '22023';
+  end;
+
+  if exists (
+    select 1 from public.attendance_days ad
+    join public.event_days d on d.id = ad.event_day_id
+    where d.event_id = p_event_id and d.day_no > v_count
+  ) then
+    raise exception 'day_has_checkins' using errcode = '22023';
+  end if;
+
+  select min((x.d ->> 'starts_at')::timestamptz), max((x.d ->> 'ends_at')::timestamptz)
+  into v_first, v_last
+  from jsonb_array_elements(p_days) as x(d);
+  if v_first is distinct from v_event.starts_at and v_first < now() - interval '5 minutes' then
+    raise exception 'event_in_past' using errcode = '22023';
+  end if;
+
+  -- Did any time change? A new label alone needs no second approval.
+  v_changed := v_count <> (select count(*) from public.event_days where event_id = p_event_id)
+    or exists (
+      select 1 from jsonb_array_elements(p_days) with ordinality as x(d, n)
+      left join public.event_days d on d.event_id = p_event_id and d.day_no = x.n
+      where d.starts_at is distinct from (x.d ->> 'starts_at')::timestamptz
+         or d.ends_at is distinct from (x.d ->> 'ends_at')::timestamptz
+    );
+
+  -- Once an approved event has started it cannot go back to review without closing check-in,
+  -- so only its approver may add days, end later or move a day that has begun.
+  if v_changed
+     and (v_event.club_id is not null or v_event.decided_at is not null or public.own_area_ended(p_event_id))
+     and v_event.status = 'published'
+     and v_event.starts_at <= now()
+     and not public.can_review_event(p_event_id)
+     and (
+       v_count > (select count(*) from public.event_days where event_id = p_event_id)
+       or v_last > v_event.ends_at
+       or exists (
+         select 1 from public.event_days d
+         left join jsonb_array_elements(p_days) with ordinality as x(d, n) on x.n = d.day_no
+         where d.event_id = p_event_id and d.starts_at <= now()
+           and (d.starts_at is distinct from (x.d ->> 'starts_at')::timestamptz
+                or d.ends_at is distinct from (x.d ->> 'ends_at')::timestamptz)
+       )
+     ) then
+    raise exception 'event_started' using errcode = '22023';
+  end if;
+
+  delete from public.event_days where event_id = p_event_id and day_no > v_count;
+
+  insert into public.event_days (event_id, day_no, label, starts_at, ends_at)
+  select p_event_id, x.n::smallint, nullif(trim(x.d ->> 'label'), ''),
+         (x.d ->> 'starts_at')::timestamptz, (x.d ->> 'ends_at')::timestamptz
+  from jsonb_array_elements(p_days) with ordinality as x(d, n)
+  on conflict (event_id, day_no) do update
+  set label = excluded.label, starts_at = excluded.starts_at, ends_at = excluded.ends_at;
+
+  if v_changed then
+    v_reapprove := (v_event.club_id is not null or v_event.decided_at is not null or public.own_area_ended(p_event_id))
+      and v_event.status = 'published'
+      and v_event.starts_at > now();
+
+    begin
+      update public.events
+      set starts_at = v_first,
+          ends_at = v_last,
+          cert_min_days = least(cert_min_days, v_count),
+          status = case when v_reapprove then 'pending'::public.event_status else status end,
+          is_verified = case when v_reapprove then false else is_verified end,
+          remarks = case when v_reapprove then null else remarks end,
+          decided_by = case when v_reapprove then null else decided_by end,
+          decided_at = case when v_reapprove then null else decided_at end
+      where id = p_event_id;
+    exception
+      when check_violation or not_null_violation then
+        raise exception 'invalid_event' using errcode = '22023';
+    end;
+  end if;
+
+  return query select d.* from public.event_days d where d.event_id = p_event_id order by d.day_no;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 5. Grants
 -- ---------------------------------------------------------------------------
 revoke all on function public.is_event_owner(uuid) from public, anon, authenticated;
+revoke all on function public.own_area_ended(uuid) from public, anon, authenticated;
 revoke all on function public.log_event_change() from public, anon, authenticated;
 revoke all on function public.submit_event(uuid) from public, anon;
 grant execute on function public.submit_event(uuid) to authenticated;
@@ -265,3 +519,7 @@ revoke all on function public.set_event_role(uuid, text, public.event_role, bool
 grant execute on function public.set_event_role(uuid, text, public.event_role, boolean) to authenticated;
 revoke all on function public.remove_event_helper(uuid, uuid) from public, anon;
 grant execute on function public.remove_event_helper(uuid, uuid) to authenticated;
+revoke all on function public.update_event(uuid, jsonb) from public, anon;
+grant execute on function public.update_event(uuid, jsonb) to authenticated;
+revoke all on function public.set_event_days(uuid, jsonb) from public, anon;
+grant execute on function public.set_event_days(uuid, jsonb) to authenticated;
