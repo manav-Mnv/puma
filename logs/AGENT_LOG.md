@@ -330,3 +330,34 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Done:** staff event page on a wide screen; list with search, details and answers for organisers and scope admins; short list without contacts for coordinators; CSV file for Excel, made only when the button is pressed. Cells that start like a formula are made safe, also in the attendance file.
 - **Evidence:** run by the Manager: typecheck and lint exit 0, 261 app tests in 32 suites passed.
 - **Not checked yet:** browser tests, pictures, a real browser, phones, opening the file in Excel.
+
+### [2027-01-01] Claude Code (Sonnet builders, Manager check) · T59c, T59d · Event team, check-in, certificates, database clean-up
+- **Status:** In review (stacked on T59b)
+- **T59c:** organisers, coordinators and volunteers on the staff event page, with the helper limit.
+- **T59d screens:** Check-in (camera or typed code, shares its logic with the phone scanner) and Certificates (rule, hold back, give, undo, finish). Organisers change; area admins only look.
+- **T59d database:** migration `20270111000001` removes `create_event`, gives coordinators a shorter list, and logs changed questions on own-area events. T59a must be live before it runs.
+- **Also:** the browser test's student ID uses digits of the time; before, a second try could get the same ID.
+- **Not checked yet:** the SQL, browser tests and pictures (they run in CI), a real camera.
+
+### [2027-01-01] Claude Code (Opus reviewer, Manager fixes) · T59a, T59c, T59d · Review and checks
+- **T59a:** all four checks green on `ebacab2` (run 53020141872); pictures looked at.
+- **T59c, T59d review:** no blocking findings, five smaller ones, all fixed: team words promised things that do not exist yet, wrong day at the door when days touch, old number in the finish question, organiser rights after leaving, unclear refusal.
+- **Evidence:** typecheck and lint clean; full run 319 of 320 app tests passed, the one failure was a new test's own setup; after fixing it the 5 event page suites passed (69 tests). The database tests passed in CI for PR 128 before these fixes, which change no SQL.
+
+### [2027-01-01] Claude Code (side session) · T59a · Extra tests, PR 125
+- **Status:** Merged into the T59a branch (`5939e2a`), three test files, no app code.
+- **Covers:** copying an old event, switching the host, the filter in `useStaffEvents`, the institute fix in `ad.tsx`.
+- **Evidence:** 270 app tests in 35 suites, typecheck and lint clean, all four GitHub checks passed (run 53020399025).
+
+### [2027-01-01] Claude Code (Manager) · T59a · Merged and live
+- **Status:** PR 124 squash-merged into `main` as `6a8b5cd` with the owner's yes. The website deploy and its smoke test passed (run 53023999572); the live script contains the new event page. No database change.
+- **Evidence:** app, db, e2e and secrets passed on `5939e2a` (run 53022293597).
+
+### [2027-01-01] Claude Code (Manager) · T59b, T59c, T59d · PR 126 merged, pictures checked
+- **T59b:** PR 126 squash-merged into `main` as `db2a7d7` with the owner's yes. All four checks passed on `5f5982e`. No database change.
+- **T59c:** PR 127 now points at `main`; its files are the same as in `a236c11`, where all four checks passed.
+- **T59d:** an empty gap under a single fact and "1 of 1 days" fixed; all four checks passed (run 53025154698).
+
+### [2027-01-01] Claude Code (Manager) · T59c · PR 127 merged
+- PR 127 squash-merged into `main` as `cead35b` with the owner's yes. All four checks passed on `97bc5f0`. No database change.
+- After PR 126 the live site was checked: deploy passed, the new event page is in the live script, the sign-in page opens in Chrome without errors.

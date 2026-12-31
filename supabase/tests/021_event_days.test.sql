@@ -94,8 +94,12 @@ select is(pg_temp.day_count('T48 Camp'), 1, 'A direct insert gives one day');
 
 set local role authenticated;
 select pg_temp.act_as('f0');
-select lives_ok($$ select public.create_event(pg_temp.window_of('T48 Moved', '10 days', '10 days 1 hour')) $$, 'create_event works');
-select is(pg_temp.day_count('T48 Moved'), 1, 'create_event gives one day');
+select lives_ok($$ select public.create_event_draft(pg_temp.window_of('T48 Moved', '10 days', '10 days 1 hour')) $$, 'create_event_draft works');
+select is(pg_temp.day_count('T48 Moved'), 1, 'create_event_draft gives one day');
+-- Made live directly, as create_event used to leave it. Approval itself is tested in 020.
+reset role;
+update public.events set status = 'published', is_verified = true where title = 'T48 Moved';
+set local role authenticated;
 select public.update_event(pg_temp.event('T48 Moved'), pg_temp.window_of('T48 Moved', '11 days', '11 days 1 hour'));
 select is(pg_temp.day_start('T48 Moved', 1), now() + interval '11 days', 'update_event moves the single day');
 select public.set_event_days(pg_temp.event('T48 Moved'), pg_temp.days(array[11, 12]));

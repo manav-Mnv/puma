@@ -103,7 +103,7 @@ async function aboutAndPlace(page: Page, title: string) {
 }
 
 test('new event: faculty sends one for approval, a department admin’s own is live at once', async ({ browser }) => {
-  const stamp = run.slice(-4).replace(/\D/g, '1').padStart(4, '0');
+  const stamp = String(Date.now()).slice(-4);
 
   const faculty = await computerPage(browser);
   const facultyEmail = `maker.${run}@paruluniversity.ac.in`;
@@ -169,7 +169,8 @@ test('new event: faculty sends one for approval, a department admin’s own is l
 test('golden path: register → check-in → certificate → verify', async ({ browser }) => {
   const organizerEmail = `prof.${run}@paruluniversity.ac.in`;
   const studentEmail = `fresher.${run}@gmail.com`;
-  const studentId = `25UG${run.slice(-6).replace(/\D/g, '1').padStart(6, '0')}`;
+  // Digits of the time, so a second try gets a new ID.
+  const studentId = `25UG${String(Date.now()).slice(-6)}`;
   const title = `Swift Workshop ${run}`;
 
   // 1. Organizer (Path A: Parul email → Verified) signs up and is made Faculty.

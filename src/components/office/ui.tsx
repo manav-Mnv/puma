@@ -1,15 +1,16 @@
 // The few parts the pages of the staff website are built from.
 import { router } from 'expo-router';
-import type { PropsWithChildren, ReactNode } from 'react';
+import { useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { MenuPaint, Paint, Spacing } from '@/constants/theme';
 import { useDarkMode } from '@/hooks/use-dark-mode';
 import { useTheme } from '@/hooks/use-theme';
-import { strings } from '@/lib/strings';
+import { errorMessage, strings } from '@/lib/strings';
 
 type PageProps = PropsWithChildren<{
   title: string;
@@ -64,20 +65,32 @@ export function Line({ children }: PropsWithChildren) {
   return <View style={[styles.line, { borderColor: theme.border }]}>{children}</View>;
 }
 
+type AskProps = {
+  text: string;
+  yes: string;
+  busy: boolean;
+  /** The label of a field for why. */
+  reason?: string;
+  onYes: (why: string) => void;
+  onNo: () => void;
+};
+
 /** A question before something that cannot be taken back. */
-export function Ask({ text, yes, busy, onYes, onNo }: { text: string; yes: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+export function Ask({ text, yes, busy, reason, onYes, onNo }: AskProps) {
+  const [why, setWhy] = useState('');
   return (
     <Panel>
       <ThemedText style={ui.bold}>{text}</ThemedText>
+      {reason ? <TextField label={reason} value={why} onChangeText={setWhy} maxLength={300} autoFocus /> : null}
       <View style={ui.wrap}>
-        <Button label={yes} loading={busy} onPress={onYes} />
+        <Button label={yes} loading={busy} onPress={() => onYes(why.trim())} />
         <Button label={strings.office.team.cancel} variant="plain" disabled={busy} onPress={onNo} />
       </View>
     </Panel>
   );
 }
 
-/** A label over its value. */
+/** A label over its value. Keep it in a row (`ui.wrap`): alone in a column its width becomes an empty height. */
 export function Fact({ label, children }: PropsWithChildren<{ label: string }>) {
   return (
     <View style={styles.fact}>
@@ -123,6 +136,29 @@ export function NotAllowed() {
 
 /** Where a staff website page sits, so every page starts at the same line. */
 const pagePlace = { width: '100%', maxWidth: 1180, paddingHorizontal: 44, paddingTop: 36 } as const;
+
+/** One save at a time; a failure stays on screen and leaves the typed text alone. */
+export function useSaving() {
+  const running = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  async function run(work: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await work();
+    } catch (error) {
+      const refused = error instanceof Error && error.message === 'not_event_organizer';
+      setProblem(refused ? strings.office.event.mayNotChange : errorMessage(error));
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+  return { busy, problem, setProblem, run };
+}
 
 export const ui = StyleSheet.create({
   place: { ...pagePlace, alignSelf: 'flex-start' },

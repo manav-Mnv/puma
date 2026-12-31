@@ -59,6 +59,7 @@ const mockRemove = jest.fn();
 jest.mock('@/lib/api/session', () => ({ useSession: () => ({ session: { user: { id: 'me' } } }) }));
 jest.mock('@/lib/api/tickets', () => ({
   useIsEventOrganizer: () => mockQuery(mockRuns),
+  useCanCheckIn: () => mockQuery(false),
   useRemoveEventHelper: () => ({ mutateAsync: mockRemove }),
 }));
 jest.mock('@/lib/api/roles', () => ({

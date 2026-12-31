@@ -3,6 +3,8 @@ import { router, type Href } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Certificates } from './event-certificates';
+import { Door } from './event-door';
 import { People } from './event-people';
 import { Team } from './event-team';
 import { Status, whenOf } from './events';
@@ -20,7 +22,7 @@ import { useEvent, type FeedEvent } from '@/lib/api/events';
 import { useEventQuestions } from '@/lib/api/questions';
 import { useCanReviewEvent, useCanSeeRegistrations, useIsScopeAdmin } from '@/lib/api/roles';
 import { useSession } from '@/lib/api/session';
-import { useIsEventOrganizer } from '@/lib/api/tickets';
+import { useCanCheckIn, useIsEventOrganizer } from '@/lib/api/tickets';
 import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
@@ -83,9 +85,15 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
   const approvals = useStaffMenu().items.find((item) => item.key === 'approvals');
   const [chosen, setChosen] = useState<Section>('people');
   const areaAdmin = scope.data === true;
-  const sections = (['people', 'team', 'questions'] as const).filter((s) =>
-    s === 'people' ? sees : s === 'team' ? runs || areaAdmin : true,
-  );
+  const door = useCanCheckIn(id).data === true && e.status !== 'cancelled';
+  const shown = {
+    people: sees,
+    checkin: door,
+    team: runs || areaAdmin,
+    certificates: runs || areaAdmin,
+    questions: true,
+  };
+  const sections = (Object.keys(shown) as Section[]).filter((s) => shown[s]);
   const section = sections.includes(chosen) ? chosen : sections[0];
 
   const change = runs && e.status !== 'completed' && e.status !== 'cancelled';
@@ -112,7 +120,9 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
       </View>
       {e.status === 'rejected' && e.remarks ? (
         <Panel>
-          <Fact label={t.note}>{e.remarks}</Fact>
+          <View style={ui.wrap}>
+            <Fact label={t.note}>{e.remarks}</Fact>
+          </View>
         </Panel>
       ) : null}
       {e.description ? <ThemedText style={styles.about}>{e.description}</ThemedText> : null}
@@ -123,7 +133,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         <Fact label={t.seats}>{strings.office.seats(going, e.seat_limit)}</Fact>
       </View>
       <Button
-        label={runs ? t.runEvent : t.student}
+        label={change ? t.runEvent : t.student}
         variant="secondary"
         style={styles.left}
         onPress={() => router.push(`/event/${id}?view=student` as Href)}
@@ -149,6 +159,10 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         ) : (
           <People event={e} full={runs || areaAdmin} questions={questions} />
         )
+      ) : section === 'checkin' ? (
+        <Door event={e} runs={runs} />
+      ) : section === 'certificates' ? (
+        <Certificates event={e} runs={runs} />
       ) : section === 'team' ? (
         <Team event={e} runs={runs} areaAdmin={areaAdmin} />
       ) : (

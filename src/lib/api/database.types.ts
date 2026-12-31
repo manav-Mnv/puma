@@ -507,10 +507,6 @@ export type Database = {
         Args: { p_event_id: string }
         Returns: Database["public"]["Tables"]["registrations"]["Row"]
       }
-      create_event: {
-        Args: { p: Json }
-        Returns: Database["public"]["Tables"]["events"]["Row"]
-      }
       event_registered_count: { Args: { p_event_id: string }; Returns: number }
       event_waiting_count: { Args: { p_event_id: string }; Returns: number }
       waiting_position: { Args: { p_event_id: string }; Returns: number | null }
