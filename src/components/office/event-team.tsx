@@ -94,7 +94,6 @@ export function Team({ event: e, runs, areaAdmin }: { event: FeedEvent; runs: bo
       <View style={ui.wrap}>
         <View style={styles.head}>
           <ThemedText type="subtitle">{t.count(helpers, limit)}</ThemedText>
-          <ThemedText themeColor="textSecondary">{t.body}</ThemedText>
         </View>
         {areaAdmin && open && form !== 'limit' ? <Button label={t.limit} variant="secondary" onPress={() => show('limit')} /> : null}
         {change && owner && form !== 'organiser' ? (
