@@ -103,7 +103,7 @@
 - **Consequences:** new column (T49); the privacy page must list gender.
 
 ## ADR-021 (2026-12-30): old and new roles side by side
-- **Status:** Proposed (needs the project owner).
+- **Status:** Accepted by the project owner on 2026-12-31. The old app part is replaced by ADR-023.
 - **Decision:** `attendance` keeps one row per registration and days live in `attendance_days`. Admin scope lives in `admin_scopes`; `profiles.role` and `department_id` stay a mirror for the old APK. Old functions are removed when the old APK is withdrawn.
 - **Defaults taken until the owner answers:** existing university-wide Admins keep their powers but cannot approve university-level events; old `create_event` still publishes directly for staff; the old app is refused on events with required questions; an institute admin may approve departments inside it; an issued certificate is never withdrawn; a certificate needs at least one check-in; organisers do not see gender; volunteers see no student ID.
 
@@ -129,3 +129,8 @@ After the second reviews: an old Admin cannot change the role of an institute Ad
 - **Decision (owner):** until a Parul email is linked, a non-staff account can register only for events that allow guests and earns no points (`20270108000001`). Amends ADR-004 Path B.
 - **Why:** typing any unused student ID opened student-only events.
 - **Effect:** existing ID-only students are included.
+
+## ADR-023 (2026-12-31): the old app is dropped
+- **Status:** Accepted by the project owner.
+- **Decision:** the old Android app does not need to keep working. The app may be rebuilt. New work carries no compatibility for it.
+- **Consequences:** the old functions, `profiles.role` and `department_id` mirrors, and direct publishing through `create_event` can be removed in a later migration, after no screen calls them. The other ADR-021 defaults stand.
