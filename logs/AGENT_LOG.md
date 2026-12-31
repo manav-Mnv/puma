@@ -408,3 +408,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Also fixed:** the search could stop loading older pages when an answer came very fast (found by the new test).
 - **Evidence (local):** type check clean, 382 unit tests passed.
 - **Not checked:** the review fixes were not reviewed a second time.
+
+### [2027-01-01] Claude Code · T63 · Event page database (draft PR)
+- **Did:** migration `20270112000001_event_page.sql`: tables for speakers, agenda, FAQ and contact; two consent flags on `event_helpers`; save functions, `event_contact_phone`, `event_public_team`. Test `028`, API contract and types. No screens.
+- **Choices to know:** the contact phone is read only by registered people and the people who run the event; team phones are hidden after an event is completed or cancelled; page changes on a published event need no second approval.
+- **Evidence (local):** type check shows no error in the changed files (the only errors are `@sentry/react-native` missing from the local install). Database tests cannot run here (no Docker).
+- **Not checked yet:** database tests and the other GitHub checks, Opus review.

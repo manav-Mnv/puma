@@ -96,3 +96,27 @@ New change log actions: `club_member_added`, `club_member_removed`. New notifica
 | `event_roster(p_event_id uuid)` (changed) | `full_name, student_id, parul_email, verification_status, course, year, registered_at, checked_in_at, check_in_mode`, ordered by name then person | Organiser, coordinator or scope admin (`not_event_organizer`). `parul_email, course, year, verification_status` are null unless the caller is an organiser or scope admin, so a coordinator gets none of them. Safe to read in pages |
 | `set_event_questions` (changed) | set of `event_questions` | A real change on an event published in the creator's own area is logged as `questions_changed` too. Nobody is notified as approver, because nobody approved it |
 
+## T63: event page (20270112000001)
+
+Speakers, agenda, FAQ and contact are read from the tables `event_speakers`, `event_agenda`, `event_faqs` and `event_contacts`. They are visible to whoever can see the event, and to its approver once it is submitted. No client can write to these tables; use the functions.
+
+| Read | Columns and order |
+|---|---|
+| `event_speakers` | `id, event_id, position, name, designation, topic`; order by `position` |
+| `event_agenda` | `id, event_id, event_day_id, position, start_time, end_time, title, room`; order by day, `start_time`, `position`. Times are India clock time |
+| `event_faqs` | `id, event_id, position, question, answer`; order by `position` |
+| `event_contacts` | `event_id, name, email` only; one row or none. Name these columns: `select('*')` is refused |
+
+The four save functions below are for the people who run the event (`not_authenticated`, `not_event_organizer`) until it is completed or cancelled (`event_not_editable`). Each list is saved whole: an item with a known `id` is changed, one without an `id` is added, one left out is removed, and `[]` removes all. List order is `position`. A real change is logged as `event_edited` with `details` `speakers`, `agenda`, `faqs` or `contact`; a published event is not sent for approval again.
+
+| Function and inputs | Returns | Notes |
+|---|---|---|
+| `set_event_speakers(p_event_id uuid, p_speakers jsonb)`; items `{id?, name, designation?, topic?}` | set of `event_speakers` | At most 20. Name 2 to 120, designation 120, topic 200 characters (`invalid_speakers`) |
+| `set_event_agenda(p_event_id uuid, p_items jsonb)`; items `{id?, day_no, start_time, end_time?, title, room?}` | set of `event_agenda` | At most 100. Times `HH:MM`; the end is after the start; `day_no` is one of the event's days. Title 2 to 200, room 120 (`invalid_agenda`). Removing a day with `set_event_days` removes its items |
+| `set_event_faqs(p_event_id uuid, p_faqs jsonb)`; items `{id?, question, answer}` | set of `event_faqs` | At most 30. Question 2 to 300, answer 2000 (`invalid_faqs`) |
+| `set_event_contact(p_event_id uuid, p_contact jsonb)`; `{name, email?, phone?}` | `void` | Name and at least one of email or phone. Indian mobile number; `+91` and spaces are removed (`invalid_contact`). `null` or `{}` removes the contact |
+| `event_contact_phone(p_event_id uuid)` | `text` or `null` | The number, for people registered for the event (not waiting) and the people who run it. Signed-in only |
+| `set_my_event_visibility(p_event_id uuid, p_show_me boolean, p_show_phone boolean)` | `void` | The caller's own place on the event team only (`not_event_team`). Both start false; a phone needs the name too (`invalid_visibility`). Allowed at any time. Removing a person from the team drops their yes. Read the current answer from the caller's own `event_helpers` row |
+| `event_public_team(p_event_id uuid)` | `full_name, role, is_team_lead, phone, is_me` | "Who is running this". Only people who said yes, organisers first. Visible to whoever can see the event, signed out too. `phone` (from the profile) is set only for a caller registered for the event, only if that person shares it, and never after the event is completed or cancelled. No photo yet (T65) |
+
+A person who created the event is not on the team by default. To appear, they add themselves with `set_event_role`.
