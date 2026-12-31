@@ -231,3 +231,54 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Next:** Manager check, commit, CI.
 - **Verification requested from Manager:** yes
 - **Manager verdict:** pending
+
+### [2026-12-31] Manager (Claude Code) · T56 · Save the demo, archive the old look, plan the final app
+- **Status:** DONE, waiting for the owner
+- **Did:** Committed the approved demo (`11e9d92`, local), pushed `archive/yellow-v1` (`872ec99`), wrote ADR-024 and `docs/20_FINAL_APP_PLAN.md`, added T56 to T67.
+- **Evidence:** pattern scan of the 67 changed demo files found no keys or passwords; live file names match deploy run 52771934521; staging run 52888651311 ends with "users=0 events=0 migrations=24".
+- **Not checked:** the live database was not queried directly; its state comes from the deploy history. No app code was built or run.
+- **Next:** T57 after the owner's yes.
+
+### [2026-12-31] Manager (Claude Code) · T57 · Live database up to date
+- **Status:** DONE
+- **Did:** Owner approved. Merged 113 (`8a386e7`), ran `db-deploy` production (4 migrations), merged 114 (`c455411`), ran it again (1 migration), re-ran the website deploy. Opus review of 111 found a duplicate text key; fixed in `bff641a`, all checks green (run 52966094553), merged (`e663802`), website deployed (run 52973724126).
+- **Evidence:** db-deploy runs 52962047847 and 52962622809 success, backups uploaded; deploy run 52962616271 failed first on the new check, as designed, then passed; live sign-in page answers 200.
+- **Not checked:** signed-in pages on the live website.
+
+### [2026-12-31] backend-dev (Opus) · T68 · Own-area publishing, organiser rules
+- **Status:** In review (PR 117)
+- **Evidence:** red run 52962370988, green run 52962660214 (715 tests). Opus access review: no blockers, one gap (a removed admin kept control of a live event), closed in `ef3b5ee`: red run 52964944127, green run 52965566698 (`Files=25, Tests=729`, `Result: PASS`).
+- **Not checked:** two people submitting at the same moment; a lost institute-level role; the rules through the app.
+
+### [2026-12-31] frontend-dev (Sonnet) · T58 part 1 · Dark mode
+- **Status:** In review (PR 118, draft)
+- **Evidence:** first version: `Tests: 157 passed`, 7 browser tests (run 52965622889). The Manager looked at the pictures of every role at both sizes in both looks. Opus review: one blocker, a duplicate ticket turned the scan screen green in dark mode. Fixed with a failing test first, with the field edges, the empty badge and the phone status icons. Final run 52975117754 on `2e284d0`: all four checks green, `Tests: 179 passed`, 9 browser tests. New pictures of the faculty pages checked; no picture of the duplicate ticket screen.
+- **Not checked:** a real phone, the Android and iPhone apps.
+
+### [2026-12-31] backend-dev (Opus) · T62 · University department, club members
+- **Status:** In review (PR 119, draft, on top of PR 117)
+- **Evidence:** red run 52974393224, green run 52975162592 (859 tests). Opus access review: fix first. A person put on a small team could not leave it, and numbers could be guessed one by one. Fixed in `25318bc`: only the lead is held by the minimum of two, and a club's team adds at most 50 people in 24 hours. Red run 52976440715, green run 52976691504 (`Files=26, Tests=877`, `Result: PASS`).
+- **Known limits:** failed guesses are not counted; they show no name, but `person_not_verified` tells that an account with that ID exists. The limit is per club. After an admin handover the last team member may leave, and the team is then empty until an admin adds someone.
+- **Not checked:** two people changing the same club at the same moment; the fixes had no second Opus review, the Manager read them.
+- **Later, in `src/`:** labels for `club_add_limit`, `club_member_added`, `club_member_removed`; texts that still say 5 people.
+
+### [2026-12-31] Manager · T68, T58 · Merge and live update
+- **Status:** DONE, approved by the owner.
+- **Evidence:** PR 117 merged (`4c01861`); dry run 52978042873 listed only `20270109000001`; db-deploy 52978192577 made a backup and applied it. PR 118 merged (`3d1dac3`), website deployed (run 52978668179). Live sign-in page opened in Chrome at 375x812 and 1280x800 in both looks: no console errors, no sideways scroll.
+- **Not checked:** signed-in pages on the live website. At 1280x800 one badge can touch the "Privacy Policy" link on the sign-in page; it stays readable.
+- **T62:** Opus recheck of `25318bc`: merge, no new findings.
+
+### [2026-12-31] frontend-dev (Sonnet) · T58 part 2 · Staff left menu
+- **Status:** In review (PR 120, draft)
+- **Evidence:** `Tests: 202 passed`, 9 browser tests, run 52976982560. The Manager looked at the pictures of the faculty and Super Admin pages in both looks.
+- **Not checked:** keyboard use, the menu in a browser for volunteer, coordinator and university admin.
+
+### [2026-12-31] Manager · T62 · Merge and live update
+- **Status:** DONE, approved by the owner.
+- **Evidence:** PR 119 merged (`bac9947`) with all checks green on `239fe7b` (877 database tests, 179 app tests, 9 browser tests, run 52979074521). Dry run 52983148895 listed only `20270110000001`; db-deploy 52983287923 made a backup and applied it.
+- **Known limits:** refused adds do not count toward the 50 a day; `person_not_verified` shows that an account exists; simultaneous calls not tested.
+
+### [2026-12-31] frontend-dev (Sonnet) · T58 part 2 · Review fixes
+- **Status:** In review (PR 120, draft)
+- **Evidence:** run 52981752399 on `52f496c`: 221 app tests, 729 database tests, 9 browser tests. The Manager looked at the new pictures of the Super Admin and department admin (computer) and faculty (phone).
+- **Not checked in a real browser:** the waiting count, the "Institute admin" title, widths from 860 to 1107 px.

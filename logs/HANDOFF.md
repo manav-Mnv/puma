@@ -1,39 +1,40 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2026-12-30 · **By:** Claude Code (Manager) · **Phase:** New direction, one campus platform (ADR-018). Registration target 24 Jan 2027.
+**Updated:** 2026-12-31 · **By:** Claude Code (Manager) · **Phase:** Final app with the new design (ADR-024, ADR-025)
 
 ## Read first
-- `docs/16_UNIVERSAL_PLATFORM_SPEC.md` wins over the PRD, SRS and execution plan. It has the lane for each tool.
-- `docs/18_KICKOFF_PROMPTS.md`: start prompt and folders for each tool. Next for Claude Code: T47.
-- `docs/17_RESTRUCTURE_PLAN.md`: screens, batches, leaderboards, safe migration steps.
-- T47 done, waiting for merge: PR #105 (`feat/T47-roles`), owner defaults in ADR-021. Staging deploy: PR #101 (needs secrets `STAGING_SUPABASE_PROJECT_REF`, `STAGING_SUPABASE_DB_PASSWORD`). T48 done: PR #106 (`feat/T48-event-days`, stacked on #105). T49 done: PR #109 (stacked on #106). Do not merge #101, #105, #106, #109 until the Opus second review (replaces Codex, which is unavailable) is done and fixed, and the user says to merge. Then merge order #105, #106, #109 (retarget each to `main`), then rehearse on staging with a copy of live data before `db-deploy` to production. Before live use the privacy page must list gender and the organiser phone access.
+1. `docs/20_FINAL_APP_PLAN.md`: build order T56 to T68, approved by the owner on 31 Dec with the changes in ADR-025.
+2. `logs/TASKS.md` (last table), ADR-024 and ADR-025 in `logs/DECISIONS.md`
+3. Rules for events and roles: `docs/16_UNIVERSAL_PLATFORM_SPEC.md`
 
-## Start here
-- Board and dates: `logs/TASKS.md`. Decisions: `logs/DECISIONS.md`.
-- **Live web:** `https://edge.atparul.workers.dev` (deployed through `54ea8b9` + UI polish: includes `#93` post-completion check-in lock, `#94` memory-only PII cache, `T29` Helpers, `T32` `/delete-account` + Admin student-ID tools, `T33` `/privacy` & `/terms`, `T34` `/ad`).
-- **Live database (`edge-prod`):** Up to date through `20270103000001_lock_completed_checkin.sql` (`db-deploy` run `52576361031`, all 20 migrations applied, pre-deploy backup `pre-deploy-backup-52576361031` saved).
-- **Android preview APK:** Triggered fresh `mobile-build` from updated `main` (previous builds: `52567650536` from `2439f3e`, `52165364557` from `ef069aa`).
-- **Done on main (`2026-12-29` – `2026-12-30`):**
-  - `T29` (`#92`, closes `#39`): `event_helpers` table + RLS + GRANTs + `added_by` index, `can_check_in` (max 10 helpers, 2h pre/post window), helper scanner UI + mid-session revocation lock, 21 pgTAP checks (`017_event_helpers`).
-  - `T32` (`#95`, closes `#49`): `admin_update_student_id` + `delete_my_account` (`auth.uid()` only, blocks Super Admin and staff with historical records, promotes waitlist, retains anonymized `change_log`), `/admin/roles` Student ID editor, Profile two-step deletion, and public `/delete-account` page (browser-verified HTTP 200).
-  - **Security (`#97`, closes `#94` & resolves `#93` + UI polish):** Locked `check_in_by_ticket`, `self_check_in`, and helper `can_check_in` once `status = 'completed'` (`20270103000001_lock_completed_checkin.sql`, `019_lock_completed_checkin.test.sql`); kept sensitive data (`profile`, `tickets`, `certificates`, `notifications`) strictly in memory while persisting only public catalogs (`events`, `clubs`, `institutes`) in `edge.data.2` and scrubbing legacy `edge.data.1`/`edge.tickets.*`; added early-completion warning and hid scan/display tools once completed.
-- Files are saved by `public/sw.js`; raise the number in `CACHE` to throw old copies away.
-- Database tests run in CI (`supabase test db`, 19 pgTAP files / 313 assertions passing).
-- Scope: every campus event (ADR-018). Institute list: `docs/15_INSTITUTES.json` (39 institutes; `PIAR` is the short name of two institutes, so never key by abbreviation).
-- Open decision PRs waiting on Party A: `#21` (short entry code `K7P-4QX`, changes DB, conflicting), `#23` (EAS Observe performance metrics, app-only, conflicting), and `#83` (Dependabot lockfile failure).
+## Live now
+- `main` = `bac9947` or later. PRs 111, 113, 114, 117 (own-area publishing), 118 (dark mode) and 119 (T62 database) are merged. The live database has every migration up to `20270110`, each update with a backup (last run 52983287923, kept 30 days).
+- The website deploy stops when the live database is behind `main`: run `db-deploy` (production), then re-run `deploy`.
 
-## How the design works
-- Colours, corners, fonts: `src/constants/theme.ts`. One light theme, no dark mode.
-- `src/lib/design/badge.ts` draws a badge from a title. Do not change what an old title gives: printed certificates show it.
-- `src/lib/design/pile.ts` is the falling and stacking. `src/components/pile.tsx` shows it.
-- `<ThemeScope value={Themes.yes}>` recolours a part of a screen (green yes, red no, black camera).
-- New icons: `node scripts/make-icons.mjs`.
+## Open pull requests
+| PR | What | State on 31 Dec |
+|---|---|---|
+| 116 | Plan, ADRs, logs | Documents only. |
+| 120 | T58 part 2, staff left menu | Draft, `main` merged in (`e5d3265`). The eight findings of the Opus review are fixed (`52f496c`, all checks green in run 52981752399). Needs the Opus recheck, green checks on `e5d3265` and the owner's yes; no database change. |
 
-## Next up
-1. Merge T47 to T49, then T50 to T53. See `logs/TASKS.md`.
-2. Older open items: `#40` load test, `#46` campus setup, `#48`, `#21`, `#23`, `#83`.
-3. Practice week (`#41`, 18 to 24 Jan).
+## Facts to know
+- Next free ADR: 026. Next free migration day: `20270111` (T62 uses `20270110`).
+- No Docker on this computer and about 0.5 GB of free memory. Database tests and page pictures run in GitHub CI through draft PRs. Test timeouts of 5000 ms here come from low memory: run that file alone.
+- An agent can only write in its own worktree under `.claude/worktrees/` (Agent option `isolation: worktree`).
+- The demo has no form for speakers, agenda, FAQ, contact or images.
 
-## Not checked yet
-Fresh preview APK (post-`#97` build) on a real phone + 5-phone room Wi-Fi check, push delivery on a real phone, iPhone build (`T37`), and `#40` load test (`T35`).
-- 30 Dec: Opus second review (8 findings) and the Antigravity/Gemini database claims are fixed on #101, #105, #106, #109. Waiting on the user's word to merge. #110 merged; T52 is #111 (Antigravity).
+## To fix in T59
+- `create.tsx` still calls the old `create_event`, which lets faculty and admins publish in any department without approval. Use draft and submit, then remove the old function in a migration (ADR-023 allows it).
+- An institute admin does not see events of institute-wide clubs (`src/lib/api/portal.ts:68,73`, `src/app/ad.tsx:121`). Smaller: `portal.ts:27`, `admin.ts:134`, `tickets.ts:70` (error handling).
+- The change log shows raw words for `admin_scope_added`, `admin_scope_removed`, `batch_changed`, `event_draft_deleted`, `helper_limit_changed`, `list_downloaded`, `questions_changed`, `self_approved`.
+- `set_event_questions` writes no log row for an own-area event (`decided_at` is empty): next migration.
+- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built: the current screens expect an institute.
+- Labels for T62: `club_add_limit`, `club_member_added`, `club_member_removed`; texts that still say 5 people.
+- Missing texts: `event_published_own_area`, `not_event_owner`, `person_not_verified`.
+
+## Design rules
+- Source: `af66fd0` (`demo/web-redesign`). Never merge it. Do not change what `src/lib/design/badge.ts` draws for an old title: certificates show it.
+- Demo only, never copy: `src/lib/demo.ts`, `src/lib/demo-office.ts`, `src/components/sample-*.ts`, `src/app/views.tsx`, `src/app/phone.tsx`, the constant `isDark`.
+
+## Next
+Finish 120, then T59.

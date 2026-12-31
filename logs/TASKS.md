@@ -73,9 +73,9 @@ Only one open pull request may change the database at a time. In phase 2 the ord
 
 | ID | Owner (proposed) | Task | Due | Status | Acceptance criteria (short) |
 |---|---|---|---|---|---|
-| T47 | Claude Code | Roles and scopes: Admin for institute or department | 6 Jan | In review (PR #105) | Admin sees and approves only inside own scope. pgTAP green. |
-| T48 | Claude Code | Multi-day events and one check-in per day | 6 Jan | In review (PR #106) | Same pass scans once on each day. Second scan that day says "already". |
-| T49 | Claude Code | Custom questions, answers, guests-allowed flag | 6 Jan | In review (PR #109) | Required answers enforced in the database. Late question reaches earlier registrants. Full first sign-up fields (ADR-019). |
+| T47 | Claude Code | Roles and scopes: Admin for institute or department | 6 Jan | Merged (#105), live since 31 Dec | Admin sees and approves only inside own scope. pgTAP green. |
+| T48 | Claude Code | Multi-day events and one check-in per day | 6 Jan | Merged (#106), live since 31 Dec | Same pass scans once on each day. Second scan that day says "already". |
+| T49 | Claude Code | Custom questions, answers, guests-allowed flag | 6 Jan | Merged (#109), live since 31 Dec | Required answers enforced in the database. Late question reaches earlier registrants. Full first sign-up fields (ADR-019). |
 | T50 | Antigravity | Create, set up and approve an event (draft, copy) | 13 Jan | Backlog | Draft is invisible to students until approved. |
 | T51 | Antigravity | New event page with agenda, speakers, team | 13 Jan | Backlog | Phone numbers only for registered users, after the person accepts. |
 | T52 | Codex | Data hooks and journey tests for T47 to T51 | 13 Jan | Backlog | Screens read only through `src/lib/api`. |
@@ -84,3 +84,23 @@ Only one open pull request may change the database at a time. In phase 2 the ord
 | T55 | All | Student record and leaderboards (students, batches, clubs, departments, institutes; `docs/17_RESTRUCTURE_PLAN.md`). Awards table is built in T48 | After 24 Jan | Backlog | Points come from scans only. |
 
 Tool prompts: `docs/18_KICKOFF_PROMPTS.md`.
+
+## Final app with the new design (ADR-024, ADR-025, plan `docs/20_FINAL_APP_PLAN.md`)
+
+Replaces the screen work of T50 and T51.
+
+| ID | Task | Status | Acceptance criteria (short) |
+|---|---|---|---|
+| T56 | Plan, ADR-024 and ADR-025 | Approved 31 Dec | Owner says yes |
+| T57 | Base: PRs 113, 114, 111 + live database up to date | Done: 113, 114 and 111 merged and live 31 Dec | Every migration live, web deploy green |
+| T68 | Own-area publishing, assigned organiser (database) | Done, live 31 Dec (#117) | Live at once and logged; edits stay live; refusals tested |
+| T58 | Design parts, dark mode switch, staff left menu | Dark mode live 31 Dec (#118); menu in review (#120) | Each role sees only its items |
+| T59 | Staff: events, new event, event page | Backlog | Saves and survives a reload |
+| T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
+| T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
+| T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
+| T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Backlog | All editable; phone only with consent |
+| T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
+| T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |
+| T66 | Check share, waiting list, QR check-in | Backlog | Two browsers + one real phone |
+| T67 | Full trial, then the 10-student steps | Backlog | All steps pass on staging |

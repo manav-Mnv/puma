@@ -134,3 +134,31 @@ After the second reviews: an old Admin cannot change the role of an institute Ad
 - **Status:** Accepted by the project owner.
 - **Decision:** the old Android app does not need to keep working. The app may be rebuilt. New work carries no compatibility for it.
 - **Consequences:** the old functions, `profiles.role` and `department_id` mirrors, and direct publishing through `create_event` can be removed in a later migration, after no screen calls them. The other ADR-021 defaults stand.
+
+## ADR-024 (2026-12-31): the new design replaces the old one
+- **Status:** Accepted by the project owner. Numbers 022 and 023 came with PR 114.
+- **Decision:** the design on the local branch `demo/web-redesign`, commit `11e9d92`, is the design of the real app.
+  - Staff on the web get a left menu. The items depend on the person's role.
+  - Students, and everyone on a phone, keep the yellow pile design of ADR-015. The badges and the one light theme of ADR-015 stay.
+- **Replaces:** the staff screens on `main` at `872ec99`, and the sample screens of PRs 102, 103, 104, 107 and 108.
+- **How it is built:** the design is copied across in small pull requests and connected to real data. The demo branch is never merged. Demo switches, sample data and fake "saved" messages do not come across.
+- **Old version:** kept on the branch `archive/yellow-v1` (`872ec99`, the commit that was live on 2026-12-31). That branch is never changed.
+- **Tinkering Hub:** its own department directly under the university, not under an institute. A department may therefore have no institute. Clubs under it: Swift Coding Club, AWS Club, Reddit Club, AR/VR Lab Club, Microsoft Club, each run by 2 to 8 people.
+- **Users:** Parul students only for now. Someone without a Parul email stays Unverified. No separate guest screens are built.
+- **Images:** events, speakers and people may have a photo, in free Supabase Storage. This changes "no image upload, no storage" in ADR-015. The drawn badge stays on certificates.
+
+## ADR-025 (2026-12-31): final changes to the plan
+- **Status:** Accepted by the project owner, together with `docs/20_FINAL_APP_PLAN.md`.
+- **One organiser role on screen:** `club_admin` and `event_admin` are both shown as "Organiser". The database keeps both roles.
+- **Club events:** the club team organises them without being assigned. Approval stays as it was.
+- **Events in an admin's own area:** when a department or institute admin submits an event they created for a department or institute they are admin of, it is published at once and logged as `event_published_own_area`. No approval.
+  - `decided_by` and `decided_at` stay empty, so later edits by the admin or the organiser stay live.
+  - This holds only for the person who created the event, only while they are admin of that area, and never for a club event. An event with no department or institute still goes to the Super Admin.
+  - University-wide Admins are not included: the owner named department and institute admins only.
+- **Points:** these events earn points like approved ones, because the publisher is the approver of that area. Default taken by the Manager; the owner can change it.
+- **Assigned organiser:** the admin who created the event names a faculty member or a student as organiser (`event_admin`). For that event only, the organiser can edit it, add questions, set the certificate rule, cancel it, and add or remove coordinators and volunteers.
+  - An organiser cannot name, change or remove another organiser. That is for the creator, the club's team, and university-wide Admins. This narrows `set_event_role` and `remove_event_helper`.
+  - The person must be staff or have a linked Parul email, because anyone can type an unused student ID (ADR-022).
+- **Users:** all users are Parul students or staff. Someone with another email stays Unverified. No more guest work.
+- **Dark mode:** the old green colours from the demo (commit `af66fd0`). Light is the default, with a switch in the profile. This replaces "one light theme" in ADR-015 and ADR-024.
+- **Design source:** the newest commit of `demo/web-redesign`, now `af66fd0`. The demo turns dark mode on only in demo builds; the real app may not copy that condition.
