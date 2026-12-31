@@ -58,8 +58,10 @@ const approveButton = () => screen.getByRole('button', { name: t50Admin.review.a
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockExport.mockResolvedValue([]);
+  mockExport.mockReset();
   mockRoster = mockLoaded(Array.from({ length: 60 }, (_, i) => person(i + 1)));
+  // The export returns what the database has now.
+  mockExport.mockResolvedValue(mockRoster.data);
   mockQuestions = mockLoaded([]);
   mockTeam = mockLoaded([]);
 });

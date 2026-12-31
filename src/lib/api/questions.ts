@@ -74,16 +74,26 @@ const ROSTER_BATCH = 200;
 /** Every page of the roster, so filters, counts and the CSV never stop at the first one. */
 export function useAllEventRegistrations(eventId: string, enabled = true) {
   return usePrivateQuery(['event-registrations', eventId, 'all'], async () => {
-    const rows: RegistrationRow[] = [];
-    for (;;) {
-      const batch = await unwrap(supabase.rpc('event_registrations', {
-        p_event_id: eventId, p_limit: ROSTER_BATCH, p_offset: rows.length,
-      }));
-      rows.push(...batch);
-      // A sign-up or cancellation between calls can repeat a row, so keep one per person.
-      if (!batch.length || rows.length >= batch[0].total) {
-        return [...new Map(rows.map((row) => [row.user_id, row])).values()];
+    // A sign-up or cancellation between calls shifts the pages, which can repeat or skip
+    // a person. Then the total moves or a row repeats, so the load starts again.
+    for (let attempt = 1; ; attempt += 1) {
+      const rows: RegistrationRow[] = [];
+      let total: number | undefined;
+      let moved = false;
+      for (;;) {
+        const batch = await unwrap(supabase.rpc('event_registrations', {
+          p_event_id: eventId, p_limit: ROSTER_BATCH, p_offset: rows.length,
+        }));
+        rows.push(...batch);
+        if (batch.length) {
+          if (total !== undefined && batch[0].total !== total) moved = true;
+          total = batch[0].total;
+        }
+        if (!batch.length || rows.length >= batch[0].total) break;
       }
+      const unique = [...new Map(rows.map((row) => [row.user_id, row])).values()];
+      if (!moved && unique.length === rows.length) return unique;
+      if (attempt === 3) return unique;
     }
   }, !!eventId && enabled);
 }

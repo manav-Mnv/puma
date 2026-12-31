@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
@@ -300,9 +300,9 @@ export default function EventRegistrationsScreen() {
     return DAY_OPTIONS;
   }, [isSample, sourceRows, eventDays.data]);
 
-  const filtered = useMemo(() => {
+  const applyFilters = useCallback((rows: DisplayRegistration[]) => {
     const q = search.trim().toLowerCase();
-    return sourceRows.filter((reg) => {
+    return rows.filter((reg) => {
       if (activeRoleView !== 'volunteer') {
         if (statusFilter !== 'all' && reg.status !== statusFilter) return false;
         if (dayFilter !== 'all' && !reg.daysAttended.includes(dayFilter)) return false;
@@ -332,7 +332,9 @@ export default function EventRegistrationsScreen() {
         .toLowerCase()
         .includes(q);
     });
-  }, [activeRoleView, dayFilter, residenceFilter, search, sourceRows, statusFilter]);
+  }, [activeRoleView, dayFilter, residenceFilter, search, statusFilter]);
+
+  const filtered = useMemo(() => applyFilters(sourceRows), [applyFilters, sourceRows]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages - 1);
@@ -347,9 +349,12 @@ export default function EventRegistrationsScreen() {
     setExporting(true);
     const filename = `edge-registrations-${(id ?? 'sample').slice(0, 12)}.csv`;
     try {
-      // The call records the download. The file itself follows the filters on screen.
-      if (!isSample) await exportMutation.mutateAsync();
-      const rows = filtered.map((reg) => ({
+      // The call records the download and returns the current rows, so a late cancellation
+      // is not exported from the cached list. The filters on screen still apply.
+      const current = isSample
+        ? sourceRows
+        : (await exportMutation.mutateAsync()).map((row) => formatLiveRegistration(row, questionLabels));
+      const rows = applyFilters(current).map((reg) => ({
         name: csvSafe(reg.fullName),
         type: csvSafe(reg.isGuest ? t.guestTag : t.parulTag),
         student_id_or_college: csvSafe(reg.isGuest ? (reg.guestCollege ?? '') : (reg.studentId ?? '')),
