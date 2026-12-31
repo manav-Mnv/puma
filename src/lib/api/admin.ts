@@ -132,5 +132,6 @@ export function useChangeLog(enabled: boolean) {
     },
     getNextPageParam: (page) => (page.length === LOG_PAGE ? page[page.length - 1].id : undefined),
   });
-  return active && !query.isError ? query : { ...query, data: undefined };
+  // A failed older page keeps the lines already loaded; any other failure shows none.
+  return active && (!query.isError || query.isFetchNextPageError) ? query : { ...query, data: undefined };
 }

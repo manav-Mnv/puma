@@ -37,11 +37,13 @@ export function OfficeLog() {
   const term = search.trim().toLowerCase();
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = log;
   const failed = !!log.error;
+  const pages = log.data?.pages.length;
 
   // A search has to see the whole log, not only the changes already on the screen.
+  // `pages` asks for the next one even when a fast answer never showed as "fetching".
   useEffect(() => {
     if (term && hasNextPage && !isFetchingNextPage && !failed) void fetchNextPage();
-  }, [term, hasNextPage, isFetchingNextPage, failed, fetchNextPage]);
+  }, [term, pages, hasNextPage, isFetchingNextPage, failed, fetchNextPage]);
 
   // While the profile loads nothing is known yet.
   if (!access.role) {
@@ -57,8 +59,10 @@ export function OfficeLog() {
   const shown = term
     ? all.filter((l) => [l.what, l.about, ...l.lines, l.by, l.when].join(' ').toLowerCase().includes(term))
     : all;
-  const offline = log.isPending && log.fetchStatus === 'paused';
-  const searching = !!term && !!hasNextPage && !failed;
+  const offline = log.fetchStatus === 'paused';
+  const searching = !!term && !!hasNextPage && !failed && !offline;
+  // Said only when the whole log is here; an older change may still match.
+  const none = !!term && !!all.length && !shown.length && !hasNextPage;
 
   return (
     <Page title={t.title}>
@@ -69,7 +73,14 @@ export function OfficeLog() {
       {failed || offline ? (
         <>
           <Notice tone="danger">{offline ? strings.office.event.offline : errorMessage(log.error)}</Notice>
-          <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void log.refetch()} />
+          <Button
+            label={strings.common.retry}
+            variant="secondary"
+            style={styles.left}
+            loading={log.isFetching}
+            // A failed older page is asked for again by itself; the lines already here stay.
+            onPress={() => void (log.isFetchNextPageError ? fetchNextPage() : log.refetch())}
+          />
         </>
       ) : null}
       {log.isPending && !offline ? <SkeletonList rows={6} /> : null}
@@ -96,13 +107,12 @@ export function OfficeLog() {
           </View>
         ))}
       </View>
-      {searching ? (
-        <View accessibilityLiveRegion="polite">
-          <ThemedText themeColor="textSecondary">{o.searching}</ThemedText>
-        </View>
-      ) : null}
+      {/* Always here, so a screen reader hears the words that appear in it. */}
+      <View accessibilityLiveRegion="polite">
+        {searching ? <ThemedText themeColor="textSecondary">{o.searching}</ThemedText> : null}
+        {none ? <ThemedText>{o.none}</ThemedText> : null}
+      </View>
       {log.data && !all.length ? <ThemedText>{t.empty}</ThemedText> : null}
-      {term && all.length && !shown.length && !searching ? <ThemedText>{o.none}</ThemedText> : null}
       {!term && hasNextPage ? (
         <Button label={t.more} variant="secondary" style={styles.left} loading={isFetchingNextPage} onPress={() => void fetchNextPage()} />
       ) : null}

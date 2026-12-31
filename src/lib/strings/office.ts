@@ -394,7 +394,11 @@ export const office = {
         'Give and remove roles, also Admin',
         'See the numbers and every change that was made',
       ],
-      admin: ['Approve events and new clubs', 'Run any event', 'Give and remove roles'],
+      admin: [
+        'Approve new clubs, and events of institutes, departments and clubs',
+        'Run any event',
+        'Give and remove roles, except Admin and Institute admin',
+      ],
       institute: [
         'Approve events and new clubs of your institute',
         'Publish your own events for your institute without approval',

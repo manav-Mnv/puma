@@ -394,3 +394,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** staff versions of `/admin/log` and `/profile`; the phone pages are unchanged in look. Search loads the older changes by itself. Words for every kind of change. No database change.
 - **Evidence (local):** type check clean, lint clean, 379 unit tests passed.
 - **Not checked yet:** browser tests and pictures (GitHub CI), Opus review.
+
+### [2027-01-01] Claude Code · T60b · Opus review and fixes
+- **Review:** nothing serious; six low findings, all fixed: offline while searching, a failed older page kept the lines, screen reader messages, team words in the log, the University admin ability lines, and a test with the real paging.
+- **Also fixed:** the search could stop loading older pages when an answer came very fast (found by the new test).
+- **Evidence (local):** type check clean, 382 unit tests passed.
+- **Not checked:** the review fixes were not reviewed a second time.
