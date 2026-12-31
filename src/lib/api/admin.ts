@@ -26,6 +26,8 @@ export function useAdminFindProfiles(query: string) {
 export function useSetRole() {
   const queryClient = useQueryClient();
   return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
     mutationFn: async ({ userId, role, departmentId }: { userId: string; role: AppRole; departmentId?: number }) => {
       const { data, error } = await supabase.rpc('set_role', {
         p_user_id: userId,
@@ -54,6 +56,7 @@ export function useSetRole() {
 export function useUpdateStudentId() {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: 'always',
     mutationFn: async ({
       userId,
       studentId,

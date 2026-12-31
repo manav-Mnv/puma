@@ -39,13 +39,15 @@ export function useListAdmins(enabled = true) {
 
 function useRefreshScopes() {
   const client = useQueryClient();
-  return () => invalidate(client, ['admin-scopes'], ['my-roles'], ['admin-institutes'], ['admin-departments'],
+  return () => invalidate(client, ['admin-scopes'], ['admin-profiles'], ['my-roles'], ['admin-institutes'], ['admin-departments'],
     ['scope-admin'], ['can-review-event'], ['can-see-registrations'], ['review-queue'], ['profile'], ['change-log']);
 }
 
 export function useGrantAdmin() {
   const onSuccess = useRefreshScopes();
   return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
     mutationFn: ({ userId, instituteId, departmentId }: AdminScope & { userId: string }) =>
       unwrap(supabase.rpc('grant_admin', {
         p_user_id: userId, p_institute_id: instituteId, p_department_id: departmentId,
@@ -57,6 +59,7 @@ export function useGrantAdmin() {
 export function useRevokeAdmin() {
   const onSuccess = useRefreshScopes();
   return useMutation({
+    networkMode: 'always',
     mutationFn: (scopeId: number) => unwrap(supabase.rpc('revoke_admin', { p_scope_id: scopeId })),
     onSuccess,
   });
