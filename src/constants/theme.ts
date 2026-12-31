@@ -79,10 +79,30 @@ const onColour = (background: string, soft: string): Theme => ({
   onPrimary: '#101010',
 });
 
+/** The staff website, beside its left menu: a white desk when light, the same green when dark. */
+export const officeNight: Theme = { ...night, border: '#1D6B4D' };
+
+/** The left menu's own colours: the yellow of the app, or a deeper green. */
+export const MenuPaint = {
+  light: { ground: Paint.yellow, hover: '#FFE766', chosen: Paint.ink, onChosen: Paint.white, ink: Paint.ink },
+  dark: { ground: '#02251A', hover: '#0D5A3F', chosen: '#F2B552', onChosen: '#1D1204', ink: '#FDF3DC' },
+} as const;
+
 /** `day` is the light look. The others never change: white paper, a camera, a yes, a no. */
 export const Themes = {
   day,
   paper: { ...day, background: '#FFFFFF', backgroundElement: '#F1F0EA', backgroundSelected: '#F1F0EA' },
+  office: {
+    ...day,
+    textSecondary: '#55524A',
+    background: '#FFFFFF',
+    backgroundElement: '#F1F0EA',
+    backgroundSelected: '#E9E7DD',
+    // Fields and cards must still show on white.
+    card: '#F1F0EA',
+    fieldBorder: '#7A776D',
+    border: '#D9D7CD',
+  },
   camera: onColour('#101010', '#2C2C2C'),
   yes: onColour('#007A45', '#00623A'),
   no: onColour('#B8230C', '#961B08'),
@@ -116,5 +136,7 @@ export const Radius = { small: 8, control: 18, surface: 34, pill: 99 } as const;
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 100;
 /** From this width up: header instead of tab bar, two columns instead of one. */
 export const Wide = 860;
+/** The staff left menu. It shows from Wide plus this, so the page beside it stays wide. */
+export const MenuWidth = 248;
 export const MaxContentWidth = 1160;
 export const ReadingWidth = 560;

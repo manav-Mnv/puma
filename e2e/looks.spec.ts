@@ -96,6 +96,42 @@ async function pictures(browser: Browser, role: string, paths: string[], state?:
   }
 }
 
+/** The staff left menu on a computer: exactly these pages, and each one opens. An empty list means no menu. */
+async function menu(browser: Browser, state: State, expected: [label: string, path: string][]) {
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/');
+  await settled(page);
+  const nav = page.getByRole('navigation', { name: 'Main menu' });
+  if (!expected.length) {
+    await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
+    await expect(nav).toHaveCount(0);
+  } else {
+    await expect(nav.getByRole('link')).toHaveCount(expected.length);
+    // Without the waiting count, which other tests change.
+    const links = await nav
+      .getByRole('link')
+      .evaluateAll((all) => all.map((a) => [a.getAttribute('aria-label')!.replace(/, \d+$/, ''), a.getAttribute('href')]));
+    expect(links).toEqual(expected);
+    // By keyboard: Tab reaches the menu links, and Enter opens one.
+    const [label, path] = expected[1];
+    const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label')?.replace(/, \d+$/, ''));
+    for (let i = 0; i < 20 && (await focused()) !== label; i++) await page.keyboard.press('Tab');
+    expect(await focused()).toBe(label);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL((url) => url.pathname === path);
+    await settled(page);
+    for (const [label, path] of expected) {
+      const link = nav.getByRole('link', { name: new RegExp(`^${label}(, \\d+)?$`) });
+      await link.click();
+      await settled(page);
+      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(link).toHaveAttribute('aria-current', 'page');
+    }
+  }
+  await context.close();
+}
+
 test.describe.configure({ mode: 'serial', timeout: 300_000 });
 
 let event = '';
@@ -166,6 +202,15 @@ test('pictures: faculty', async ({ browser }) => {
     ['/', '/create', `/event/${event}`, `/event/${event}/edit`, `/event/${event}/scan`, `/event/${event}/display`, `/club/${club}/team`, '/profile'],
     faculty
   );
+  // On the team of the Looks club, so the menu has My club too.
+  await menu(browser, faculty, [
+    ['Events', '/'],
+    ['New event', '/create'],
+    ['My club', `/club/${club}`],
+    ['Clubs', '/clubs'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
+  ]);
 });
 
 test('pictures: student', async ({ browser }) => {
@@ -177,15 +222,35 @@ test('pictures: student', async ({ browser }) => {
     ['/', '/tickets', '/clubs', `/event/${event}`, `/club/${club}`, '/inbox', '/certificates', '/profile'],
     state
   );
+  await menu(browser, state, []);
 });
 
 test('pictures: department admin', async ({ browser }) => {
   const { id, state } = await person(browser, 'ad', 3);
   sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
   await pictures(browser, 'department-admin', ['/', '/ad', '/profile'], state);
+  await menu(browser, state, [
+    ['Events', '/'],
+    ['Approvals', '/ad'],
+    ['New event', '/create'],
+    ['Clubs', '/clubs'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
+  ]);
 });
 
 test('pictures: super admin', async ({ browser }) => {
   const { state } = await person(browser, 'super_admin', 4);
   await pictures(browser, 'super-admin', ['/', '/manage', '/super', '/admin/log', '/admin/roles', '/profile'], state);
+  await menu(browser, state, [
+    ['Events', '/'],
+    ['Approvals', '/manage'],
+    ['New event', '/create'],
+    ['Clubs', '/clubs'],
+    ['People', '/admin/roles'],
+    ['Numbers', '/super'],
+    ['Change log', '/admin/log'],
+    ['My passes', '/tickets'],
+    ['My profile', '/profile'],
+  ]);
 });

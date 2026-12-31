@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { INTRO_MS, LEAVING_MS, LoadingPage } from '@/components/loading-page';
+import { OfficeFrame } from '@/components/office-menu';
 import { StatusScreen } from '@/components/status-screen';
 import { night, Themes, type Theme } from '@/constants/theme';
 import { useDarkMode } from '@/hooks/use-dark-mode';
@@ -95,39 +96,41 @@ function RootNavigator({ restored }: { restored: boolean }) {
 
   return (
     <WithLoadingPage>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!session && onboarded}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="event/[id]/index" />
-          <Stack.Screen name="event/[id]/scan" />
-          <Stack.Screen name="admin/roles" />
-          <Stack.Screen name="admin/log" />
-          <Stack.Screen name="certificates/index" />
-          <Stack.Screen name="certificates/[serial]" />
-          <Stack.Screen name="manage/index" />
-          <Stack.Screen name="ad" />
-          <Stack.Screen name="super" />
-          <Stack.Screen name="manage/add-club" />
-          <Stack.Screen name="club/[id]/index" />
-          <Stack.Screen name="club/[id]/team" />
-          <Stack.Screen name="inbox" />
-          <Stack.Screen name="event/[id]/display" />
-          <Stack.Screen name="checkin/index" />
-          <Stack.Screen name="checkin/[id]" />
-          <Stack.Screen name="event/[id]/edit" />
-        </Stack.Protected>
-        <Stack.Protected guard={!!session && !onboarded}>
-          <Stack.Screen name="onboarding" />
-        </Stack.Protected>
-        <Stack.Protected guard={!session}>
-          <Stack.Screen name="sign-in" />
-        </Stack.Protected>
-        {/* Public: anyone can verify a certificate from its QR or read Terms/Privacy/Deletion info, signed in or not. */}
-        <Stack.Screen name="verify/[serial]" />
-        <Stack.Screen name="privacy" />
-        <Stack.Screen name="terms" />
-        <Stack.Screen name="delete-account" />
-      </Stack>
+      <OfficeFrame>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Protected guard={!!session && onboarded}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="event/[id]/index" />
+            <Stack.Screen name="event/[id]/scan" />
+            <Stack.Screen name="admin/roles" />
+            <Stack.Screen name="admin/log" />
+            <Stack.Screen name="certificates/index" />
+            <Stack.Screen name="certificates/[serial]" />
+            <Stack.Screen name="manage/index" />
+            <Stack.Screen name="ad" />
+            <Stack.Screen name="super" />
+            <Stack.Screen name="manage/add-club" />
+            <Stack.Screen name="club/[id]/index" />
+            <Stack.Screen name="club/[id]/team" />
+            <Stack.Screen name="inbox" />
+            <Stack.Screen name="event/[id]/display" />
+            <Stack.Screen name="checkin/index" />
+            <Stack.Screen name="checkin/[id]" />
+            <Stack.Screen name="event/[id]/edit" />
+          </Stack.Protected>
+          <Stack.Protected guard={!!session && !onboarded}>
+            <Stack.Screen name="onboarding" />
+          </Stack.Protected>
+          <Stack.Protected guard={!session}>
+            <Stack.Screen name="sign-in" />
+          </Stack.Protected>
+          {/* Public: anyone can verify a certificate from its QR or read Terms/Privacy/Deletion info, signed in or not. */}
+          <Stack.Screen name="verify/[serial]" />
+          <Stack.Screen name="privacy" />
+          <Stack.Screen name="terms" />
+          <Stack.Screen name="delete-account" />
+        </Stack>
+      </OfficeFrame>
     </WithLoadingPage>
   );
 }

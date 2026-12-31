@@ -7,9 +7,9 @@ import { Badge } from '@/components/badge';
 import { CertificateView } from '@/components/certificate-view';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { night, Paint, Themes, type Theme, type ThemeColor } from '@/constants/theme';
+import { night, officeNight, Paint, Themes, type Theme, type ThemeColor } from '@/constants/theme';
 import { loadDarkMode, setDarkMode } from '@/hooks/use-dark-mode';
-import { useTheme } from '@/hooks/use-theme';
+import { OfficeLook, useTheme } from '@/hooks/use-theme';
 import { badgeFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
@@ -143,7 +143,12 @@ const PAIRS: [ThemeColor, ThemeColor][] = [
   ['ink', 'card'],
   ['placeholder', 'card'],
 ];
-const LOOKS: [string, Theme][] = [['light', Themes.day], ['dark', night]];
+const LOOKS: [string, Theme][] = [
+  ['light', Themes.day],
+  ['dark', night],
+  ['staff light', Themes.office],
+  ['staff dark', officeNight],
+];
 
 describe('both looks', () => {
   it('have the same keys', () => {
@@ -184,5 +189,29 @@ describe('the empty badge', () => {
     const lines = await picture(true);
     expect(lines).toContain(drawn(Paint.ink));
     expect(lines).not.toContain(drawn(night.text));
+  });
+});
+
+describe('the profile sheet', () => {
+  const colour = () =>
+    (StyleSheet.flatten(screen.getByTestId('profile-sheet').props.style) as { backgroundColor?: string }).backgroundColor;
+  const beside = (menu: boolean) => (
+    <OfficeLook value={menu}>
+      <ProfileScreen />
+    </OfficeLook>
+  );
+
+  it('is white beside the staff menu in the light look, so its circles and cards show', async () => {
+    await render(beside(true));
+    expect(colour()).toBe(Themes.paper.background);
+  });
+
+  it('keeps the card colour without the menu, and in the dark look', async () => {
+    await render(beside(false));
+    expect(colour()).toBe(Themes.day.card);
+    await act(async () => setDarkMode(true));
+    expect(colour()).toBe(night.card);
+    await screen.rerender(beside(true));
+    expect(colour()).toBe(officeNight.card);
   });
 });

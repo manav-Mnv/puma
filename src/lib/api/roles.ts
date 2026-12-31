@@ -5,8 +5,8 @@ import { invalidate, unwrap, usePrivateQuery } from './private-query';
 
 import { supabase } from '@/lib/supabase';
 
-export function useMyRoles() {
-  return usePrivateQuery(['my-roles'], () => unwrap(supabase.rpc('my_roles')));
+export function useMyRoles(enabled = true) {
+  return usePrivateQuery(['my-roles'], () => unwrap(supabase.rpc('my_roles')), enabled);
 }
 
 export function useMyAdminDepartments(enabled = true) {

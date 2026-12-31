@@ -1,7 +1,8 @@
+import { use } from 'react';
 import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
 
 import { FontFamily, Fonts, type ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { OfficeLook, useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
   type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'heading' | 'code';
@@ -16,7 +17,8 @@ export function fontForWeight(weight: unknown): string {
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
-  const flat: TextStyle = StyleSheet.flatten([styles[type], style]);
+  const beside = use(OfficeLook);
+  const flat: TextStyle = StyleSheet.flatten([styles[type], beside && office[type], style]);
   const { fontWeight, ...other } = flat;
   return (
     <Text
@@ -39,3 +41,13 @@ const styles = StyleSheet.create({
   title: { fontSize: 46, lineHeight: 46, fontWeight: 900, letterSpacing: -2.2 },
   code: { fontFamily: Fonts.mono, fontSize: 13, lineHeight: 18 },
 });
+
+/** The staff website reads like a desk tool: bigger text, calmer titles. */
+const office: Partial<Record<NonNullable<ThemedTextProps['type']>, TextStyle>> = {
+  default: { fontSize: 18, lineHeight: 27 },
+  small: { fontSize: 16, lineHeight: 23 },
+  smallBold: { fontSize: 16, lineHeight: 23 },
+  heading: { fontSize: 22, lineHeight: 28, fontWeight: 700, letterSpacing: -0.4 },
+  subtitle: { fontSize: 28, lineHeight: 34, letterSpacing: -0.9 },
+  title: { fontSize: 40, lineHeight: 46, letterSpacing: -1.6 },
+};
