@@ -56,6 +56,7 @@ async function settled(page: Page) {
   await page.waitForLoadState('networkidle').catch(() => {});
   await expect(page.locator('.loading')).toHaveCount(0);
   await page.waitForTimeout(700); // screens slide in
+  await expect(page.getByText('Something broke on this screen')).toHaveCount(0);
 }
 
 async function pictures(browser: Browser, role: string, paths: string[], state?: State) {
@@ -230,7 +231,7 @@ async function steps(browser: Browser, role: string, person: { id: string; state
     await settled(page);
     for (const [i, label] of ['About', 'Day and place', 'Sign-up', 'Check and send'].entries()) {
       await page.getByRole('button', { name: `Step ${i + 1}: ${label}` }).click();
-      await page.screenshot({ path: `looks/steps-${role}-${size}-${i + 1}.png`, fullPage: true });
+      await page.screenshot({ path: `looks/sheet-steps-${role}-${size}-${i + 1}.png`, fullPage: true });
     }
     await context.close();
   }
