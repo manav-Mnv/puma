@@ -303,3 +303,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Fix:** the home page is saved only when every script and style it names is saved, otherwise the older saved page stays. The limit never removes a file that the saved page names.
 - **Evidence:** both new tests failed first (the page never started without internet). After the fix, local in Edge: `10 passed` in `e2e/deploy-recover.spec.ts`; typecheck and lint clean.
 - **Not checked:** a real deploy, Safari and Firefox, a real phone.
+
+### [2026-12-31] Claude Code (Sonnet builder, Manager check) · T59a · Events list and new event
+- **Status:** In review (PR 124, draft, branch `feat/T59a-events-new-event`)
+- **Done:** staff events list on a wide screen, new event in four steps with draft and send for approval, students answer the host's questions when they register, institute admins see events of institute-wide clubs. `useCreateEvent` and `event-form.tsx` are gone. No database change.
+- **Evidence:** run by the Manager: typecheck and lint exit 0, 248 app tests in 31 suites passed.
+- **Not checked yet:** browser tests and page pictures (they run in CI). No tests for copying an old event, switching the host, the filter in `useStaffEvents`, or the institute fix in `ad.tsx`.
