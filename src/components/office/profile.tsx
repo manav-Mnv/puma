@@ -50,7 +50,10 @@ export function OfficeProfile() {
       </View>
       <View style={styles.facts}>
         {id ? <Fact label={data.student_id ? t.studentId : t.staffId}>{id}</Fact> : null}
-        <Fact label={t.email}>{data.parul_email ?? data.personal_email}</Fact>
+        {/* An address is long: it gets twice the room, so it does not break in the middle. */}
+        <View style={styles.email}>
+          <Fact label={t.email}>{data.parul_email ?? data.personal_email}</Fact>
+        </View>
       </View>
       {kind ? (
         <View style={styles.can}>
@@ -87,6 +90,7 @@ export function OfficeProfile() {
 
 const styles = StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 20, maxWidth: 620 },
+  email: { flexDirection: 'row', flexGrow: 1, flexBasis: 360 },
   can: { gap: 12 },
   left: { alignSelf: 'flex-start' },
 });
