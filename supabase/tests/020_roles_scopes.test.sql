@@ -164,9 +164,13 @@ select pg_temp.act_as('50');
 select lives_ok($$ select public.decide_request('event', pg_temp.event('Uni Talk'), true) $$, 'The Super Admin approves it');
 
 -- Own requests
+-- Since ADR-025 this event would be published on submit, so the waiting one is made directly.
+reset role;
+insert into public.events (title, venue, starts_at, ends_at, department_id, creator_id, creator_role, status)
+values ('Own Talk', 'Lab 1', now() + interval '1 day', now() + interval '1 day 2 hours', pg_temp.dept('Alpha'),
+  pg_temp.pid('c1'), 'ad', 'pending');
+set local role authenticated;
 select pg_temp.act_as('c1');
-select public.create_event_draft(pg_temp.ev('Own Talk', jsonb_build_object('department_id', pg_temp.dept('Alpha'))));
-select public.submit_event(pg_temp.event('Own Talk'));
 select throws_ok($$ select public.decide_request('event', pg_temp.event('Own Talk'), true) $$,
   '42501', 'not_your_request', 'The creator cannot approve their own event');
 reset role;
