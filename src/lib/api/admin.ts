@@ -111,7 +111,8 @@ export function useAddDepartment() {
 }
 
 export type LogEntry = Database['public']['Functions']['read_change_log']['Returns'][number];
-const LOG_PAGE = 50;
+/** The most the database gives in one call. */
+const LOG_PAGE = 100;
 
 /** Super Admin only: who changed what, newest first. */
 export function useChangeLog(enabled: boolean) {
@@ -131,5 +132,6 @@ export function useChangeLog(enabled: boolean) {
     },
     getNextPageParam: (page) => (page.length === LOG_PAGE ? page[page.length - 1].id : undefined),
   });
-  return active && !query.isError ? query : { ...query, data: undefined };
+  // A failed older page keeps the lines already loaded; any other failure shows none.
+  return active && (!query.isError || query.isFetchNextPageError) ? query : { ...query, data: undefined };
 }

@@ -21,6 +21,8 @@ jest.mock('expo-router', () => ({
   },
 }));
 
+// The staff website's own page is tested in office-profile.test.
+jest.mock('@/components/office/profile', () => ({ OfficeProfile: () => null }));
 jest.mock('@/lib/api/auth', () => ({
   useGoogleSignIn: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useEmailSignIn: () => ({ mutate: jest.fn(), isPending: false, error: null, reset: jest.fn() }),

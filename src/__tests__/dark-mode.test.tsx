@@ -9,13 +9,15 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { night, officeNight, Paint, Themes, type Theme, type ThemeColor } from '@/constants/theme';
 import { loadDarkMode, setDarkMode } from '@/hooks/use-dark-mode';
-import { OfficeLook, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { badgeFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
 }));
+// The staff website's own page is tested in office-profile.test.
+jest.mock('@/components/office/profile', () => ({ OfficeProfile: () => null }));
 jest.mock('@/lib/api/auth', () => ({
   useSignOut: () => ({ mutate: jest.fn(), isPending: false }),
   useDeleteMyAccount: () => ({ mutate: jest.fn(), reset: jest.fn(), isPending: false, error: null }),
@@ -195,23 +197,11 @@ describe('the empty badge', () => {
 describe('the profile sheet', () => {
   const colour = () =>
     (StyleSheet.flatten(screen.getByTestId('profile-sheet').props.style) as { backgroundColor?: string }).backgroundColor;
-  const beside = (menu: boolean) => (
-    <OfficeLook value={menu}>
-      <ProfileScreen />
-    </OfficeLook>
-  );
 
-  it('is white beside the staff menu in the light look, so its circles and cards show', async () => {
-    await render(beside(true));
-    expect(colour()).toBe(Themes.paper.background);
-  });
-
-  it('keeps the card colour without the menu, and in the dark look', async () => {
-    await render(beside(false));
+  it('has the card colour, light and dark', async () => {
+    await render(<ProfileScreen />);
     expect(colour()).toBe(Themes.day.card);
     await act(async () => setDarkMode(true));
     expect(colour()).toBe(night.card);
-    await screen.rerender(beside(true));
-    expect(colour()).toBe(officeNight.card);
   });
 });

@@ -392,3 +392,19 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T59e · Done
 - PR 131 squash-merged into `main` as `d1a0222` with the owner's yes; deploy passed (run 53044288699) and the live script has the table code.
 - The owner made a new sheet on the live site and said it looks good.
+
+### [2027-01-01] Claude Code · T60a · Merged and live
+- **Status:** with the owner's yes, PR 130 squash-merged into `main` as `f922c30`. No database change.
+- **Evidence:** all four checks passed on `47af677` (run 53038692370); deploy passed (run 53040887264); the live script has the approvals texts.
+- **Not checked:** the approvals page signed in on the live site. In the app's built-in browser the service worker did not register ("unknown error when fetching the script"); `public/` did not change in this PR, so check it once in Chrome.
+
+### [2027-01-01] Claude Code · T60b · Change log with search, and my profile (staff website)
+- **Did:** staff versions of `/admin/log` and `/profile`; the phone pages are unchanged in look. Search loads the older changes by itself. Words for every kind of change. No database change.
+- **Evidence (local):** type check clean, lint clean, 379 unit tests passed.
+- **Not checked yet:** browser tests and pictures (GitHub CI), Opus review.
+
+### [2027-01-01] Claude Code · T60b · Opus review and fixes
+- **Review:** nothing serious; six low findings, all fixed: offline while searching, a failed older page kept the lines, screen reader messages, team words in the log, the University admin ability lines, and a test with the real paging.
+- **Also fixed:** the search could stop loading older pages when an answer came very fast (found by the new test).
+- **Evidence (local):** type check clean, 382 unit tests passed.
+- **Not checked:** the review fixes were not reviewed a second time.

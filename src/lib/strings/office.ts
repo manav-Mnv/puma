@@ -377,4 +377,40 @@ export const office = {
     approvedClub: (title: string) => `You approved the club “${title}”.`,
     returned: (title: string) => `You sent back “${title}” with your note.`,
   },
+  log: {
+    search: 'Search by person, event or what happened',
+    searching: 'Looking through older changes…',
+    none: 'No change matches your search.',
+  },
+  profile: {
+    studentId: 'Student ID',
+    staffId: 'Staff ID',
+    email: 'Email',
+    can: 'What you can do here',
+    /** Each line must be true of the database's rules. */
+    abilities: {
+      super_admin: [
+        'Approve any request, also for university events',
+        'Give and remove roles, also Admin',
+        'See the numbers and every change that was made',
+      ],
+      admin: [
+        'Approve new clubs, and events of institutes, departments and clubs',
+        'Run any event',
+        'Give and remove roles, except Admin and Institute admin',
+      ],
+      institute: [
+        'Approve events and new clubs of your institute',
+        'Publish your own events for your institute without approval',
+      ],
+      ad: [
+        'Approve events and new clubs of your department',
+        'Publish your own events for your department without approval',
+      ],
+      organiser: ['Change the events you organise', 'Choose who helps at the door', 'Check people in and download the list'],
+      faculty: ['Make events and send them for approval', 'Check people in on the day', 'Download the list of people'],
+      coordinator: ['See the list of names of the events you help with', 'Scan passes at the door'],
+      volunteer: ['Scan passes at the door of the events you help with'],
+    },
+  },
 };
