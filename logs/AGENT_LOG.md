@@ -238,3 +238,19 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence:** pattern scan of the 67 changed demo files found no keys or passwords; live file names match deploy run 52771934521; staging run 52888651311 ends with "users=0 events=0 migrations=24".
 - **Not checked:** the live database was not queried directly; its state comes from the deploy history. No app code was built or run.
 - **Next:** T57 after the owner's yes.
+
+### [2026-12-31] Manager (Claude Code) · T57 · Live database up to date
+- **Status:** PRs 113 and 114 DONE, PR 111 waiting for its checks
+- **Did:** Owner approved. Merged 113 (`8a386e7`), ran `db-deploy` production (4 migrations), merged 114 (`c455411`), ran it again (1 migration), re-ran the website deploy. Opus review of 111 found a duplicate text key; fixed in `bff641a`.
+- **Evidence:** db-deploy runs 52962047847 and 52962622809 success, backups uploaded; deploy run 52962616271 failed first on the new check, as designed, then passed; live sign-in page answers 200.
+- **Not checked:** signed-in pages on the live website.
+
+### [2026-12-31] backend-dev (Opus) · T68 · Own-area publishing, organiser rules
+- **Status:** In review (PR 117)
+- **Evidence:** red run 52962370988, green run 52962660214 (715 tests). Opus access review: no blockers, one gap (a removed admin kept control of a live event), closed in `ef3b5ee`: red run 52964944127, green run 52965566698 (`Files=25, Tests=729`, `Result: PASS`).
+- **Not checked:** two people submitting at the same moment; a lost institute-level role; the rules through the app.
+
+### [2026-12-31] frontend-dev (Sonnet) · T58 part 1 · Dark mode
+- **Status:** In review (PR 118, draft)
+- **Evidence:** Manager re-run: `tsc --noEmit` clean, `Test Suites: 26 passed`, `Tests: 157 passed`. Added `e2e/looks.spec.ts` for the click-through.
+- **Not checked:** a real phone, the Android and iPhone apps.

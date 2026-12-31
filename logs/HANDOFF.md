@@ -15,7 +15,7 @@
 | PR | What | State on 31 Dec |
 |---|---|---|
 | 111 | T52 data hooks | Owner approved the merge. Duplicate text key fixed in `bff641a`. Merge when its checks are green. |
-| 117 | T68 own-area publishing, organiser rules | Opus review: no blockers. Being added: a removed admin's live event goes back for approval when edited. Needs the owner's yes. |
+| 117 | T68 own-area publishing, organiser rules | Opus review: no blockers. A removed admin's live event now goes back for approval when edited (`ef3b5ee`, 729 database tests pass). Needs the owner's yes, then `db-deploy`. |
 | 118 | T58 part 1, dark mode | Draft. Local: typecheck clean, 157 of 157 tests. Pictures per role come from CI (artifact `looks`). Needs the owner's yes. |
 | 116 | Plan, ADRs, logs | Documents only. |
 
