@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import ScanScreen from '@/app/event/[id]/scan';
+import { night, Themes } from '@/constants/theme';
+import { setDarkMode } from '@/hooks/use-dark-mode';
 
 const mockCheckIn = jest.fn();
 let mockCountError: Error | null = null;
@@ -64,6 +66,19 @@ describe('ScanScreen', () => {
     await render(<ScanScreen />);
     await typeCode('abc123');
     expect(screen.getByText('⚠ Already checked in')).toBeTruthy();
+  });
+
+  it('keeps the duplicate screen yellow in dark mode, never green like a yes', async () => {
+    mockCheckIn.mockImplementation((_code, { onSuccess }) =>
+      onSuccess({ status: 'already', full_name: 'Ravi Shah', student_id: '25UG030303', verification_status: 'verified' })
+    );
+    await act(async () => setDarkMode(true));
+    await render(<ScanScreen />);
+    await typeCode('abc123');
+    const page = JSON.stringify(screen.toJSON());
+    await act(async () => setDarkMode(false));
+    expect(page).toContain(Themes.day.background);
+    expect(page).not.toContain(night.background);
   });
 
   it('shows a friendly error for a ticket from another event', async () => {

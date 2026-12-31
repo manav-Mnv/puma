@@ -36,7 +36,7 @@ function FieldButton({
         onPress={onPress}
         style={[
           styles.button,
-          { backgroundColor: theme.card, borderColor: open ? theme.text : theme.card },
+          { backgroundColor: theme.card, borderColor: open ? theme.text : theme.fieldBorder },
         ]}>
         <Icon name={icon} size={20} />
         <ThemedText>{text}</ThemedText>

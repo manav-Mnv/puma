@@ -136,6 +136,8 @@ test.beforeAll(async ({ browser }) => {
   club = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
               select 'Looks Club ${run}', 'We build things together.', '${host.id}', 'approved', id
               from public.departments where name = 'Looks CSE' returning id`);
+  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${club}', '${host.id}', true)
+       on conflict (club_id, user_id) do update set is_team = true`);
   event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified)
                values ('Looks Workshop ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() - interval '10 minutes',
                        now() + interval '2 hours', '${host.id}', 'faculty', 'published', true) returning id`);
@@ -169,6 +171,16 @@ test('dark mode: off at first, the switch turns it on, and it stays after a relo
   await context.close();
 });
 
+test('dark mode: the page is dark before the app starts', async ({ browser }) => {
+  const context = await open(browser, 'phone');
+  await context.addInitScript(() => localStorage.setItem('edge.dark', '1'));
+  await context.route('**/*.js', (route) => route.abort());
+  const page = await context.newPage();
+  await page.goto('/sign-in');
+  await expect(page.locator('html')).toHaveAttribute('data-look', 'dark');
+  await context.close();
+});
+
 test('pictures: signed out', async ({ browser }) => {
   await pictures(browser, 'signed-out', ['/sign-in', '/terms']);
 });
@@ -180,7 +192,8 @@ test('pictures: faculty', async ({ browser }) => {
     ['/', '/create', `/event/${event}`, `/event/${event}/edit`, `/event/${event}/scan`, `/event/${event}/display`, `/club/${club}/team`, '/profile'],
     faculty
   );
-  await menu(browser, faculty, [['Events', '/'], ['Create', '/create'], ['Profile', '/profile']]);
+  // On the team of the Looks club, so the menu has My club too.
+  await menu(browser, faculty, [['Events', '/'], ['Create', '/create'], ['My club', `/club/${club}`], ['Profile', '/profile']]);
 });
 
 test('pictures: student', async ({ browser }) => {

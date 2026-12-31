@@ -3,12 +3,14 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import { StyleSheet } from 'react-native';
 
 import ProfileScreen from '@/app/(tabs)/profile';
+import { Badge } from '@/components/badge';
 import { CertificateView } from '@/components/certificate-view';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
-import { night, officeNight, Themes, type Theme, type ThemeColor } from '@/constants/theme';
+import { night, officeNight, Paint, Themes, type Theme, type ThemeColor } from '@/constants/theme';
 import { loadDarkMode, setDarkMode } from '@/hooks/use-dark-mode';
 import { useTheme } from '@/hooks/use-theme';
+import { badgeFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
 jest.mock('expo-router', () => ({
@@ -158,5 +160,34 @@ describe('both looks', () => {
       ([, ratio]) => ratio < 4.5
     );
     expect(failures).toEqual([]);
+  });
+});
+
+describe('fields in the dark look', () => {
+  it('have an edge that reaches 3:1 on the page and on the field', () => {
+    expect(contrast(night.fieldBorder, night.background)).toBeGreaterThanOrEqual(3);
+    expect(contrast(night.fieldBorder, night.card)).toBeGreaterThanOrEqual(3);
+    expect(contrast(night.fieldBorder, night.backgroundElement)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the empty badge', () => {
+  // The drawing library turns '#RRGGBB' into a number.
+  const drawn = (hex: string) => `"payload":${Number(`0xff${hex.slice(1)}`)}`;
+  const picture = async (onWhite: boolean) => {
+    await act(async () => setDarkMode(true));
+    return JSON.stringify((await render(<Badge badge={badgeFor('')} size={100} ghost onWhite={onWhite} />)).toJSON());
+  };
+
+  it('is light on the dark page', async () => {
+    const lines = await picture(false);
+    expect(lines).toContain(drawn(night.text));
+    expect(lines).not.toContain(drawn(Paint.ink));
+  });
+
+  it('stays black on the white ticket', async () => {
+    const lines = await picture(true);
+    expect(lines).toContain(drawn(Paint.ink));
+    expect(lines).not.toContain(drawn(night.text));
   });
 });

@@ -25,6 +25,8 @@ const day = {
   backgroundSelected: '#FFF1A3',
   /** White surfaces: text fields, sheets, the ticket. */
   card: '#FFFFFF',
+  /** Edge of a field that is not in use. */
+  fieldBorder: '#FFFFFF',
   border: '#101010',
   primary: '#101010',
   link: '#101010',
@@ -50,6 +52,7 @@ export const night: Theme = {
   backgroundElement: '#0D5A3F',
   backgroundSelected: '#14694B',
   card: '#0A4A34',
+  fieldBorder: '#8FB5A0',
   border: '#FDF3DC',
   primary: '#F2B552',
   link: '#F2B552',
@@ -97,6 +100,7 @@ export const Themes = {
     backgroundSelected: '#E9E7DD',
     // Fields and cards must still show on white.
     card: '#F1F0EA',
+    fieldBorder: '#7A776D',
     border: '#D9D7CD',
   },
   camera: onColour('#101010', '#2C2C2C'),

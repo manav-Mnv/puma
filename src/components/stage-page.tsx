@@ -1,5 +1,6 @@
 import type { Href } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
+import { StatusBar } from 'expo-status-bar';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,10 +10,10 @@ import { BackButton } from './screen';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
-import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, Paint, ReadingWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import { badgeFor, panelFor } from '@/lib/design/badge';
+import { badgeFor, inkOn, panelFor } from '@/lib/design/badge';
 
 type StagePageProps = PropsWithChildren<{
   /** The badge is drawn from it. Empty while loading. */
@@ -44,6 +45,8 @@ export function StagePage({ title, backTo, action, children }: StagePageProps) {
 
   return (
     <ThemedView style={styles.flex}>
+      {/* The panel sits behind the phone's clock and battery. */}
+      {!wide && title ? <StatusBar style={inkOn(panelFor(title)) === Paint.ink ? 'dark' : 'light'} /> : null}
       <ScrollView contentContainerStyle={wide ? [styles.split, { paddingTop: insets.top + Spacing.four }] : styles.scroll}>
         {wide ? null : stage}
         {wide ? null : (
