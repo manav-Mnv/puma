@@ -112,6 +112,8 @@ async function decorate(headers: Record<string, string>, id: string, rows: numbe
   await fetch(`${SHEETS}/${id}:batchUpdate`, {
     method: 'POST',
     headers,
+    // The sheet already exists, so a slow answer here must not hold up opening it.
+    signal: AbortSignal.timeout?.(3000),
     body: JSON.stringify({
       requests: [
         { addBanding: { bandedRange: { range, rowProperties: { headerColorStyle: HEADER, ...STRIPES } } } },

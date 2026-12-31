@@ -92,6 +92,7 @@ test('formula-like text is sent as plain text, with a frozen header row', async 
   // Stripes and filter buttons over the whole table.
   const [styleUrl, style] = fetch.mock.calls[1];
   expect(styleUrl).toBe('https://sheets.googleapis.com/v4/spreadsheets/sheet-1:batchUpdate');
+  expect(style.signal).toBeDefined();
   const [banding, filter] = JSON.parse(style.body).requests;
   const range = { sheetId: 0, startRowIndex: 0, endRowIndex: 6, startColumnIndex: 0, endColumnIndex: 2 };
   expect(banding.addBanding.bandedRange.range).toEqual(range);
