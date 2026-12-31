@@ -1,9 +1,9 @@
 // Who has which role. The database decides who may give or remove one; this page only
 // leaves out the choices it would refuse.
-import { useState } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Ask, Line, NotAllowed, Page, Panel, ui, useSaving } from './ui';
+import { Ask, Line, NotAllowed, Page, ui, useSaving } from './ui';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
@@ -13,6 +13,7 @@ import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
 import {
   useAdminFindProfiles,
   useDepartments,
@@ -65,6 +66,8 @@ export function OfficePeople() {
   // One form or question at a time.
   const [open, setOpen] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  // One save for the whole page: nothing else can be opened while it runs.
+  const saving = useSaving();
 
   // While the profile loads nothing is known yet.
   if (!role) {
@@ -77,6 +80,7 @@ export function OfficePeople() {
   if (!isAdmin) return <NotAllowed />;
 
   const show = (key: string | null) => {
+    saving.setProblem(null);
     setOpen(key);
     setDone(null);
   };
@@ -104,15 +108,22 @@ export function OfficePeople() {
           }}
           autoCapitalize="none"
           autoCorrect={false}
+          editable={!saving.busy}
         />
       </View>
-      <Found query={query} isSuper={isSuper} open={open} onOpen={show} onDone={finish} />
-      {isSuper ? <Admins open={open} onOpen={show} onDone={finish} /> : null}
+      <Found query={query} isSuper={isSuper} saving={saving} open={open} onOpen={show} onDone={finish} />
+      {isSuper ? <Admins saving={saving} open={open} onOpen={show} onDone={finish} /> : null}
     </Page>
   );
 }
 
-type ListProps = { open: string | null; onOpen: (key: string | null) => void; onDone: (message: string) => void };
+type Saving = ReturnType<typeof useSaving>;
+type ListProps = {
+  saving: Saving;
+  open: string | null;
+  onOpen: (key: string | null) => void;
+  onDone: (message: string) => void;
+};
 
 function Failed({ offline, error, retry }: { offline: boolean; error: unknown; retry: () => void }) {
   return (
@@ -123,7 +134,7 @@ function Failed({ offline, error, retry }: { offline: boolean; error: unknown; r
   );
 }
 
-function Found({ query, isSuper, open, onOpen, onDone }: ListProps & { query: string; isSuper: boolean }) {
+function Found({ query, isSuper, saving, open, onOpen, onDone }: ListProps & { query: string; isSuper: boolean }) {
   const results = useAdminFindProfiles(query);
   const departments = useDepartments();
 
@@ -174,11 +185,12 @@ function Found({ query, isSuper, open, onOpen, onDone }: ListProps & { query: st
                   label={shown ? t.close : t.change}
                   accessibilityLabel={shown ? t.close : t.changeFor(name)}
                   variant="secondary"
+                  disabled={saving.busy}
                   onPress={() => onOpen(shown ? null : key)}
                 />
               </View>
             </Line>
-            {shown ? <Change person={person} isSuper={isSuper} onDone={onDone} /> : null}
+            {shown ? <Change person={person} isSuper={isSuper} saving={saving} onDone={onDone} /> : null}
           </View>
         );
       })}
@@ -186,11 +198,19 @@ function Found({ query, isSuper, open, onOpen, onDone }: ListProps & { query: st
   );
 }
 
-function Change({ person, isSuper, onDone }: { person: AdminProfile; isSuper: boolean; onDone: (message: string) => void }) {
+/** Ruled and not filled: the choices are drawn in the panel colour and would disappear on it. */
+function Box({ children }: PropsWithChildren) {
+  const theme = useTheme();
+  return <View style={[styles.box, { borderColor: theme.border }]}>{children}</View>;
+}
+
+type ChangeProps = { person: AdminProfile; isSuper: boolean; saving: Saving; onDone: (message: string) => void };
+
+function Change({ person, isSuper, saving, onDone }: ChangeProps) {
   const setRole = useSetRole();
   const grant = useGrantAdmin();
   const institutes = useInstitutes();
-  const { busy, problem, setProblem, run } = useSaving();
+  const { busy, problem, setProblem, run } = saving;
   const [kind, setKind] = useState<Kind | null>(null);
   const [departmentId, setDepartmentId] = useState<number | null>(null);
   const [instituteId, setInstituteId] = useState<number | null>(null);
@@ -202,15 +222,20 @@ function Change({ person, isSuper, onDone }: { person: AdminProfile; isSuper: bo
     person.role === 'super_admin' ? t.ownerOnly : person.role === 'admin' && !isSuper ? t.adminOnly : null;
   if (locked) {
     return (
-      <Panel>
+      <Box>
         <ThemedText>{locked}</ThemedText>
-      </Panel>
+      </Box>
     );
   }
+  // The database keeps an institute admin's role for the Super Admin, but not their student ID.
+  const fixed = !isSuper && person.role === 'ad' && !person.department_id;
 
   // The app gives Institute admin and University admin only as the Super Admin.
   const kinds: Kind[] = isSuper ? ['faculty', 'department', 'institute', 'university'] : ['faculty', 'department'];
   const has = person.role === 'faculty' || person.role === 'ad' || person.role === 'admin';
+  // Leaving `ad` or `admin` for another role deletes every admin place the person has.
+  const isAdminNow = person.role === 'ad' || person.role === 'admin';
+  const wipes = (kind === 'faculty' && isAdminNow) || (kind === 'university' && person.role === 'ad');
   const ready = kind === 'department' ? !!departmentId : kind === 'institute' ? !!instituteId : !!kind;
 
   const give = () =>
@@ -233,9 +258,11 @@ function Change({ person, isSuper, onDone }: { person: AdminProfile; isSuper: bo
     });
 
   return (
-    <Panel>
+    <Box>
       {person.role === 'club_lead' ? <ThemedText>{t.club}</ThemedText> : null}
-      {person.verification_status !== 'verified' ? (
+      {fixed ? (
+        <ThemedText>{t.instituteOnly}</ThemedText>
+      ) : person.verification_status !== 'verified' ? (
         <Notice tone="warning">{t.needsEmail}</Notice>
       ) : (
         <View style={ui.form}>
@@ -252,29 +279,30 @@ function Change({ person, isSuper, onDone }: { person: AdminProfile; isSuper: bo
           {kind === 'department' ? (
             <>
               <DepartmentPicker label={t.whichDepartment} value={departmentId} onChange={setDepartmentId} />
-              {!isSuper && person.role === 'ad' && person.department_id ? <ThemedText>{t.replaces}</ThemedText> : null}
+              {!isSuper && person.role === 'ad' ? <ThemedText>{t.replaces}</ThemedText> : null}
             </>
           ) : null}
           {kind === 'institute' ? (
-            <ChipGroup
-              label={t.whichInstitute}
-              options={(institutes.data ?? []).filter((i) => !i.is_other).map((i) => ({ value: i.id, label: i.name }))}
-              value={instituteId}
-              onChange={setInstituteId}
-            />
+            institutes.error ? (
+              <Failed offline={false} error={institutes.error} retry={() => void institutes.refetch()} />
+            ) : (
+              <ChipGroup
+                label={t.whichInstitute}
+                options={(institutes.data ?? []).filter((i) => !i.is_other).map((i) => ({ value: i.id, label: i.name }))}
+                value={instituteId}
+                onChange={setInstituteId}
+              />
+            )
           ) : null}
-          {kind === 'faculty' && (person.role === 'ad' || person.role === 'admin') ? (
-            <ThemedText>{t.stops(roleName(person))}</ThemedText>
-          ) : null}
+          {wipes ? <Notice tone="warning">{t.stops(roleName(person))}</Notice> : null}
           {kind ? (
             <Button label={t.give} style={styles.left} disabled={!ready} loading={busy} onPress={() => void give()} />
           ) : null}
         </View>
       )}
-      {problem ? <Notice tone="danger">{problem}</Notice> : null}
-      {!has ? null : asking ? (
+      {!has || fixed ? null : asking ? (
         <Ask
-          text={t.sure(name, roleName(person))}
+          text={(isAdminNow ? t.sureAll : t.sure)(name, roleName(person))}
           yes={t.yes}
           busy={busy}
           onYes={() => void remove()}
@@ -284,17 +312,28 @@ function Change({ person, isSuper, onDone }: { person: AdminProfile; isSuper: bo
           }}
         />
       ) : (
-        <Button label={t.remove} variant="secondary" style={styles.left} onPress={() => setAsking(true)} />
+        <Button
+          label={t.remove}
+          variant="secondary"
+          style={styles.left}
+          disabled={busy}
+          onPress={() => setAsking(true)}
+        />
       )}
-      <StudentId person={person} onDone={onDone} />
-    </Panel>
+      <StudentId person={person} saving={saving} onDone={onDone} />
+      {problem ? (
+        <Notice tone="danger">
+          {!isSuper && problem === strings.errors.not_allowed_to_set_role ? t.superOnly : problem}
+        </Notice>
+      ) : null}
+    </Box>
   );
 }
 
 /** Fix or free a student ID. The reason goes to the change log. */
-function StudentId({ person, onDone }: { person: AdminProfile; onDone: (message: string) => void }) {
+function StudentId({ person, saving, onDone }: Omit<ChangeProps, 'isSuper'>) {
   const update = useUpdateStudentId();
-  const { busy, problem, setProblem, run } = useSaving();
+  const { busy, setProblem, run } = saving;
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(person.student_id ?? '');
   const [reason, setReason] = useState('');
@@ -320,7 +359,6 @@ function StudentId({ person, onDone }: { person: AdminProfile; onDone: (message:
         autoCorrect={false}
       />
       <TextField label={old.reasonLabel} hint={old.reasonHint} value={reason} onChangeText={setReason} />
-      {problem ? <Notice tone="danger">{problem}</Notice> : null}
       <View style={ui.wrap}>
         <Button label={old.saveId} loading={busy} disabled={why.length < 3 || !next} onPress={() => void save(next)} />
         {person.student_id ? (
@@ -346,10 +384,10 @@ function StudentId({ person, onDone }: { person: AdminProfile; onDone: (message:
 }
 
 /** Super Admin only: every department and institute admin, one row per place. */
-function Admins({ open, onOpen, onDone }: ListProps) {
+function Admins({ saving, open, onOpen, onDone }: ListProps) {
   const admins = useListAdmins();
   const revoke = useRevokeAdmin();
-  const { busy, problem, setProblem, run } = useSaving();
+  const { busy, problem, run } = saving;
   const offline = admins.isPending && admins.fetchStatus === 'paused';
 
   return (
@@ -392,10 +430,7 @@ function Admins({ open, onOpen, onDone }: ListProps) {
                     accessibilityLabel={t.removeFor(name, row.scope_name)}
                     variant="secondary"
                     disabled={busy}
-                    onPress={() => {
-                      setProblem(null);
-                      onOpen(key);
-                    }}
+                    onPress={() => onOpen(key)}
                   />
                 </View>
               </Line>
@@ -409,7 +444,7 @@ function Admins({ open, onOpen, onDone }: ListProps) {
                     onYes={() =>
                       void run(async () => {
                         await revoke.mutateAsync(row.scope_id);
-                        onDone(t.removed(name));
+                        onDone(t.removedAt(name, as, row.scope_name));
                       })
                     }
                     onNo={() => onOpen(null)}
@@ -430,4 +465,5 @@ const styles = StyleSheet.create({
   role: { width: 260 },
   action: { width: 150, alignItems: 'flex-end' },
   left: { alignSelf: 'flex-start' },
+  box: { borderWidth: 1, borderRadius: 24, padding: 24, gap: 12 },
 });

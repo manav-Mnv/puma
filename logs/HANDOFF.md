@@ -6,11 +6,11 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` (`abb0a1f`) has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130) and **T60b** (PR 132), all merged on 2027-01-01. The live and the staging database have every migration up to `20270111`.
+- `main` (`103405d`) has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132) and **T60c** (PR 134), all merged on 2027-01-01. The live and the staging database have every migration up to `20270111`.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club) is draft PR 134 on `feat/T60c-clubs`: not merged, ask the owner first; no database change. Then T60d and T60e (`logs/TASKS.md`).
+- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club, PR 134) is merged as `103405d`; whether that deploy passed was not checked in the T60d chat. **T60d** (people) is draft PR 136 on `feat/T60d-people`: not merged, ask the owner first; no database change. Faculty and university admins are found by search only (a full list needs a new read function). Then T60e (`logs/TASKS.md`).
 - **T63** (database for speakers, agenda, FAQ, contact) runs in its own chat beside T60. It has migration day `20270112` and database test `028`.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.

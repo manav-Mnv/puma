@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import AdminRolesRoute from '@/app/admin/roles';
 import { OfficeLook } from '@/hooks/use-theme';
@@ -156,7 +156,6 @@ it('removes a role only after the question is answered', async () => {
 });
 
 it('keeps the form and says why when the database refuses', async () => {
-  mockRole = 'admin';
   mockSetRole.mockRejectedValue(new Error('not_allowed_to_set_role'));
   await open();
   await change();
@@ -194,7 +193,7 @@ it('lists department and institute admins for the super admin and removes one', 
   expect(mockRevoke).not.toHaveBeenCalled();
   await press(t.yes);
   expect(mockRevoke).toHaveBeenCalledWith(5);
-  expect(screen.getByText(t.removed('Mira Jain'))).toBeTruthy();
+  expect(screen.getByText(t.removedAt('Mira Jain', roles.institute, 'PIET'))).toBeTruthy();
 });
 
 it('fixes a student ID only with a reason', async () => {
@@ -208,4 +207,55 @@ it('fixes a student ID only with a reason', async () => {
   await press(strings.admin.saveId);
   expect(mockUpdateId).toHaveBeenCalledWith({ userId: 'u9', studentId: '25UG040404', reason: 'typo at signup' });
   expect(screen.getByText(strings.admin.idSaved('Asha Rao', '25UG040404'))).toBeTruthy();
+});
+
+it('keeps an institute admin’s role for the super admin, but not their student ID', async () => {
+  mockRole = 'admin';
+  mockPerson = { ...mockPerson, role: 'ad' };
+  await open();
+  await change();
+  expect(screen.getByText(t.instituteOnly)).toBeTruthy();
+  expect(screen.queryByRole('radio', { name: roles.faculty })).toBeNull();
+  expect(screen.queryByRole('button', { name: t.remove })).toBeNull();
+  expect(screen.getByRole('button', { name: strings.admin.editId })).toBeTruthy();
+});
+
+it('says who keeps the role when the database refuses an Admin', async () => {
+  mockRole = 'admin';
+  mockPerson = { ...mockPerson, role: 'ad', department_id: 7 };
+  mockSetRole.mockRejectedValue(new Error('not_allowed_to_set_role'));
+  await open();
+  await change();
+  await pick(roles.ad);
+  expect(screen.getByText(t.replaces)).toBeTruthy();
+  await pick('CSE');
+  await press(t.give);
+  expect(screen.getByText(t.superOnly)).toBeTruthy();
+});
+
+it('warns that admin places are removed before a change that removes them', async () => {
+  mockPerson = { ...mockPerson, role: 'ad', department_id: 7 };
+  await open();
+  await change();
+  await pick(roles.ad);
+  expect(screen.queryByText(t.stops(roles.ad))).toBeNull();
+  await pick(roles.faculty);
+  expect(screen.getByText(t.stops(roles.ad))).toBeTruthy();
+  await pick(roles.admin);
+  expect(screen.getByText(t.stops(roles.ad))).toBeTruthy();
+  await press(t.remove);
+  expect(screen.getByText(t.sureAll('Asha Rao', roles.ad))).toBeTruthy();
+});
+
+it('opens nothing else while a save runs', async () => {
+  let finish = () => {};
+  mockSetRole.mockReturnValue(new Promise<void>((resolve) => (finish = () => resolve())));
+  mockRole = 'admin';
+  await open();
+  await change();
+  await pick(roles.faculty);
+  await press(t.give);
+  expect(screen.getByRole('button', { name: t.close })).toBeDisabled();
+  await act(async () => finish());
+  expect(screen.getByText(t.gave('Asha Rao', roles.faculty))).toBeTruthy();
 });

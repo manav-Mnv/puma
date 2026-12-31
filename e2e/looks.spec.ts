@@ -512,7 +512,7 @@ test('the super admin gives and removes roles on the people page, and they stay 
   await settled(page);
   await page.getByRole('button', { name: 'Remove Looks Person from Looks CSE' }).click();
   await page.getByRole('button', { name: 'Yes, remove' }).click();
-  await expect(page.getByText('Looks Person no longer has the role.')).toBeVisible();
+  await expect(page.getByText('Looks Person is no longer Department admin of Looks CSE.')).toBeVisible();
   await page.reload();
   await settled(page);
   await expect(page.getByRole('button', { name: 'Remove Looks Person from Looks CSE' })).toHaveCount(0);
