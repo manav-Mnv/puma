@@ -7,8 +7,9 @@ import { Certificates } from './event-certificates';
 import { Door } from './event-door';
 import { People } from './event-people';
 import { Team } from './event-team';
-import { Status, whenOf } from './events';
+import { Status } from './events';
 import { Fact, Line, Page, Panel, ui } from './ui';
+import { whenAll } from './when';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
@@ -17,13 +18,12 @@ import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { useStaffMenu } from '@/hooks/use-staff-menu';
-import { useEventDays, type EventDay } from '@/lib/api/days';
+import { useEventDays } from '@/lib/api/days';
 import { useEvent, type FeedEvent } from '@/lib/api/events';
 import { useEventQuestions } from '@/lib/api/questions';
 import { useCanReviewEvent, useCanSeeRegistrations, useIsScopeAdmin } from '@/lib/api/roles';
 import { useSession } from '@/lib/api/session';
 import { useCanCheckIn, useIsEventOrganizer } from '@/lib/api/tickets';
-import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
@@ -108,7 +108,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
       lead={<Badge badge={badgeFor(e.title ?? '')} size={92} onWhite />}
       action={
         reviews && e.status === 'pending' && approvals ? (
-          <Button label={t.review} onPress={() => router.navigate(approvals.href as Href)} />
+          <Button label={t.review} onPress={() => router.navigate(`${approvals.href}?request=event-${id}` as Href)} />
         ) : change ? (
           <Button label={label} variant={e.status === 'published' ? 'secondary' : 'primary'} onPress={edit} />
         ) : null
@@ -170,15 +170,6 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
       )}
     </Page>
   );
-}
-
-/** Every day with its times; the short form until the days arrive. */
-function whenAll(e: FeedEvent, days: EventDay[] | undefined) {
-  if (!days?.length) return whenOf(e);
-  const when = (d: { starts_at: string; ends_at: string }) =>
-    `${formatEventDate(d.starts_at)}, ${formatEventTimeRange(d.starts_at, d.ends_at)}`;
-  if (days.length === 1) return when(days[0]);
-  return days.map((d) => t.dayLine(d.day_no, d.label, when(d))).join('\n');
 }
 
 function Questions({ questions, onChange }: { questions: ReturnType<typeof useEventQuestions>; onChange?: () => void }) {

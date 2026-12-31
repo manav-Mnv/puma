@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Band, Empty, Meter, Page, ui } from './ui';
+import { whenOf } from './when';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
@@ -18,23 +19,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { useStaffMenu } from '@/hooks/use-staff-menu';
 import { useEvents, type FeedEvent } from '@/lib/api/events';
 import { useStaffEvents } from '@/lib/api/portal';
-import { addDays, formatClock, formatEventDate, istToday, toIstParts } from '@/lib/datetime';
+import { addDays, istToday, toIstParts } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 type List = 'open' | 'waiting' | 'todo' | 'finished' | 'campus';
-
-/** "Thu, 31 Dec to Sat, 2 Jan" or "Fri, 1 Jan, 1:30 pm", in IST. */
-export function whenOf(e: FeedEvent) {
-  const from = toIstParts(e.starts_at!);
-  const until = toIstParts(e.ends_at!);
-  const t = strings.office.events;
-  // An event that only runs past midnight is still one evening.
-  const days = from.date !== until.date && Date.parse(e.ends_at!) - Date.parse(e.starts_at!) > 24 * 3600_000;
-  return days
-    ? t.toDate(formatEventDate(e.starts_at!), formatEventDate(e.ends_at!))
-    : t.at(formatEventDate(e.starts_at!), formatClock(from.time));
-}
 
 export function OfficeEvents() {
   const t = strings.office.events;

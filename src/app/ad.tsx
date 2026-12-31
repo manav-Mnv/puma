@@ -1,8 +1,10 @@
 import { Link, router } from 'expo-router';
+import { use } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { OfficeApprovals } from '@/components/office/approvals';
 import { ListRow } from '@/components/list-row';
 import { QueueCard } from '@/components/queue-card';
 import { Card, Notice, Screen, SectionTitle } from '@/components/screen';
@@ -10,6 +12,7 @@ import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useDepartments } from '@/lib/api/admin';
 import { useClubs, useDepartmentEvents, usePortalAccess, useReviewQueue } from '@/lib/api/portal';
 import { formatEventDate } from '@/lib/datetime';
@@ -32,8 +35,13 @@ const CLUB_TONE: Record<string, 'info' | 'success' | 'warning' | 'danger'> = {
   archived: 'danger',
 };
 
+// On the staff website this address is the approvals page of the left menu.
+export default function Ad() {
+  return use(OfficeLook) ? <OfficeApprovals /> : <AdScreen />;
+}
+
 /** AD / HOD portal (/ad): approvals, clubs and events for the AD's scopes. */
-export default function AdScreen() {
+function AdScreen() {
   const access = usePortalAccess();
   const departmentIds = access.departmentIds ?? (access.departmentId != null ? [access.departmentId] : []);
   const instituteIds = access.instituteIds ?? [];

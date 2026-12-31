@@ -6,26 +6,24 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan, **T59a** (PR 124, `6a8b5cd`), **T59b** (PR 126, `db2a7d7`) and **T59c** (PR 127, `cead35b`), merged on 2027-01-01. The live database has every migration up to `20270110`.
+- `main` (`dfb23ea`) has T68, T58, T62 (database), the plan, **T59a to T59d** (PR 124, 126, 127, 128) and **T59e** (PR 129), all merged on 2027-01-01. The live and the staging database have every migration up to `20270111`.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
-## Now: T59, stacked pull requests, merged in this order
-1. **T59a**, **T59b**, **T59c**: done.
-2. **T59d** check-in, certificates, database clean-up: PR 128 into `main`, folder `.claude/worktrees/t59-event-people-work-27c24b`. Opus review found nothing that blocks; its findings and two small picture flaws are fixed. All four checks passed on the same code (run 53025154698); they run once more because `main` was merged in.
-Left: rehearse the migration on staging (`db-deploy`, staging, from the branch), then with the owner's yes: merge, `db-deploy` (production, dry run first), re-run `deploy`, check the live site.
-
-**After each squash merge:** merge `main` into the next branch with `git merge -s ours origin/main`, but only when that branch already contains the merged branch and `main` has exactly its files. Then merge upwards.
-**Order for T59d:** migration `20270111000001` removes `create_event`. T59a is live, so the usual order works: merge, `db-deploy`, re-run `deploy`. People with an old tab open must reload to create an event.
-
-- **T59e** (owner approved on 2026-12-31): "Open in Google Sheets" button. Details are in the T59e row of `logs/TASKS.md` and in `git show b91c89b:logs/HANDOFF.md`. ADR-026 written and built on branch `claude/keen-wilbur-d56d9b` (draft PR). Left: checks, review, the owner's yes to merge, then one try with a real Google account.
+## Next
+- **T60**, staff screens 2, is split into T60a to T60e (`logs/TASKS.md`). **T60a** (approvals, PR 130, `39ce36d`): all four checks green (run 53036436053), pictures checked, Opus review done and fixed. It waits only for the owner's yes to merge. No database change. After the merge, T60b (change log and profile) starts from `main`; bring this local notes commit along.
+- Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
+- Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
+- **T59e** ("Open in Google Sheets", PR 129) is merged. Left: one try with a real Google account.
 
 ## Facts to know
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.
 - The database answers with 1,000 rows at most. Use `allRows` in `src/lib/api/private-query.ts` for lists that can be longer.
 - In `create.tsx` use the screen's own `navigation.setParams`; `router.setParams` changes whichever screen is in front.
+- Stacked pull requests: after a squash merge, use `git merge -s ours origin/main` in the next branch, but only when it already contains the merged branch and `main` has exactly that branch's files.
+- `Fact` in `office/ui.tsx` must stand in a row (`ui.wrap`), or it leaves an empty gap.
 - Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
-- Next free ADR: 026. Next free migration day: `20270112`.
-- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (after T60).
+- Next free ADR: 027. Next free migration day: `20270112`.
+- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, after T60).
 - No Docker and little free memory here: use `npx jest --maxWorkers=2`. Database tests, browser tests and pictures run in GitHub CI.
 - Never merge `demo/web-redesign`. Never copy `demo.ts`, `demo-office.ts`, `sample-*.ts`, `views.tsx`, `phone.tsx`, `isDark`. Do not change what `badge.ts` draws.
 - Ask the owner before any merge to `main`, live database change or deploy.
