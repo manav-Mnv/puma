@@ -343,3 +343,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **T59a:** all four checks green on `ebacab2` (run 53020141872); pictures looked at.
 - **T59c, T59d review:** no blocking findings, five smaller ones, all fixed: team words promised things that do not exist yet, wrong day at the door when days touch, old number in the finish question, organiser rights after leaving, unclear refusal.
 - **Evidence:** typecheck and lint clean; full run 319 of 320 app tests passed, the one failure was a new test's own setup; after fixing it the 5 event page suites passed (69 tests). The database tests passed in CI for PR 128 before these fixes, which change no SQL.
+
+### [2027-01-01] Claude Code (side session) · T59a · Extra tests, PR 125
+- **Status:** Merged into the T59a branch (`5939e2a`), three test files, no app code.
+- **Covers:** copying an old event, switching the host, the filter in `useStaffEvents`, the institute fix in `ad.tsx`.
+- **Evidence:** 270 app tests in 35 suites, typecheck and lint clean, all four GitHub checks passed (run 53020399025).
