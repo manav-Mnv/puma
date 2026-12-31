@@ -1,7 +1,7 @@
 -- T63: speakers, agenda, FAQ, contact and "who is running this", and who is refused.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(98);
+select plan(106);
 
 -- 01 registered student, 02 coordinator, 03 volunteer, 04 unregistered student, 05 waiting student,
 -- 06 named organiser, c1 Alpha admin (approver), c2 Gamma admin (another area), f1 faculty creator,
@@ -57,7 +57,7 @@ begin
     format('select public.set_event_speakers(%L, %L)', pg_temp.id(k), '[]'),
     format('select public.set_event_agenda(%L, %L)', pg_temp.id(k), '[]'),
     format('select public.set_event_faqs(%L, %L)', pg_temp.id(k), '[]'),
-    format('select public.set_event_contact(%L, null)', pg_temp.id(k))
+    format('select public.set_event_contact(%L, %L)', pg_temp.id(k), '{"name":"Try","phone":"9876500009"}')
   ] loop
     begin
       execute v_sql;
@@ -89,6 +89,7 @@ insert into public.event_helpers (event_id, user_id, added_by, role) values
 insert into public.registrations (event_id, user_id) values (pg_temp.id('e1'), pg_temp.id('01')), (pg_temp.id('e5'), pg_temp.id('01'));
 insert into public.registrations (event_id, user_id, status, waiting_since, waiting_seq)
 values (pg_temp.id('e1'), pg_temp.id('05'), 'waiting', now(), 1);
+insert into public.event_contacts (event_id, name, phone) values (pg_temp.id('e5'), 'Old Contact', '9876500005');
 
 -- ---------------------------------------------------------------------------
 -- Tables and grants
@@ -104,7 +105,7 @@ select is((select bool_or(has_function_privilege('anon', p.oid, 'execute')) from
            where n.nspname = 'public' and p.proname in ('set_event_speakers', 'set_event_agenda', 'set_event_faqs',
              'set_event_contact', 'set_my_event_visibility', 'event_contact_phone', 'event_for_page_edit')), false,
   'Signed-out users can call no change and no contact phone');
-select is(has_function_privilege('authenticated', 'public.event_for_page_edit(uuid)', 'execute'), false,
+select is(has_function_privilege('authenticated', 'public.event_for_page_edit(uuid, boolean)', 'execute'), false,
   'The inner check cannot be called');
 
 set local role authenticated;
@@ -205,6 +206,15 @@ select is(pg_temp.logged('e1', 'faqs'), 2, 'Both changes are logged');
 select throws_ok($$ select public.set_event_faqs(pg_temp.id('e1'), '[{"question":"Why?"}]') $$, '22023', 'invalid_faqs', 'No answer');
 select throws_ok($$ select public.set_event_faqs(pg_temp.id('e1'), '[{"question":" ","answer":"Yes"}]') $$, '22023', 'invalid_faqs', 'No question');
 
+select pg_temp.act_as('c2');
+select throws_ok($$ select public.set_event_agenda(pg_temp.id('e4'), jsonb_build_array(
+  jsonb_build_object('id', pg_temp.id('b2'), 'day_no', 1, 'start_time', '10:00', 'title', 'Taken'))) $$,
+  '22023', 'invalid_agenda', 'Another event cannot take an agenda item over');
+select throws_ok($$ select public.set_event_faqs(pg_temp.id('e4'), jsonb_build_array(
+  jsonb_build_object('id', pg_temp.id('d2'), 'question', 'Taken?', 'answer', 'Yes.'))) $$,
+  '22023', 'invalid_faqs', 'Nor a question');
+select pg_temp.act_as('f1');
+
 -- ---------------------------------------------------------------------------
 -- Contact
 -- ---------------------------------------------------------------------------
@@ -293,6 +303,9 @@ select throws_ok($$ select public.set_my_event_visibility(pg_temp.id('e1'), true
 select public.set_my_event_visibility(pg_temp.id('e1'), true, false);
 select pg_temp.act_as('03');
 select public.set_my_event_visibility(pg_temp.id('e1'), true, true);
+select is((select show_me or show_phone from public.event_helpers
+           where event_id = pg_temp.id('e2') and user_id = pg_temp.id('03')), false,
+  'A yes on one event does not reach another');
 select pg_temp.act_as('01');
 select results_eq(
   $$ select full_name, role::text, is_team_lead, phone, is_me from public.event_public_team(pg_temp.id('e1')) $$,
@@ -368,6 +381,12 @@ select is(pg_temp.team('e5') || '|' || pg_temp.phones('e5'), '1|', 'After the ev
 select pg_temp.act_as('02');
 select lives_ok($$ select public.set_my_event_visibility(pg_temp.id('e5'), false, false) $$,
   'A yes can be taken back after the event too');
+select pg_temp.act_as('01');
+select is(public.event_contact_phone(pg_temp.id('e5')), null, 'After the event the contact phone is no longer given out');
+select pg_temp.act_as('f1');
+select is(public.event_contact_phone(pg_temp.id('e5')), '9876500005', 'The organiser still reads it');
+select lives_ok($$ select public.set_event_contact(pg_temp.id('e5'), null) $$, 'and can remove it after the event');
+select is((select count(name)::int from public.event_contacts where event_id = pg_temp.id('e5')), 0, 'It is gone');
 
 -- ---------------------------------------------------------------------------
 -- A draft stays with its team; the approver reads it once it is submitted
@@ -381,6 +400,8 @@ select pg_temp.act_as('03');
 select public.set_my_event_visibility(pg_temp.id('e2'), true, true);
 select pg_temp.act_as('f1');
 select is(pg_temp.sees('e2') || '|' || pg_temp.team('e2'), '1,1,1,1|1', 'The creator reads the draft page');
+select pg_temp.act_as('03');
+select is(pg_temp.sees('e2'), '1,1,1,1', 'A volunteer on the team reads it too, as they read the draft event');
 select pg_temp.act_as('04');
 select is(pg_temp.sees('e2') || '|' || pg_temp.team('e2'), '0,0,0,0|0', 'A student does not');
 select pg_temp.act_as('c1');

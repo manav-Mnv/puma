@@ -102,7 +102,8 @@ create policy "approvers read the contact"
 -- 2. Who may change the page: the people who run the event, until it is over.
 -- ---------------------------------------------------------------------------
 -- Locks the event row, so two saves wait for each other.
-create function public.event_for_page_edit(p_event_id uuid)
+-- Removing the contact is allowed after the event too.
+create function public.event_for_page_edit(p_event_id uuid, p_removing boolean default false)
 returns public.events
 language plpgsql
 security definer
@@ -118,7 +119,7 @@ begin
     raise exception 'not_event_organizer' using errcode = '42501';
   end if;
   select * into v_event from public.events where id = p_event_id for update;
-  if not found or v_event.status in ('completed', 'cancelled') then
+  if not found or (not p_removing and v_event.status in ('completed', 'cancelled')) then
     raise exception 'event_not_editable' using errcode = '22023';
   end if;
   return v_event;
@@ -342,7 +343,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_event public.events := public.event_for_page_edit(p_event_id);
+  v_event public.events;
   v_old public.event_contacts;
   v_new public.event_contacts;
   v_name text := nullif(trim(coalesce(p_contact ->> 'name', '')), '');
@@ -350,6 +351,7 @@ declare
   v_typed text := nullif(trim(coalesce(p_contact ->> 'phone', '')), '');
   v_phone text := regexp_replace(coalesce(p_contact ->> 'phone', ''), '\D', '', 'g');
 begin
+  v_event := public.event_for_page_edit(p_event_id, v_name is null and v_email is null and v_typed is null);
   if jsonb_typeof(p_contact) not in ('object', 'null') then
     raise exception 'invalid_contact' using errcode = '22023';
   end if;
@@ -384,7 +386,8 @@ begin
 end;
 $$;
 
--- The number, for people registered for the event and the people who run it. Null for anyone else.
+-- The number, for people registered for the event until it is over, and the people who run it.
+-- Null for anyone else.
 create function public.event_contact_phone(p_event_id uuid)
 returns text
 language sql
@@ -398,7 +401,9 @@ as $$
       public.is_event_organizer(p_event_id)
       or exists (
         select 1 from public.registrations r
+        join public.events e on e.id = r.event_id
         where r.event_id = p_event_id and r.user_id = auth.uid() and r.status = 'registered'
+          and e.status not in ('completed', 'cancelled')
       )
     );
 $$;
@@ -464,7 +469,7 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 6. Function permissions
 -- ---------------------------------------------------------------------------
-revoke all on function public.event_for_page_edit(uuid) from public, anon, authenticated;
+revoke all on function public.event_for_page_edit(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.set_event_speakers(uuid, jsonb) from public, anon;
 grant execute on function public.set_event_speakers(uuid, jsonb) to authenticated;
 revoke all on function public.set_event_agenda(uuid, jsonb) from public, anon;
