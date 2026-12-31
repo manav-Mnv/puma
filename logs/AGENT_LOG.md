@@ -348,3 +348,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** Merged into the T59a branch (`5939e2a`), three test files, no app code.
 - **Covers:** copying an old event, switching the host, the filter in `useStaffEvents`, the institute fix in `ad.tsx`.
 - **Evidence:** 270 app tests in 35 suites, typecheck and lint clean, all four GitHub checks passed (run 53020399025).
+
+### [2027-01-01] Claude Code (Manager) · T59a · Merged and live
+- **Status:** PR 124 squash-merged into `main` as `6a8b5cd` with the owner's yes. The website deploy and its smoke test passed (run 53023999572); the live script contains the new event page. No database change.
+- **Evidence:** app, db, e2e and secrets passed on `5939e2a` (run 53022293597).
