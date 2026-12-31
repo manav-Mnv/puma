@@ -15,10 +15,10 @@
 | PR | What | State on 31 Dec |
 |---|---|---|
 | 117 | T68 own-area publishing, organiser rules | Opus review: no blockers. A removed admin's live event now goes back for approval when edited (`ef3b5ee`, 729 database tests pass). Needs the owner's yes, then `db-deploy`. |
-| 118 | T58 part 1, dark mode | Draft. Opus review done, its findings fixed. Pictures per role come from CI (artifact `looks`). Needs green checks and the owner's yes. |
+| 118 | T58 part 1, dark mode | Draft. Opus review done, its findings fixed. All checks green on `2e284d0` (run 52975117754). Needs the owner's yes; no database change. |
 | 116 | Plan, ADRs, logs | Documents only. |
 | none yet | T58 part 2, staff left menu | Being built on `feat/T58-staff-menu` (on top of 118). |
-| none yet | T62, university department, club members, team of 8 | Being built on `feat/T62-university-department` (on top of 117). |
+| 119 | T62, university department, club members, team of 8 | Draft, on top of 117. Opus review findings fixed in `25318bc`, green. After 117 is merged: merge `main` in, set the base to `main`, wait for checks, then ask the owner. |
 
 ## Facts to know
 - Next free ADR: 026. Next free migration day: `20270110`.

@@ -252,5 +252,12 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2026-12-31] frontend-dev (Sonnet) · T58 part 1 · Dark mode
 - **Status:** In review (PR 118, draft)
-- **Evidence:** first version: `Tests: 157 passed`, 7 browser tests (run 52965622889). The Manager looked at the pictures of every role at both sizes in both looks. Opus review: one blocker, a duplicate ticket turned the scan screen green in dark mode. Fixed with a failing test first, with the field edges, the empty badge and the phone status icons. Result of the final run: see PR 118.
+- **Evidence:** first version: `Tests: 157 passed`, 7 browser tests (run 52965622889). The Manager looked at the pictures of every role at both sizes in both looks. Opus review: one blocker, a duplicate ticket turned the scan screen green in dark mode. Fixed with a failing test first, with the field edges, the empty badge and the phone status icons. Final run 52975117754 on `2e284d0`: all four checks green, `Tests: 179 passed`, 9 browser tests. New pictures of the faculty pages checked; no picture of the duplicate ticket screen.
 - **Not checked:** a real phone, the Android and iPhone apps.
+
+### [2026-12-31] backend-dev (Opus) · T62 · University department, club members
+- **Status:** In review (PR 119, draft, on top of PR 117)
+- **Evidence:** red run 52974393224, green run 52975162592 (859 tests). Opus access review: fix first. A person put on a small team could not leave it, and numbers could be guessed one by one. Fixed in `25318bc`: only the lead is held by the minimum of two, and a club's team adds at most 50 people in 24 hours. Red run 52976440715, green run 52976691504 (`Files=26, Tests=877`, `Result: PASS`).
+- **Known limits:** failed guesses are not counted; they show no name, but `person_not_verified` tells that an account with that ID exists. The limit is per club. After an admin handover the last team member may leave, and the team is then empty until an admin adds someone.
+- **Not checked:** two people changing the same club at the same moment; the fixes had no second Opus review, the Manager read them.
+- **Later, in `src/`:** labels for `club_add_limit`, `club_member_added`, `club_member_removed`; texts that still say 5 people.
