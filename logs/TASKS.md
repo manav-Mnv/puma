@@ -93,8 +93,8 @@ Replaces the screen work of T50 and T51.
 |---|---|---|---|
 | T56 | Plan, ADR-024 and ADR-025 | Approved 31 Dec | Owner says yes |
 | T57 | Base: PRs 113, 114, 111 + live database up to date | Done: 113, 114 and 111 merged and live 31 Dec | Every migration live, web deploy green |
-| T68 | Own-area publishing, assigned organiser (database) | In review (#117) | Live at once and logged; edits stay live; refusals tested |
-| T58 | Design parts, dark mode switch, staff left menu | Dark mode in review (#118); menu next | Each role sees only its items |
+| T68 | Own-area publishing, assigned organiser (database) | Done, live 31 Dec (#117) | Live at once and logged; edits stay live; refusals tested |
+| T58 | Design parts, dark mode switch, staff left menu | Dark mode live 31 Dec (#118); menu in review (#120) | Each role sees only its items |
 | T59 | Staff: events, new event, event page | Backlog | Saves and survives a reload |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
