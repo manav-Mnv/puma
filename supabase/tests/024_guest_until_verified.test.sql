@@ -1,7 +1,7 @@
 -- T47: a student ID alone does not make an outside account a student.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(9);
 
 -- f0 host, e1 outside Gmail user.
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
@@ -41,6 +41,10 @@ select lives_ok($$ select public.register_with_answers(pg_temp.event('T50 Open')
   'An event that allows guests is still open');
 select pg_temp.award();
 select is(pg_temp.awards(), 0, 'No points while unverified');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000050f0","role":"authenticated"}', true);
+select ok((select is_guest from public.event_registrations(pg_temp.event('T50 Open'))),
+  'The organiser sees an unverified account as a guest');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000050e1","role":"authenticated"}', true);
 select ok(not has_function_privilege('authenticated', 'public.is_unverified_outsider(uuid)', 'execute'),
   'The helper is not callable');
 
