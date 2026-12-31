@@ -365,3 +365,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T59e · "Open in Google Sheets" built
 - **Built:** button on the staff list of registered people (website only), `src/lib/google-sheets.ts`, ADR-026. Phone numbers go in only when ticked.
 - **Evidence:** 357 app tests in 41 suites and typecheck pass locally after the Opus review fixes; the review found nothing that blocks. Not tried with a real Google account.
+
+### [2027-01-01] Claude Code · T59e · PR 129 live; sheet table design
+- PR 129 squash-merged into `main` as `dfb23ea` with the owner's yes; deploy passed (run 53036797075). The owner made a sheet on the live site.
+- Then built: own column order and a table design for the Sheet. No database change.

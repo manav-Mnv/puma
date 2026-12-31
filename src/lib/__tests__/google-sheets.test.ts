@@ -77,7 +77,7 @@ test('a refusal and a permission left unticked give no token', async () => {
 test('formula-like text is sent as plain text, with a frozen header row', async () => {
   const fetch = jest.fn().mockResolvedValue({
     ok: true,
-    json: async () => ({ spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/1' }),
+    json: async () => ({ spreadsheetId: 'sheet-1', spreadsheetUrl: 'https://docs.google.com/spreadsheets/d/1' }),
   });
   global_.fetch = fetch;
   const rows = ['=1+1', '+91', '-2', '@SUM(A1)', '250303105001'].map((text) => ({ Name: text, Semester: 2 }));
@@ -88,13 +88,32 @@ test('formula-like text is sent as plain text, with a frozen header row', async 
   const body = JSON.parse(options.body);
   expect(body.properties.title).toBe('People');
   expect(body.sheets[0].properties.gridProperties).toEqual({ rowCount: 6, columnCount: 2, frozenRowCount: 1 });
+  expect(body.sheets[0].data[0].columnMetadata).toEqual([{ pixelSize: 124 }, { pixelSize: 96 }]);
+  // Stripes and filter buttons over the whole table.
+  const [styleUrl, style] = fetch.mock.calls[1];
+  expect(styleUrl).toBe('https://sheets.googleapis.com/v4/spreadsheets/sheet-1:batchUpdate');
+  const [banding, filter] = JSON.parse(style.body).requests;
+  const range = { sheetId: 0, startRowIndex: 0, endRowIndex: 6, startColumnIndex: 0, endColumnIndex: 2 };
+  expect(banding.addBanding.bandedRange.range).toEqual(range);
+  expect(filter.setBasicFilter.filter.range).toEqual(range);
   const [head, ...data] = body.sheets[0].data[0].rowData;
-  expect(head.values[0]).toEqual({ userEnteredValue: { stringValue: 'Name' } });
+  expect(head.values[0]).toMatchObject({
+    userEnteredValue: { stringValue: 'Name' },
+    userEnteredFormat: { textFormat: { bold: true } },
+  });
   expect(data.map((r: { values: unknown[] }) => r.values[0])).toEqual(
     rows.map((r) => ({ userEnteredValue: { stringValue: r.Name } })),
   );
   expect(data[0].values[1]).toEqual({ userEnteredValue: { numberValue: 2 } });
   expect(options.body).not.toContain('formulaValue');
+});
+
+test('a sheet that cannot be decorated is still given back', async () => {
+  global_.fetch = jest
+    .fn()
+    .mockResolvedValueOnce({ ok: true, json: async () => ({ spreadsheetId: '1', spreadsheetUrl: 'https://docs.google.com/x' }) })
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  await expect(createSheet('t', 'People', [{ Name: 'A' }])).resolves.toBe('https://docs.google.com/x');
 });
 
 test('a request Google turns down is a failure', async () => {

@@ -99,7 +99,7 @@ Replaces the screen work of T50 and T51.
 | T59b | Staff: event page, registered people, Excel file | Done (PR 126, merged 2027-01-01) | Same; refused without the right role |
 | T59c | Staff: name the organiser, helpers, helper limit | Done (PR 127, merged 2027-01-01) | An organiser cannot name another organiser |
 | T59d | Staff: door, certificates; remove the old `create_event` | In review (PR 128, draft) | Same; database tests for the removal |
-| T59e | Staff: "Open in Google Sheets" button on the registered people list | In review (draft PR, ADR-026) | One press opens a new Sheet in the person's own Google Drive; refused without the right role; every export is logged |
+| T59e | Staff: "Open in Google Sheets" button on the registered people list | PR 129 live; table design in review (ADR-026) | One press opens a new Sheet in the person's own Google Drive; refused without the right role; every export is logged |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |

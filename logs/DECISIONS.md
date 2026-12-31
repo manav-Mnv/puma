@@ -170,5 +170,6 @@ After the second reviews: an old Admin cannot change the role of an institute Ad
 - **Data:** nothing about the Google account is stored on our side. The access token is used for one export and is not saved.
 - **Access and log:** the rows come from `export_event_registrations`, the same call as the Excel file, so the database checks the role and logs every export. The log does not say whether it became a file or a Sheet.
 - **Cells:** text is sent as `stringValue`, so it is never run as a formula.
+- **Table (asked for by the owner after the first try):** like a form's response sheet. Own column order starting with "Registered on", earliest registration first, bold coloured frozen header, striped rows, filter buttons, fitted widths. The Excel file is unchanged.
 - **Phone numbers:** left out of the Sheet unless the person ticks "Include phone numbers". The Excel file is unchanged.
 - **Trade-off:** the list's page loads Google's sign-in script, so Google sees that the browser opened it. Once made, the Sheet is in the person's Drive, outside our access rules, like a downloaded file.

@@ -17,7 +17,7 @@ Left: rehearse the migration on staging (`db-deploy`, staging, from the branch),
 **After each squash merge:** merge `main` into the next branch with `git merge -s ours origin/main`, but only when that branch already contains the merged branch and `main` has exactly its files. Then merge upwards.
 **Order for T59d:** migration `20270111000001` removes `create_event`. T59a is live, so the usual order works: merge, `db-deploy`, re-run `deploy`. People with an old tab open must reload to create an event.
 
-- **T59e** (owner approved on 2026-12-31): "Open in Google Sheets" button. Details are in the T59e row of `logs/TASKS.md` and in `git show b91c89b:logs/HANDOFF.md`. ADR-026 written and built on branch `claude/keen-wilbur-d56d9b` (draft PR). Left: checks, review, the owner's yes to merge, then one try with a real Google account.
+- **T59e** (owner approved on 2026-12-31): "Open in Google Sheets" button. Details are in the T59e row of `logs/TASKS.md` and in `git show b91c89b:logs/HANDOFF.md`. ADR-026 done; PR 129 merged and live, and the owner made a sheet with it. Follow-up on `feat/T59e-sheet-table` (draft PR): column order and table design. Left: the owner's yes to merge it.
 
 ## Facts to know
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.
