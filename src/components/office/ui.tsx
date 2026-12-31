@@ -64,6 +64,19 @@ export function Line({ children }: PropsWithChildren) {
   return <View style={[styles.line, { borderColor: theme.border }]}>{children}</View>;
 }
 
+/** A question before something that cannot be taken back. */
+export function Ask({ text, yes, busy, onYes, onNo }: { text: string; yes: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+  return (
+    <Panel>
+      <ThemedText style={ui.bold}>{text}</ThemedText>
+      <View style={ui.wrap}>
+        <Button label={yes} loading={busy} onPress={onYes} />
+        <Button label={strings.office.team.cancel} variant="plain" disabled={busy} onPress={onNo} />
+      </View>
+    </Panel>
+  );
+}
+
 /** A label over its value. */
 export function Fact({ label, children }: PropsWithChildren<{ label: string }>) {
   return (
