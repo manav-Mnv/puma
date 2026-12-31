@@ -124,3 +124,8 @@ Added after the second review (migration 20270107000001):
 - Faculty who were already admins go back to faculty when admin rights are removed.
 
 After the second reviews: an old Admin cannot change the role of an institute Admin; nobody reviews a draft; an approver may edit the days of a started approved event; days cannot be moved into the past; `complete_signup` refuses staff (`already_staff`).
+
+## ADR-022 (2026-12-31): an unverified account counts as a guest
+- **Decision (owner):** until a Parul email is linked, a non-staff account can register only for events that allow guests and earns no points (`20270108000001`). Amends ADR-004 Path B.
+- **Why:** typing any unused student ID opened student-only events.
+- **Effect:** existing ID-only students are included.
