@@ -352,3 +352,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code (Manager) · T59a · Merged and live
 - **Status:** PR 124 squash-merged into `main` as `6a8b5cd` with the owner's yes. The website deploy and its smoke test passed (run 53023999572); the live script contains the new event page. No database change.
 - **Evidence:** app, db, e2e and secrets passed on `5939e2a` (run 53022293597).
+
+### [2027-01-01] Claude Code (Manager) · T59b, T59c, T59d · PR 126 merged, pictures checked
+- **T59b:** PR 126 squash-merged into `main` as `db2a7d7` with the owner's yes. All four checks passed on `5f5982e`. No database change.
+- **T59c:** PR 127 now points at `main`; its files are the same as in `a236c11`, where all four checks passed.
+- **T59d:** an empty gap under a single fact and "1 of 1 days" fixed; all four checks passed (run 53025154698).

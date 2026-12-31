@@ -6,16 +6,15 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan and **T59a** (PR 124, merged and published on 2027-01-01, commit `6a8b5cd`). The live database has every migration up to `20270110`.
+- `main` has T68, T58, T62 (database), the plan, **T59a** (PR 124, `6a8b5cd`) and **T59b** (PR 126, `db2a7d7`), both merged on 2027-01-01. The live database has every migration up to `20270110`.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Now: T59, stacked pull requests, merged in this order
-1. **T59a**: done and live.
-2. **T59b**, PR 126 into `main`, folder `.worktrees/T59`. Opus review done, findings fixed, `main` merged in.
-3. **T59c** event team, draft PR 127 into the T59b branch.
-4. **T59d** check-in, certificates, database clean-up, draft PR 128 into the T59c branch (318 app tests pass). Its SQL first runs in CI there.
+1. **T59a** and **T59b**: done.
+2. **T59c** event team, PR 127 into `main`, folder `.worktrees/T59`. Review findings fixed, pictures good, `main` merged in.
+3. **T59d** check-in, certificates, database clean-up, draft PR 128 into the T59c branch . All four checks passed on `f30c58e`.
 The Opus review of PR 127 and 128 found nothing that blocks; its five findings are fixed and pushed. All 337 app tests pass on the T59d branch.
-Pictures of 126, 127 and 128 are good; two small flaws found there (an empty gap, "1 of 1 days") are fixed on T59d. Left: green CI after the last push, then ask the owner before each merge. When a lower branch changes, merge it upwards (no force push).
+Pictures of 126, 127 and 128 are good; two small flaws found there (an empty gap, "1 of 1 days") are fixed on T59d. Left: ask the owner before each merge. When a lower branch changes, merge it upwards (no force push).
 
 **After each squash merge:** merge `main` into the next branch with `git merge -s ours origin/main`, but only when that branch already contains the merged branch and `main` has exactly its files. Then merge upwards.
 **Order for T59d:** migration `20270111000001` removes `create_event`. T59a is live, so the usual order works: merge, `db-deploy`, re-run `deploy`. People with an old tab open must reload to create an event.

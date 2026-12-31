@@ -96,7 +96,7 @@ Replaces the screen work of T50 and T51.
 | T68 | Own-area publishing, assigned organiser (database) | Done, live 31 Dec (#117) | Live at once and logged; edits stay live; refusals tested |
 | T58 | Design parts, dark mode switch, staff left menu | Done 31 Dec (#118, #120) | Each role sees only its items |
 | T59a | Staff: events list, new event with draft and send for approval | Done (PR 124, live 2027-01-01) | Saves and survives a reload; own-area event is live at once |
-| T59b | Staff: event page, registered people, Excel file | In review (PR 126, review findings fixed) | Same; refused without the right role |
+| T59b | Staff: event page, registered people, Excel file | Done (PR 126, merged 2027-01-01) | Same; refused without the right role |
 | T59c | Staff: name the organiser, helpers, helper limit | In review (PR 127, draft) | An organiser cannot name another organiser |
 | T59d | Staff: door, certificates; remove the old `create_event` | In review (PR 128, draft) | Same; database tests for the removal |
 | T59e | Staff: "Open in Google Sheets" button on the registered people list | Backlog (after T59d) | One press opens a new Sheet in the person's own Google Drive; refused without the right role; every export is logged |
