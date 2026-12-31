@@ -71,6 +71,7 @@ jest.mock('@/lib/api/questions', () => ({
   useSetEventQuestions: () => record('questions', () => []),
 }));
 jest.mock('@/lib/api/portal', () => ({
+  useClubs: () => mockRead([]),
   useMyApprovedClubs: () => mockClubs,
   useMyEvents: () => mockRead(mockMyEvents),
 }));
