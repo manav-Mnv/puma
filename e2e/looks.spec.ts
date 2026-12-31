@@ -168,6 +168,7 @@ test('dark mode: off at first, the switch turns it on, and it stays after a relo
   await settled(page);
   const toggle = page.getByRole('switch', { name: 'Dark mode' });
   await expect(toggle).not.toBeChecked();
+  await expect(page.getByText('What you can do here')).toBeVisible();
   await toggle.click();
   await expect(toggle).toBeChecked();
   await page.reload();
@@ -362,6 +363,8 @@ test('staff who do not approve are refused the approvals page', async ({ browser
   const page = await context.newPage();
   await page.goto('/ad');
   await expect(page.getByText('This page is not for your role')).toBeVisible();
+  await page.goto('/admin/log');
+  await expect(page.getByText('This page is not for your role')).toBeVisible();
   // The old Manage address still has links to it: it leads to their events.
   await page.goto('/manage');
   await expect(page).toHaveURL((url) => url.pathname === '/');
@@ -385,6 +388,26 @@ test('pictures: department admin', async ({ browser }) => {
   ]);
 });
 
+/** A search finds a change that is older than the first page of the log. */
+async function logSearch(browser: Browser, state: State) {
+  sql(`insert into public.change_log (action, subject) values ('department_added', 'Oldest ${run}')`);
+  sql(`insert into public.change_log (action, subject)
+       select 'department_added', 'Newer ${run} ' || n from generate_series(1, 120) n`);
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/admin/log');
+  await settled(page);
+  await expect(page.getByText(`Newer ${run} 120`)).toBeVisible();
+  await expect(page.getByText(`Oldest ${run}`)).toHaveCount(0);
+  const search = page.getByLabel('Search by person, event or what happened');
+  await search.fill(`oldest ${run}`);
+  await expect(page.getByText(`Oldest ${run}`)).toBeVisible();
+  await expect(page.getByText(`Newer ${run} 120`)).toHaveCount(0);
+  await search.fill(`nothing ${run}`);
+  await expect(page.getByText('No change matches your search.')).toBeVisible();
+  await context.close();
+}
+
 test('pictures: super admin', async ({ browser }) => {
   const { state } = await person(browser, 'super_admin', 4);
   await pictures(browser, 'super-admin', ['/', '/manage', '/super', '/admin/log', '/admin/roles', '/profile'], state);
@@ -399,4 +422,5 @@ test('pictures: super admin', async ({ browser }) => {
     ['My passes', '/tickets'],
     ['My profile', '/profile'],
   ]);
+  await logSearch(browser, state);
 });

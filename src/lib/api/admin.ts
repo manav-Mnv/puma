@@ -111,7 +111,8 @@ export function useAddDepartment() {
 }
 
 export type LogEntry = Database['public']['Functions']['read_change_log']['Returns'][number];
-const LOG_PAGE = 50;
+/** The most the database gives in one call. */
+const LOG_PAGE = 100;
 
 /** Super Admin only: who changed what, newest first. */
 export function useChangeLog(enabled: boolean) {

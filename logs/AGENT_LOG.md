@@ -389,3 +389,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** with the owner's yes, PR 130 squash-merged into `main` as `f922c30`. No database change.
 - **Evidence:** all four checks passed on `47af677` (run 53038692370); deploy passed (run 53040887264); the live script has the approvals texts.
 - **Not checked:** the approvals page signed in on the live site. In the app's built-in browser the service worker did not register ("unknown error when fetching the script"); `public/` did not change in this PR, so check it once in Chrome.
+
+### [2027-01-01] Claude Code · T60b · Change log with search, and my profile (staff website)
+- **Did:** staff versions of `/admin/log` and `/profile`; the phone pages are unchanged in look. Search loads the older changes by itself. Words for every kind of change. No database change.
+- **Evidence (local):** type check clean, lint clean, 379 unit tests passed.
+- **Not checked yet:** browser tests and pictures (GitHub CI), Opus review.
