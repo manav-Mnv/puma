@@ -241,6 +241,20 @@ test('pictures: new event steps', async ({ browser }) => {
   await steps(browser, 'faculty', { id: facultyId, state: faculty });
 });
 
+test('pictures: staff event page', async ({ browser }) => {
+  for (const n of [7, 8]) {
+    const { id } = await person(browser, 'student', n);
+    sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);
+  }
+  const context = await open(browser, 'computer', faculty);
+  const page = await context.newPage();
+  await page.goto(`/event/${event}`);
+  await expect(page.getByRole('button', { name: 'Download list for Excel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Details of / }).first()).toBeVisible();
+  await context.close();
+  await pictures(browser, 'staff-event', [`/event/${event}`], faculty);
+});
+
 test('pictures: student', async ({ browser }) => {
   const { id, state } = await person(browser, 'student', 2);
   sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);

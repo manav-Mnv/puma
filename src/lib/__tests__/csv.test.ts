@@ -15,3 +15,8 @@ describe('toCsv', () => {
     expect(toCsv([])).toBe('');
   });
 });
+
+test('cells that Excel would run as a formula get a leading quote mark', () => {
+  const csv = toCsv([{ '=head': '=1+1', b: '+91', c: '-x', d: '@a', e: '\tb', f: '\rc', g: 'a=b', h: -2 }]);
+  expect(csv).toBe(`"'=head","b","c","d","e","f","g","h"\r\n"'=1+1","'+91","'-x","'@a","'\tb","'\rc","a=b","-2"`);
+});

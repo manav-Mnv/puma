@@ -18,6 +18,9 @@ let mockRegisteredCount = 3;
 let mockWaitingCount = 0;
 let mockWaitingPosition: number | null = null;
 
+// The staff page has its own tests (office-event.test.tsx).
+jest.mock('@/components/office/event', () => ({ OfficeEventPage: () => null }));
+
 let mockRouteId = 'evt-1';
 jest.mock('expo-router', () => ({
   Redirect: ({ href }: { href: string }) => {

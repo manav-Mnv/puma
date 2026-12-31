@@ -25,7 +25,7 @@ import { errorMessage, strings } from '@/lib/strings';
 type List = 'open' | 'waiting' | 'todo' | 'finished' | 'campus';
 
 /** "Thu, 31 Dec to Sat, 2 Jan" or "Fri, 1 Jan, 1:30 pm", in IST. */
-function whenOf(e: FeedEvent) {
+export function whenOf(e: FeedEvent) {
   const from = toIstParts(e.starts_at!);
   const until = toIstParts(e.ends_at!);
   const t = strings.office.events;
@@ -211,7 +211,7 @@ function EventRow({ event: e, mine }: { event: FeedEvent; mine: boolean }) {
 }
 
 /** The state in words, with a colour that repeats it. */
-function Status({ status }: { status: FeedEvent['status'] }) {
+export function Status({ status }: { status: FeedEvent['status'] }) {
   const theme = useTheme();
   const t = strings.office.status;
   const plain = { backgroundColor: theme.backgroundElement, color: theme.text };

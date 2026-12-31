@@ -217,6 +217,12 @@ export function useCancelEvent(eventId: string) {
   });
 }
 
+/** The limited list (names, numbers, arrival) that coordinators may also read. */
+export function useEventRoster(eventId: string, enabled = true) {
+  return usePrivateQuery(['event-roster', eventId], () =>
+    unwrap(supabase.rpc('event_roster', { p_event_id: eventId })), !!eventId && enabled);
+}
+
 /** HOD attendance sheet: fetch the roster and download/share it as CSV. */
 export function useDownloadRoster(eventId: string) {
   return useMutation({

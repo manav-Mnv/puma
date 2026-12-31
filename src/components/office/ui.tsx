@@ -11,14 +11,25 @@ import { useDarkMode } from '@/hooks/use-dark-mode';
 import { useTheme } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
-export function Page({ title, action, children }: PropsWithChildren<{ title: string; action?: ReactNode }>) {
+type PageProps = PropsWithChildren<{
+  title: string;
+  action?: ReactNode;
+  /** The way back to the page this one opened from. */
+  back?: { label: string; onPress: () => void };
+  /** Drawn before the title. */
+  lead?: ReactNode;
+}>;
+
+export function Page({ title, action, back, lead, children }: PageProps) {
   const theme = useTheme();
   return (
     <ScrollView
       style={[styles.page, { backgroundColor: theme.background }]}
       contentContainerStyle={styles.scroll}
       keyboardShouldPersistTaps="handled">
+      {back ? <Button label={back.label} icon="back" variant="plain" style={styles.back} onPress={back.onPress} /> : null}
       <View style={styles.head}>
+        {lead}
         <ThemedText type="title" accessibilityRole="header" style={ui.flex}>
           {title}
         </ThemedText>
@@ -40,6 +51,17 @@ export function Band({ text, children }: PropsWithChildren<{ text: string }>) {
       {children}
     </View>
   );
+}
+
+export function Panel({ children }: PropsWithChildren) {
+  const theme = useTheme();
+  return <View style={[styles.panel, { backgroundColor: theme.backgroundElement }]}>{children}</View>;
+}
+
+/** One row of a list, ruled off from the next. */
+export function Line({ children }: PropsWithChildren) {
+  const theme = useTheme();
+  return <View style={[styles.line, { borderColor: theme.border }]}>{children}</View>;
 }
 
 /** A label over its value. */
@@ -100,6 +122,9 @@ const styles = StyleSheet.create({
   scroll: { width: '100%', maxWidth: 1180, paddingHorizontal: 44, paddingTop: 36, paddingBottom: 64, gap: 24 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   band: { flexDirection: 'row', alignItems: 'center', gap: 20, borderRadius: 24, paddingVertical: 16, paddingLeft: 26, paddingRight: 16 },
+  back: { alignSelf: 'flex-start', marginLeft: -24, marginBottom: -12 },
+  panel: { borderRadius: 24, padding: 24, gap: 12 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 8, borderBottomWidth: 1 },
   fact: { gap: 2, minWidth: 180, flexGrow: 1, flexBasis: 180 },
   meter: { height: 8, borderRadius: 4, overflow: 'hidden', width: '100%' },
   meterFill: { height: 8, borderRadius: 4 },

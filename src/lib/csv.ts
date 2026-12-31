@@ -1,10 +1,13 @@
 import { Platform, Share } from 'react-native';
 
+/** Excel runs a text cell that starts like a formula, and students type these. A quote mark stops it. */
+const safe = (v: unknown) => (typeof v !== 'number' && /^[=+\-@\t\r]/.test(String(v ?? '')) ? `'${v}` : String(v ?? ''));
+
 /** RFC 4180 CSV: quotes every field, doubles embedded quotes. */
 export function toCsv(rows: Record<string, unknown>[]): string {
   if (!rows.length) return '';
   const headers = Object.keys(rows[0]);
-  const cell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const cell = (v: unknown) => `"${safe(v).replace(/"/g, '""')}"`;
   return [headers.map(cell).join(','), ...rows.map((r) => headers.map((h) => cell(r[h])).join(','))].join('\r\n');
 }
 
