@@ -10,7 +10,8 @@
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2, is split into T60a to T60e (see `logs/TASKS.md`). **T60a** (approvals) is on branch `feat/T60a-approvals` with a draft PR: it needs green checks, a look at the `looks` pictures, one Opus review, then the owner's yes to merge. T60b (change log and profile) starts from `main` after that merge.
+- **T60**, staff screens 2, is split into T60a to T60e (`logs/TASKS.md`). **T60a** (approvals, PR 130, `39ce36d`): all four checks green (run 53036436053), pictures checked, Opus review done and fixed. It waits only for the owner's yes to merge. No database change. After the merge, T60b (change log and profile) starts from `main`; bring this local notes commit along.
+- Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
 - **T59e** (owner approved on 2026-12-31): "Open in Google Sheets" button. Details are in the T59e row of `logs/TASKS.md` and in `git show b91c89b:logs/HANDOFF.md`. Needs ADR-026 and a Google Cloud client ID that the owner creates.
 

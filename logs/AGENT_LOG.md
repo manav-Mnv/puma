@@ -376,3 +376,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** fixed: the open request is held while the list refreshes; rows lock while an answer saves; `/manage` sends staff who approve nothing to their events; "Answer this request" opens that event; offline and already-answered states; optional note on approval; "made" instead of "sent" date.
 - **Evidence:** jest 41 suites, 351 tests pass; `tsc --noEmit` clean; 10 of 14 approvals tests fail on the page as first pushed.
 - **Left for its own task:** `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
+
+### [2027-01-01] Claude Code · T60a · Checks green, waiting for the owner
+- **Evidence:** run 53036436053 on `39ce36d`: secrets, database, app and browser checks passed; approvals pictures for department admin and super admin look right in light and dark at 1280x800.
+- **Not checked:** the live site; the review fixes were not reviewed a second time.
