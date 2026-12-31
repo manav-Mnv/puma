@@ -110,6 +110,8 @@ test.beforeAll(async ({ browser }) => {
   club = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
               select 'Looks Club ${run}', 'We build things together.', '${host.id}', 'approved', id
               from public.departments where name = 'Looks CSE' returning id`);
+  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${club}', '${host.id}', true)
+       on conflict (club_id, user_id) do update set is_team = true`);
   event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified)
                values ('Looks Workshop ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() - interval '10 minutes',
                        now() + interval '2 hours', '${host.id}', 'faculty', 'published', true) returning id`);
