@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import EventScreen from '@/app/event/[id]/index';
 import { OfficeLook } from '@/hooks/use-theme';
 import { shareCsv } from '@/lib/csv';
+import { askGoogle, createSheet, openInNewTab, SheetError } from '@/lib/google-sheets';
 
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
@@ -114,6 +116,14 @@ jest.mock('@/lib/api/questions', () => ({
   useExportEventRegistrations: () => ({ mutateAsync: mockExport }),
 }));
 jest.mock('@/lib/csv', () => ({ ...jest.requireActual('@/lib/csv'), shareCsv: jest.fn() }));
+
+jest.mock('@/lib/google-sheets', () => ({
+  ...jest.requireActual('@/lib/google-sheets'),
+  loadGoogle: jest.fn(() => Promise.resolve()),
+  askGoogle: jest.fn(),
+  createSheet: jest.fn(),
+  openInNewTab: jest.fn(),
+}));
 
 jest.mock('@/lib/api/portal', () => ({ useStaffEvents: () => mockQuery([]) }));
 
@@ -311,4 +321,82 @@ test('show more asks for the next page', async () => {
   await show();
   await fireEvent.press(screen.getByRole('button', { name: 'Show more people' }));
   expect(mockSearch).toHaveBeenCalledWith({ search: '', limit: 50, offset: 50 });
+});
+
+describe('Open in Google Sheets', () => {
+  const url = 'https://docs.google.com/spreadsheets/d/1';
+  const rows = () => (createSheet as jest.Mock).mock.calls[0][2] as Record<string, unknown>[];
+  const press = () => fireEvent.press(screen.getByRole('button', { name: 'Open in Google Sheets' }));
+
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    (askGoogle as jest.Mock).mockResolvedValue('token-1');
+    (createSheet as jest.Mock).mockResolvedValue(url);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('one press logs the export, makes the sheet and opens it, without phone numbers', async () => {
+    await show();
+    expect(createSheet).not.toHaveBeenCalled();
+    await press();
+    expect(mockExport).toHaveBeenCalledTimes(1);
+    expect((createSheet as jest.Mock).mock.calls[0].slice(0, 2)).toEqual(['token-1', expect.stringContaining('Swift Workshop')]);
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).not.toHaveProperty('Phone');
+    expect(rows()[0]['Question: Laptop?']).toBe('=HYPERLINK("x")');
+    expect(openInNewTab).toHaveBeenCalledWith(url);
+    expect(screen.getByText('The new sheet is in your Google Drive.')).toBeTruthy();
+    // For a browser that blocked the tab.
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }));
+    expect(openInNewTab).toHaveBeenCalledTimes(2);
+    expect(shareCsv).not.toHaveBeenCalled();
+  });
+
+  test('phone numbers go in only when ticked, and the Excel file keeps them', async () => {
+    await show();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Include phone numbers in the Google Sheet' }));
+    await press();
+    expect(rows()[0].Phone).toBe('9876543210');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Include phone numbers in the Google Sheet' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Download list for Excel' }));
+    expect((shareCsv as jest.Mock).mock.calls[0][1]).toContain('"9876543210"');
+  });
+
+  test.each([
+    ['popup_blocked', 'Your browser blocked the Google window.'],
+    ['popup_closed', 'The Google window closed before you gave permission'],
+    ['denied', 'Google did not give permission'],
+    ['unreachable', 'Google could not be reached.'],
+  ] as const)('%s is explained, and nothing is exported', async (problem, words) => {
+    (askGoogle as jest.Mock).mockRejectedValue(new SheetError(problem));
+    await show();
+    await press();
+    expect(screen.getByText(new RegExp(words))).toBeTruthy();
+    expect(mockExport).not.toHaveBeenCalled();
+    expect(createSheet).not.toHaveBeenCalled();
+  });
+
+  test('someone the database refuses gets no sheet', async () => {
+    mockExport.mockRejectedValue({ code: '42501', message: 'permission denied' });
+    await show();
+    await press();
+    expect(screen.getByText(/You cannot see this list/)).toBeTruthy();
+    expect(createSheet).not.toHaveBeenCalled();
+  });
+
+  test('a failed request to Google says so', async () => {
+    (createSheet as jest.Mock).mockRejectedValue(new TypeError('Failed to fetch'));
+    await show();
+    await press();
+    expect(screen.getByText('The sheet was not made. Try again.')).toBeTruthy();
+    expect(openInNewTab).not.toHaveBeenCalled();
+  });
+
+  test('the phone app has no button', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await show();
+    expect(screen.getByRole('button', { name: 'Download list for Excel' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open in Google Sheets' })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
 });
