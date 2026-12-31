@@ -145,6 +145,25 @@ test('new event: faculty sends one for approval, a department admin’s own is l
   await admin.getByRole('button', { name: 'Publish now' }).click();
   await expect(admin.getByText('Your event is open')).toBeVisible();
   expect(sql(`select status from public.events where title = '${live}'`)).toBe('published');
+
+  // The creator adds a helper on the Team section, and it is still there after a reload.
+  const liveId = sql(`select id from public.events where title = '${live}'`);
+  const helpers = () => sql(`select count(*) from public.event_helpers where event_id = '${liveId}'`);
+  await admin.goto(`/event/${liveId}`);
+  await admin.getByRole('radio', { name: 'Team' }).click();
+  await admin.getByRole('button', { name: 'Add a helper' }).click();
+  await admin.getByLabel('Enrolment number, staff ID or Parul email').fill(facultyEmail);
+  await admin.getByRole('button', { name: 'Add to the team' }).click();
+  await expect(admin.getByText('Prof Iyer', { exact: true })).toBeVisible();
+  await admin.reload();
+  await admin.getByRole('radio', { name: 'Team' }).click();
+  await expect(admin.getByText('Prof Iyer', { exact: true })).toBeVisible();
+  expect(helpers()).toBe('1');
+  await admin.getByRole('button', { name: 'Remove Prof Iyer' }).click();
+  await admin.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(admin.getByText('Prof Iyer is no longer in the team.')).toBeVisible();
+  await expect(admin.getByText('Prof Iyer', { exact: true })).toHaveCount(0);
+  expect(helpers()).toBe('0');
 });
 
 test('golden path: register → check-in → certificate → verify', async ({ browser }) => {

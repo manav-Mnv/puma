@@ -59,7 +59,7 @@ async function settled(page: Page) {
   await expect(page.getByText('Something broke on this screen')).toHaveCount(0);
 }
 
-async function pictures(browser: Browser, role: string, paths: string[], state?: State) {
+async function pictures(browser: Browser, role: string, paths: string[], state?: State, then?: (page: Page) => Promise<void>) {
   mkdirSync('looks', { recursive: true });
   for (const size of Object.keys(SIZES) as Size[]) {
     const shots: { caption: string; file: string }[] = [];
@@ -70,6 +70,7 @@ async function pictures(browser: Browser, role: string, paths: string[], state?:
       for (const path of paths) {
         await page.goto(path);
         await settled(page);
+        await then?.(page);
         await expect(page.locator('html')).toHaveAttribute('data-look', look);
         const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         const file = `looks/${role}-${size}-${look}-${shots.length}.png`;
@@ -253,6 +254,28 @@ test('pictures: staff event page', async ({ browser }) => {
   await expect(page.getByRole('button', { name: /^Details of / }).first()).toBeVisible();
   await context.close();
   await pictures(browser, 'staff-event', [`/event/${event}`], faculty);
+});
+
+test('pictures: staff event team', async ({ browser }) => {
+  const team = [
+    ['event_admin', 5],
+    ['coordinator', 6],
+    ['volunteer', 9],
+  ] as const;
+  for (const [role, n] of team) {
+    const { id } = await person(browser, 'student', n, `helper${n}`);
+    sql(`insert into public.event_helpers (event_id, user_id, added_by, role)
+         values ('${event}', '${id}', '${facultyId}', '${role}')`);
+  }
+  // The team is below the fold on a phone, so the picture scrolls down to it.
+  await pictures(browser, 'staff-team', [`/event/${event}`], faculty, async (page) => {
+    const tab = page.getByRole('radio', { name: 'Team' });
+    // Only the computer's staff page has parts to pick.
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    await tab.click();
+    await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(3);
+    await page.getByRole('button', { name: /^Remove / }).last().scrollIntoViewIfNeeded();
+  });
 });
 
 test('pictures: student', async ({ browser }) => {

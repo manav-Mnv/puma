@@ -4,6 +4,7 @@ import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { People } from './event-people';
+import { Team } from './event-team';
 import { Status, whenOf } from './events';
 import { Fact, Line, Page, Panel, ui } from './ui';
 
@@ -81,7 +82,10 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
   const scope = useIsScopeAdmin(e.institute_id, e.department_id);
   const approvals = useStaffMenu().items.find((item) => item.key === 'approvals');
   const [chosen, setChosen] = useState<Section>('people');
-  const sections: Section[] = sees ? ['people', 'questions'] : ['questions'];
+  const areaAdmin = scope.data === true;
+  const sections = (['people', 'team', 'questions'] as const).filter((s) =>
+    s === 'people' ? sees : s === 'team' ? runs || areaAdmin : true,
+  );
   const section = sections.includes(chosen) ? chosen : sections[0];
 
   const change = runs && e.status !== 'completed' && e.status !== 'cancelled';
@@ -143,8 +147,10 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         ) : !runs && scope.isPending ? (
           <SkeletonList />
         ) : (
-          <People event={e} full={runs || scope.data === true} questions={questions} />
+          <People event={e} full={runs || areaAdmin} questions={questions} />
         )
+      ) : section === 'team' ? (
+        <Team event={e} runs={runs} areaAdmin={areaAdmin} />
       ) : (
         <Questions questions={questions} onChange={change ? edit : undefined} />
       )}
