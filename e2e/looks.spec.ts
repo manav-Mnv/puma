@@ -1,0 +1,179 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+
+// Opens the main pages as each role, on a computer and a phone, light and dark, and saves
+// one picture sheet per role in looks/. CI keeps them, so a change can be looked at without
+// a database on your own computer.
+
+const DB_URL = process.env.E2E_DB_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const run = Date.now().toString(36);
+const SIZES = { computer: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } };
+type Size = keyof typeof SIZES;
+
+function sql(query: string) {
+  return execFileSync('psql', [DB_URL, '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', query], { stdio: 'pipe' })
+    .toString()
+    .trim();
+}
+
+type State = Awaited<ReturnType<Awaited<ReturnType<Browser['newContext']>>['storageState']>>;
+
+function open(browser: Browser, size: Size, storageState?: State) {
+  return browser.newContext({
+    viewport: SIZES[size],
+    deviceScaleFactor: 1,
+    isMobile: size === 'phone',
+    hasTouch: size === 'phone',
+    storageState,
+  });
+}
+
+/** Signs a new person up and gives them a role. Returns their saved session and ID. */
+async function person(browser: Browser, role: string, n: number) {
+  const context = await open(browser, 'phone');
+  const page = await context.newPage();
+  const email = `${role}.${run}@paruluniversity.ac.in`;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New here? Create an account' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery-9');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByLabel('Full name').fill(`Asha ${role.replace('_', ' ')}`);
+  await page.getByLabel('Enrollment / student ID').fill(`25UG9${n}${run.slice(-4).replace(/\D/g, '1')}`);
+  await page.getByRole('radio', { name: 'Parul Institute of Technology' }).click();
+  await page.getByRole('checkbox').click();
+  await page.getByRole('button', { name: 'Finish' }).click();
+  await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
+  const id = sql(`select id from public.profiles where parul_email = '${email}'`);
+  if (role !== 'student') sql(`update public.profiles set role = '${role}' where id = '${id}'`);
+  const state = await context.storageState();
+  await context.close();
+  return { id, state };
+}
+
+async function settled(page: Page) {
+  await page.waitForLoadState('networkidle').catch(() => {});
+  await expect(page.locator('.loading')).toHaveCount(0);
+  await page.waitForTimeout(700); // screens slide in
+}
+
+async function pictures(browser: Browser, role: string, paths: string[], state?: State) {
+  mkdirSync('looks', { recursive: true });
+  for (const size of Object.keys(SIZES) as Size[]) {
+    const shots: { caption: string; file: string }[] = [];
+    for (const look of ['light', 'dark']) {
+      const context = await open(browser, size, state);
+      await context.addInitScript((dark) => localStorage.setItem('edge.dark', dark), look === 'dark' ? '1' : '0');
+      const page = await context.newPage();
+      for (const path of paths) {
+        await page.goto(path);
+        await settled(page);
+        await expect(page.locator('html')).toHaveAttribute('data-look', look);
+        const tooWide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        const file = `looks/${role}-${size}-${look}-${shots.length}.png`;
+        await page.screenshot({ path: file });
+        const landed = new URL(page.url()).pathname;
+        shots.push({
+          caption: `${look} ${path.replace(/[0-9a-f-]{36}/, 'id')}${landed === path ? '' : ` → ${landed}`}${tooWide > 0 ? ` TOO WIDE by ${tooWide}` : ''}`,
+          file,
+        });
+      }
+      await context.close();
+    }
+    const sheet = await browser.newPage({ viewport: { width: 1500, height: 900 }, isMobile: false, deviceScaleFactor: 1 });
+    const width = size === 'phone' ? 235 : 480;
+    await sheet.setContent(
+      `<body style="margin:8px;display:flex;flex-wrap:wrap;gap:8px;font:14px sans-serif;background:#999">${shots
+        .map(
+          ({ caption, file }) =>
+            `<figure style="margin:0;width:${width}px"><figcaption>${caption}</figcaption><img width="${width}" src="data:image/png;base64,${readFileSync(file, 'base64')}"></figure>`
+        )
+        .join('')}</body>`
+    );
+    await sheet.screenshot({ path: `looks/sheet-${role}-${size}.png`, fullPage: true });
+    await sheet.close();
+  }
+}
+
+test.describe.configure({ mode: 'serial', timeout: 300_000 });
+
+let event = '';
+let club = '';
+let faculty: State;
+
+test.beforeAll(async ({ browser }) => {
+  const host = await person(browser, 'faculty', 1);
+  faculty = host.state;
+  sql(`insert into public.departments (institute_id, name)
+       select 1, 'Looks CSE' where not exists (select 1 from public.departments where name = 'Looks CSE')`);
+  club = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
+              select 'Looks Club ${run}', 'We build things together.', '${host.id}', 'approved', id
+              from public.departments where name = 'Looks CSE' returning id`);
+  event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, status, is_verified)
+               values ('Looks Workshop ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() - interval '10 minutes',
+                       now() + interval '2 hours', '${host.id}', 'faculty', 'published', true) returning id`);
+});
+
+test('dark mode: off at first, the switch turns it on, and it stays after a reload', async ({ browser }) => {
+  const context = await open(browser, 'computer', faculty);
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+  await page.goto('/profile');
+  await settled(page);
+  const toggle = page.getByRole('switch', { name: 'Dark mode' });
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.reload();
+  await settled(page);
+  await expect(toggle).toBeChecked();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(6, 59, 41)');
+  // React's "the page does not match" errors.
+  expect(errors.filter((e) => /hydrat|did not match|#4(18|23|25)/i.test(e))).toEqual([]);
+
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).not.toBeChecked();
+  await page.keyboard.press('Enter');
+  await expect(toggle).toBeChecked();
+  await context.close();
+});
+
+test('pictures: signed out', async ({ browser }) => {
+  await pictures(browser, 'signed-out', ['/sign-in', '/terms']);
+});
+
+test('pictures: faculty', async ({ browser }) => {
+  await pictures(
+    browser,
+    'faculty',
+    ['/', '/create', `/event/${event}`, `/event/${event}/edit`, `/event/${event}/scan`, `/event/${event}/display`, `/club/${club}/team`, '/profile'],
+    faculty
+  );
+});
+
+test('pictures: student', async ({ browser }) => {
+  const { id, state } = await person(browser, 'student', 2);
+  sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);
+  await pictures(
+    browser,
+    'student',
+    ['/', '/tickets', '/clubs', `/event/${event}`, `/club/${club}`, '/inbox', '/certificates', '/profile'],
+    state
+  );
+});
+
+test('pictures: department admin', async ({ browser }) => {
+  const { id, state } = await person(browser, 'ad', 3);
+  sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
+  await pictures(browser, 'department-admin', ['/', '/ad', '/profile'], state);
+});
+
+test('pictures: super admin', async ({ browser }) => {
+  const { state } = await person(browser, 'super_admin', 4);
+  await pictures(browser, 'super-admin', ['/', '/manage', '/super', '/admin/log', '/admin/roles', '/profile'], state);
+});
