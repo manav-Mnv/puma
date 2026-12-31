@@ -11,7 +11,7 @@
 
 ## Next
 - **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club) is draft PR 134 on `feat/T60c-clubs`: not merged, ask the owner first; no database change. Then T60d and T60e (`logs/TASKS.md`).
-- **T63** (database for speakers, agenda, FAQ, contact) runs in its own chat beside T60. It has migration day `20270112` and database test `028`.
+- **T63** (database for speakers, agenda, FAQ, contact, "who is running this"): draft pull request from `feat/T63-event-page-db`; database, types and `docs/19_API_CONTRACT.md` only, no screens. The change log needs words for `speakers`, `agenda`, `faqs`, `contact` when the screens are built. Migration `20270112000001`, test `028`. Not merged; the live and staging databases do not have it. Screens come with the event page tasks.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
 - **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. PR 131 (column order and table design, `d1a0222`) is merged and live too; the owner checked a new sheet and it looks good. Nothing left for T59e.
