@@ -357,3 +357,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **T59b:** PR 126 squash-merged into `main` as `db2a7d7` with the owner's yes. All four checks passed on `5f5982e`. No database change.
 - **T59c:** PR 127 now points at `main`; its files are the same as in `a236c11`, where all four checks passed.
 - **T59d:** an empty gap under a single fact and "1 of 1 days" fixed; all four checks passed (run 53025154698).
+
+### [2027-01-01] Claude Code (Manager) · T59c · PR 127 merged
+- PR 127 squash-merged into `main` as `cead35b` with the owner's yes. All four checks passed on `97bc5f0`. No database change.
+- After PR 126 the live site was checked: deploy passed, the new event page is in the live script, the sign-in page opens in Chrome without errors.
