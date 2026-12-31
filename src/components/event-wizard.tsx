@@ -491,6 +491,8 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
                 label={t.about}
                 placeholder={t.aboutPlaceholder}
                 multiline
+                style={styles.multiline}
+                maxLength={5000}
                 value={draft.description}
                 onChangeText={(description) => set({ description })}
               />
@@ -558,6 +560,7 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
               <TextField
                 label={t.venue}
                 placeholder={t.venuePlaceholder}
+                maxLength={200}
                 value={draft.venue}
                 onChangeText={(venue) => set({ venue })}
               />
@@ -735,6 +738,7 @@ function Preview({ draft, host }: { draft: Draft; host: string }) {
 }
 
 const styles = StyleSheet.create({
+  multiline: { minHeight: 120, paddingTop: 12, textAlignVertical: 'top' },
   steps: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 28, rowGap: 4, borderBottomWidth: 1, paddingBottom: 18 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   number: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
