@@ -425,3 +425,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** type check shows no error in the changed files (the only errors are `@sentry/react-native` missing from the local install). Database tests cannot run here (no Docker).
 - **Opus review:** nothing serious. Fixed: the contact phone stayed readable after the event and could not be removed; tests for taking over agenda and FAQ rows, consent staying on one event, and helpers reading a draft.
 - **Owner decision open:** the contact phone is typed by the organiser, with no consent from the named person.
+
+### [2027-01-01] Claude Code · T63 · Merged and live
+- **Status:** with the owner's yes, PR 135 squash-merged into `main` as `e8f6651`. Migration `20270112000001` is on staging and production.
+- **Evidence:** all four checks passed on `c728e21` (run 53055510275), 028 included; staging db-deploy run 53057477111; production dry run 53057818710, then 53057903906 (backup taken first); deploy run 53057775500, second attempt, passed and `/sign-in` returned 200.
+- **Owner choice:** released with the contact phone typed by the organiser, no consent recorded; add a tick box with the form.
+- **Not checked:** the new functions were not called on the live database; no screen uses them yet.

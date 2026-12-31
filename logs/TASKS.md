@@ -108,7 +108,7 @@ Replaces the screen work of T50 and T51.
 | T60e | Staff: numbers by department, with a download | Backlog | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
-| T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Review | All editable; phone only with consent. Draft PR, not merged, not on staging or live |
+| T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens not built |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |
 | T66 | Check share, waiting list, QR check-in | Backlog | Two browsers + one real phone |
