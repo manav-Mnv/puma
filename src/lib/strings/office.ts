@@ -144,7 +144,6 @@ export const office = {
   },
   team: {
     count: (c: number, limit: number) => `${c} of ${limit} helpers`,
-    body: 'Students who registered see the photo, name and role on the event page.',
     none: 'No helpers yet',
     noneBody: 'Add coordinators to look after the list, and volunteers to scan passes.',
     noneViewer: 'The organiser adds coordinators and volunteers here.',
@@ -160,8 +159,8 @@ export const office = {
     leadNo: 'No',
     leadYes: 'Yes, team lead',
     can: {
-      coordinator: 'Sees the list of names, scans passes and sends messages. Cannot change the event.',
-      volunteer: 'Scans passes. Sees only the name and photo.',
+      coordinator: 'Sees the list of names and scans passes. Cannot change the event.',
+      volunteer: 'Scans passes. Sees only the name.',
     },
     save: 'Add to the team',
     cancel: 'Cancel',

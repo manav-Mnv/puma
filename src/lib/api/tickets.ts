@@ -143,7 +143,7 @@ export function useRemoveEventHelper(eventId: string) {
       if (error) throw new Error(error.message);
     },
     onSuccess: () => invalidate(queryClient, ['event-helpers', eventId], ['event-team', eventId],
-      ['my-roles'], ['can-check-in', eventId], ['can-see-registrations', eventId], ['change-log']),
+      ['my-roles'], ['organizer', eventId], ['can-check-in', eventId], ['can-see-registrations', eventId], ['change-log']),
   });
 }
 
