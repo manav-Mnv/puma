@@ -29,6 +29,20 @@ export async function unwrap<T>(request: PromiseLike<Result<T>>): Promise<T> {
   return result.data;
 }
 
+/** The database sends at most 1,000 rows a call (max_rows) and says nothing about the rest. */
+export async function allRows<T>(
+  page: (from: number, to: number) => PromiseLike<Result<T[]>>,
+  more: (rows: T[], last: T[]) => boolean,
+): Promise<T[]> {
+  const rows: T[] = [];
+  let last: T[];
+  do {
+    last = await unwrap(page(rows.length, rows.length + 999));
+    rows.push(...last);
+  } while (last.length && more(rows, last));
+  return rows;
+}
+
 /** Do not reuse a previous account's rows; clear data only on auth/permission errors and retry transient failures. */
 export function usePrivateQuery<T>(
   key: QueryKey,

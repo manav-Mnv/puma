@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Answers, QuestionInput } from './platform.types';
-import { invalidate, unwrap, usePrivateQuery } from './private-query';
+import { allRows, invalidate, unwrap, usePrivateQuery } from './private-query';
 import { useSession } from './session';
 
 import { supabase } from '@/lib/supabase';
@@ -73,6 +73,16 @@ export function useExportEventRegistrations(eventId: string) {
   return useMutation({
     gcTime: 0,
     retry: false,
-    mutationFn: () => unwrap(supabase.rpc('export_event_registrations', { p_event_id: eventId })),
+    mutationFn: async () => {
+      // Every row carries `total`. A file that does not hold that many people is never saved.
+      const rows = await allRows(
+        (from, to) => supabase.rpc('export_event_registrations', { p_event_id: eventId }).range(from, to),
+        (all, last) => all.length < last[0].total,
+      );
+      if (rows.length && new Set(rows.map((r) => r.user_id)).size !== rows[rows.length - 1].total) {
+        throw new Error('export_incomplete');
+      }
+      return rows;
+    },
   });
 }

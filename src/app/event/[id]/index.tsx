@@ -1,11 +1,12 @@
 import { Link, router, useLocalSearchParams, type Href } from 'expo-router';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { ListRow } from '@/components/list-row';
+import { OfficeEventPage } from '@/components/office/event';
 import { readAnswers, RegisterQuestions } from '@/components/register-questions';
 import { Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
@@ -15,6 +16,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VerifiedBadge } from '@/components/verified-badge';
 import { ReadingWidth, Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useCompleteEvent } from '@/lib/api/certificates';
 import {
@@ -295,8 +297,15 @@ function Fact({ label, value, clubId }: { label: string; value: string; clubId?:
   );
 }
 
-export default function EventDetailScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+/** Staff at a computer who have a part in the event get the staff page; `?view=student` skips it. */
+export default function EventScreen() {
+  const office = use(OfficeLook);
+  const { id, view } = useLocalSearchParams<{ id: string; view?: string }>();
+  const student = <StudentEvent id={id} />;
+  return office && view !== 'student' ? <OfficeEventPage key={id} id={id} fallback={student} /> : student;
+}
+
+function StudentEvent({ id }: { id: string }) {
   const wide = useWide();
   const profile = useMyProfile();
   const event = useEvent(id);

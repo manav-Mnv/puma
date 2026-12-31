@@ -30,10 +30,10 @@ function open(browser: Browser, size: Size, storageState?: State) {
 }
 
 /** Signs a new person up and gives them a role. Returns their saved session and ID. */
-async function person(browser: Browser, role: string, n: number) {
+async function person(browser: Browser, role: string, n: number, login = role) {
   const context = await open(browser, 'phone');
   const page = await context.newPage();
-  const email = `${role}.${run}@paruluniversity.ac.in`;
+  const email = `${login}.${run}@paruluniversity.ac.in`;
   await page.goto('/');
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -239,6 +239,20 @@ async function steps(browser: Browser, role: string, person: { id: string; state
 
 test('pictures: new event steps', async ({ browser }) => {
   await steps(browser, 'faculty', { id: facultyId, state: faculty });
+});
+
+test('pictures: staff event page', async ({ browser }) => {
+  for (const n of [7, 8]) {
+    const { id } = await person(browser, 'student', n, `student${n}`);
+    sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);
+  }
+  const context = await open(browser, 'computer', faculty);
+  const page = await context.newPage();
+  await page.goto(`/event/${event}`);
+  await expect(page.getByRole('button', { name: 'Download list for Excel' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Details of / }).first()).toBeVisible();
+  await context.close();
+  await pictures(browser, 'staff-event', [`/event/${event}`], faculty);
 });
 
 test('pictures: student', async ({ browser }) => {

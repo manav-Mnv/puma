@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
 import type { Answers, DraftInput } from '@/lib/api/platform.types';
-import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
+import { allRows, invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useMyProfile } from '@/lib/api/profile';
 import { useSession } from '@/lib/api/session';
 import { shareCsv, toCsv } from '@/lib/csv';
@@ -218,13 +218,23 @@ export function useCancelEvent(eventId: string) {
   });
 }
 
+const wholeRoster = (eventId: string) =>
+  allRows(
+    (from, to) => supabase.rpc('event_roster', { p_event_id: eventId }).range(from, to),
+    (_, last) => last.length === 1000,
+  );
+
+/** The limited list (names, numbers, arrival) that coordinators may also read. */
+export function useEventRoster(eventId: string, enabled = true) {
+  return usePrivateQuery(['event-roster', eventId], () => wholeRoster(eventId), !!eventId && enabled);
+}
+
 /** HOD attendance sheet: fetch the roster and download/share it as CSV. */
 export function useDownloadRoster(eventId: string) {
   return useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc('event_roster', { p_event_id: eventId });
-      if (error) throw new Error(error.message);
-      if (!data?.length) throw new Error('roster_empty');
+      const data = await wholeRoster(eventId);
+      if (!data.length) throw new Error('roster_empty');
       await shareCsv(`edge-attendance-${eventId.slice(0, 8)}.csv`, toCsv(data));
     },
   });

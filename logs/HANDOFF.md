@@ -13,12 +13,18 @@
 
 ## Now: T59, in four pull requests
 Every hook these screens need is already in `src/lib/api/`. Copy the look from `git show af66fd0:src/components/office/<file>.tsx`, never its data. Shared page parts are now in `src/components/office/ui.tsx`.
-- **T59a: in review, draft PR 124**, branch `feat/T59a-events-new-event`. Left: read the CI result, look at the new pictures (`looks/steps-*`), one Opus review, then ask the owner before the merge.
-- **T59b: next**, branch `feat/T59b-event-people` on top of T59a. Event page and registered people (`event.tsx`, `event-people.tsx`): `useEventRegistrations`, `useExportEventRegistrations`, `useEventDayCounts`. Use `src/lib/csv.ts`, not the demo's download code.
-- **T59c** Event team (`event-team.tsx`): `useEventTeam`, `useSetEventRole`, `useSetEventHelperLimit`, `useRemoveEventHelper`.
+- **T59a: in review, draft PR 124**, branch `feat/T59a-events-new-event`. The first CI run found a crash on the event page; fixed and pushed. Left: read the new CI result, look at the pictures (`sheet-steps-*`), one Opus review, then ask the owner before the merge.
+- **T59b: in review, draft pull request** into the T59a branch, branch `feat/T59b-event-people`. Left: the same steps. After T59a is merged, point it at `main`.
+- **T59c: next.** Event team (`event-team.tsx`): `useEventTeam`, `useSetEventRole`, `useSetEventHelperLimit`, `useRemoveEventHelper`.
 - **T59d** Door and certificates (`event-door.tsx`, `event-certificates.tsx`): `useSetCertificateRule`, `useCertificateList`, `useSetCertificateDecision`. Then a migration: remove the old `create_event` (it lets faculty and admins publish anywhere, ADR-023) and log `questions_changed` for own-area events. No screen calls `create_event` after T59a.
 
-## Facts from T59a
+- **T59e** (owner chose this on 2026-12-31): "Open in Google Sheets" button next to the Excel file. One press makes a Sheet in the person's own Drive. Plan: Google sign-in in the browser with the `drive.file` permission only, then the Sheets API; no secret in the app. Get the rows from `useExportEventRegistrations`, so the export is logged. Write cells as plain text, never as formulas. Needs ADR-026 and a Google Cloud client ID that the owner creates. Check the current Google documentation first. The owner said on 2026-12-31 that they have the permission and to go ahead. Still test with one Parul staff account before release. Phone numbers stay out of the Sheet unless the person ticks "Include phone numbers".
+
+## Facts from T59a and T59b
+- The React Compiler runs in the real build but not in the unit tests. It reads `data!.id` while drawing, even when the code sits in a function that runs later. Do not use `data!.x` in such functions. Only the browser tests catch this.
+- `src/app/event/[id]/index.tsx` shows the staff page (`office/event.tsx`) on a wide screen to people with a part in the event; `?view=student` shows the student page. Complete, cancel, scan and helpers are still on the student page.
+- Labels of removed questions cannot be read from the app, so the file says "Removed question 1". Fixing that needs a database change (could go into T59d).
+- Antigravity may add tests in PRs from `test/T59a-gaps`.
 - Save order in `src/components/event-wizard.tsx`: create, days, texts, questions, submit. Days go before the texts, because changing an event's times bends its days.
 - Students answer questions in `src/components/register-questions.tsx` (moved here from T61). Staff can make short-text questions only.
 - No tests yet for: copying an old event, switching the host, the filter in `useStaffEvents`, the institute fix in `ad.tsx`.
