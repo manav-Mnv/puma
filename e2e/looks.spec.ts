@@ -314,11 +314,66 @@ test('pictures: student', async ({ browser }) => {
   await menu(browser, state, []);
 });
 
+/** Two events and a club that wait for the department admin, made by the faculty host. */
+function requests() {
+  for (const [title, days] of [['Looks Talk', 3], ['Looks Trip', 5]] as const) {
+    sql(`insert into public.events (title, description, venue, starts_at, ends_at, department_id, creator_id, creator_role, organizer_name, status)
+         select '${title} ${run}', 'A talk by our seniors.', 'Seminar Hall 2', now() + interval '${days} days',
+                now() + interval '${days} days 2 hours', id, '${facultyId}', 'faculty', 'Looks Club ${run}', 'pending'
+         from public.departments where name = 'Looks CSE' limit 1`);
+  }
+  sql(`insert into public.clubs (name, description, lead_id, status, department_id)
+       select 'Looks Robotics ${run}', 'We want to build robots.', '${facultyId}', 'pending', id
+       from public.departments where name = 'Looks CSE' limit 1`);
+}
+
+/** One request approved and one sent back on the staff page; both must stay so after a reload. */
+async function answers(browser: Browser, state: State) {
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/ad');
+  const row = (title: string) => page.getByRole('button').filter({ hasText: `${title} ${run}` });
+
+  await row('Looks Talk').click();
+  await page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, approve' }).click();
+  await expect(page.getByText(`You approved “Looks Talk ${run}”`)).toBeVisible();
+
+  await row('Looks Trip').click();
+  await page.getByRole('button', { name: 'Send back', exact: true }).click();
+  await page.getByLabel('What should they change?').fill('Add who is going with them.');
+  await page.getByRole('button', { name: 'Send back with this note' }).click();
+  await expect(page.getByText(`You sent back “Looks Trip ${run}”`)).toBeVisible();
+
+  await page.reload();
+  await settled(page);
+  await expect(row('Looks Robotics')).toBeVisible();
+  await expect(row('Looks Talk')).toHaveCount(0);
+  await expect(row('Looks Trip')).toHaveCount(0);
+  expect(sql(`select status from public.events where title = 'Looks Talk ${run}'`)).toBe('published');
+  expect(sql(`select status || ': ' || remarks from public.events where title = 'Looks Trip ${run}'`)).toBe(
+    'rejected: Add who is going with them.'
+  );
+  await context.close();
+}
+
+test('staff who do not approve are refused the approvals page', async ({ browser }) => {
+  const context = await open(browser, 'computer', faculty);
+  const page = await context.newPage();
+  for (const path of ['/ad', '/manage']) {
+    await page.goto(path);
+    await expect(page.getByText('This page is not for your role')).toBeVisible();
+  }
+  await context.close();
+});
+
 test('pictures: department admin', async ({ browser }) => {
   const { id, state } = await person(browser, 'ad', 3);
   sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1) where id = '${id}'`);
   await steps(browser, 'department-admin', { id, state });
+  requests();
   await pictures(browser, 'department-admin', ['/', '/create', '/ad', '/profile'], state);
+  await answers(browser, state);
   await menu(browser, state, [
     ['Events', '/'],
     ['Approvals', '/ad'],

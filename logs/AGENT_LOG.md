@@ -366,3 +366,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** with the owner's yes: staging rehearsal (run 53029236985), PR 128 merged as `d1875e6`, dry run (53030676663) showed only `20270111000001`, then backup and migration on the live database (53030771350), then `deploy` run again (53030663082).
 - **Evidence:** all four checks passed on `64cf25c`; deploy and smoke test passed; the live script has the certificates page and no call to `create_event`; the sign-in page opens in Chrome without errors.
 - **Not checked:** the new staff pages signed in on the live site; the camera on a real phone.
+
+### [2027-01-01] Claude Code · T60a · Approvals page built
+- **Status:** T60 split into T60a to T60e. The staff website has its own approvals page at `/ad` and `/manage` (list on the left, request on the right; approve asks first; send back needs a note). No database change.
+- **Evidence:** `tsc --noEmit` clean; jest 41 suites, 346 tests pass; `npm run lint` here reports only `no-undef` in the untouched `test/setup.js`. Database and browser tests run in GitHub CI.
+- **Not checked:** the page on the live site.
