@@ -103,7 +103,7 @@ Data model supports: **Super Admin → Admin → AD → Club Lead / Faculty → 
 | Club Lead | Request a club, request events (pending until AD approval), scan, mark complete | Analytics |
 | Admin / Super Admin | **Seeded in the DB.** Minimal admin screen (assign roles, view flagged accounts). | Full admin console, audit UI |
 
-Club Leads **cannot remove members** (kept from v2). "Report to AD" comes after the MVP.
+A club's team, and the admins above it, **can add a member by exact student or staff number and remove a member** (T62, replaces the v2 rule). The club's lead cannot be removed. "Report to AD" comes after the MVP.
 
 ## 9. Core user stories (MVP)
 - **S1. Student (Parul email):** I sign in with Google using my Parul email and I'm Verified straight away.
