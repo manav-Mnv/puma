@@ -6,11 +6,12 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` (`dfb23ea`) has T68, T58, T62 (database), the plan, **T59a to T59d** (PR 124, 126, 127, 128) and **T59e** (PR 129), all merged on 2027-01-01. The live and the staging database have every migration up to `20270111`.
+- `main` (`f922c30`) has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129) and **T60a** (PR 130), all merged on 2027-01-01. The live and the staging database have every migration up to `20270111`.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2, is split into T60a to T60e (`logs/TASKS.md`). **T60a** (approvals, PR 130, `39ce36d`): all four checks green (run 53036436053), pictures checked, Opus review done and fixed. It waits only for the owner's yes to merge. No database change. After the merge, T60b (change log and profile) starts from `main`; bring this local notes commit along.
+- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). Next is **T60b** (change log with search, and my profile) on `feat/T60b-log-profile`, then T60c to T60e (`logs/TASKS.md`).
+- **T63** (database for speakers, agenda, FAQ, contact) runs in its own chat beside T60. It has migration day `20270112` and database test `028`.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
 - **T59e** ("Open in Google Sheets", PR 129) is merged. Left: one try with a real Google account.
@@ -22,7 +23,7 @@
 - Stacked pull requests: after a squash merge, use `git merge -s ours origin/main` in the next branch, but only when it already contains the merged branch and `main` has exactly that branch's files.
 - `Fact` in `office/ui.tsx` must stand in a row (`ui.wrap`), or it leaves an empty gap.
 - Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
-- Next free ADR: 027. Next free migration day: `20270112`.
+- Next free ADR: 027. Next free migration day: `20270113` (`20270112` is reserved for T63). T60e takes database test `029` or later.
 - Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, after T60).
 - No Docker and little free memory here: use `npx jest --maxWorkers=2`. Database tests, browser tests and pictures run in GitHub CI.
 - Never merge `demo/web-redesign`. Never copy `demo.ts`, `demo-office.ts`, `sample-*.ts`, `views.tsx`, `phone.tsx`, `isDark`. Do not change what `badge.ts` draws.

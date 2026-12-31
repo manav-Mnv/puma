@@ -384,3 +384,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T60a · Checks green, waiting for the owner
 - **Evidence:** run 53036436053 on `39ce36d`: secrets, database, app and browser checks passed; approvals pictures for department admin and super admin look right in light and dark at 1280x800.
 - **Not checked:** the live site; the review fixes were not reviewed a second time.
+
+### [2027-01-01] Claude Code · T60a · Merged and live
+- **Status:** with the owner's yes, PR 130 squash-merged into `main` as `f922c30`. No database change.
+- **Evidence:** all four checks passed on `47af677` (run 53038692370); deploy passed (run 53040887264); the live script has the approvals texts.
+- **Not checked:** the approvals page signed in on the live site. In the app's built-in browser the service worker did not register ("unknown error when fetching the script"); `public/` did not change in this PR, so check it once in Chrome.
