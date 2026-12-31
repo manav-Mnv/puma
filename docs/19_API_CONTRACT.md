@@ -22,7 +22,7 @@ Event level: `club_id`, else `department_id`, else `institute_id`, else universi
 | `revoke_admin(p_scope_id bigint)` | `void` | Super admin |
 | `list_admins()` | `scope_id bigint, user_id uuid, full_name text, parul_email text, institute_id smallint, department_id smallint, scope_name text, created_at timestamptz` | Super admin |
 | `create_club(p jsonb)` with `name, description, lead, institute_id, department_id` | `clubs` row | Scope admin |
-| `create_event_draft(p jsonb)`, same keys as `create_event` plus `institute_id`; send your own `id` so a retry is safe | `events` row, status `draft` | Club team, or staff and scope admins |
+| `create_event_draft(p jsonb)`, with `title, venue, starts_at, ends_at, description?, department_id?, institute_id?, club_id?, seat_limit?`; send your own `id` so a retry is safe | `events` row, status `draft` | Club team, or staff and scope admins |
 | `submit_event(p_event_id uuid)` | `events` row, status `pending` | Organiser (`club_needs_team`, `event_in_past`) |
 | `review_event(p_event_id uuid)` | `jsonb` full event | The approver. Includes `questions` and `days`; the approver can also read `event_questions` and `event_days`. Decide with the existing `decide_request` |
 | `event_team(p_event_id uuid)` | `user_id uuid, full_name text, avatar_url text, id_ending text, role, is_team_lead boolean, added_at timestamptz` | Organiser or scope admin |
@@ -70,7 +70,7 @@ Changed: `register_for_event` raises `answers_required` for an event with requir
 ## Review fixes (20270107000001)
 
 - `register_with_answers` and `answer_event_questions` raise `answers_required` when a given required answer would be cleared (null, blank, empty list or unticked box).
-- Points are awarded only for events approved through review. Events published or completed before the migration count. `create_event` direct publishing earns none.
+- Points are awarded only for events approved through review. Events published or completed before the migration count.
 - `update_event` raises `event_in_past` only when `starts_at` changes.
 - `delete_my_account` raises `cannot_delete_account_with_records` for someone who scanned an event day.
 
@@ -87,3 +87,12 @@ Changed: `register_for_event` raises `answers_required` for an event with requir
 | `set_club_team(p_club_id uuid, p_user_id uuid, p_on_team boolean)` (changed) | `void` | A team has at most 8 people (was 5). The team keeps at least 2; an admin may go down to 1, never to 0 |
 
 New change log actions: `club_member_added`, `club_member_removed`. New notification kind: `club_member`.
+
+## T59d: door and certificates (20270111000001)
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `create_event(p jsonb)` (removed) | | Use `create_event_draft`, then `submit_event` |
+| `event_roster(p_event_id uuid)` (changed) | `full_name, student_id, parul_email, verification_status, course, year, registered_at, checked_in_at, check_in_mode`, ordered by name then person | Organiser, coordinator or scope admin (`not_event_organizer`). `parul_email, course, year, verification_status` are null unless the caller is an organiser or scope admin, so a coordinator gets none of them. Safe to read in pages |
+| `set_event_questions` (changed) | set of `event_questions` | A real change on an event published in the creator's own area is logged as `questions_changed` too. Nobody is notified as approver, because nobody approved it |
+

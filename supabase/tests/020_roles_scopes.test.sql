@@ -131,10 +131,12 @@ set local role authenticated;
 -- Approval by level
 -- ---------------------------------------------------------------------------
 select pg_temp.act_as('02');
-select public.create_event(pg_temp.ev('Alpha Meet', jsonb_build_object('club_id', pg_temp.club('Alpha Club'))));
+select public.create_event_draft(pg_temp.ev('Alpha Meet', jsonb_build_object('club_id', pg_temp.club('Alpha Club'))));
+select public.submit_event(pg_temp.event('Alpha Meet'));
 select pg_temp.act_as('04');
-select is((public.create_event(pg_temp.ev('Inst Meet', jsonb_build_object('club_id', pg_temp.club('Inst Club'))))).institute_id,
+select is((public.create_event_draft(pg_temp.ev('Inst Meet', jsonb_build_object('club_id', pg_temp.club('Inst Club'))))).institute_id,
   1::smallint, 'An institute club event belongs to the institute');
+select public.submit_event(pg_temp.event('Inst Meet'));
 select pg_temp.act_as('f1');
 select public.create_event_draft(pg_temp.ev('Uni Talk'));
 select public.submit_event(pg_temp.event('Uni Talk'));

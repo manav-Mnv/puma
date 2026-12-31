@@ -28,9 +28,10 @@ create function pg_temp.event(n text) returns uuid language sql security definer
 create function pg_temp.role_of(k text) returns text language sql security definer as $$ select role::text from public.profiles where id = pg_temp.pid(k) $$;
 create function pg_temp.log_count(a text) returns int language sql security definer as $$ select count(*)::int from public.change_log where action = a $$;
 create function pg_temp.new_event(t text, c text) returns text language sql as $$
-  select (public.create_event(jsonb_build_object('title', t, 'venue', 'Lab 1', 'starts_at', now() + interval '1 day',
+  select public.create_event_draft(jsonb_build_object('title', t, 'venue', 'Lab 1', 'starts_at', now() + interval '1 day',
     'ends_at', now() + interval '1 day 2 hours', 'club_id', pg_temp.club(c),
-    'department_id', pg_temp.dept('Mechanical')))).status::text;
+    'department_id', pg_temp.dept('Mechanical')));
+  select (public.submit_event(pg_temp.event(t))).status::text;
 $$;
 -- The app has no request form since T40, but requests sent before it still have to be decided.
 create function pg_temp.request_club(n text, d text, dept smallint default null) returns void language sql security definer as $$

@@ -38,7 +38,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","r
 select lives_ok($$ select pg_temp.request_club('Swift Coding Club', 'iOS dev at Parul', (select id from public.departments where name = 'CSE')) $$, 'Student can request a club');
 select throws_ok($$ select pg_temp.request_club('Swift Coding Club', 'dup') $$, '23505', null, 'Club names are unique');
 select throws_ok($$ select * from public.review_queue() $$, '42501', 'not_reviewer', 'Students cannot see the review queue');
-select throws_ok($$ select public.create_event(jsonb_build_object('title','Meetup','venue','Lab 1',
+select throws_ok($$ select public.create_event_draft(jsonb_build_object('title','Meetup','venue','Lab 1',
   'starts_at', now() + interval '1 day', 'ends_at', now() + interval '1 day 2 hours',
   'club_id', (select id from public.clubs limit 1))) $$, '42501', 'not_club_team', 'Pending club cannot host events');
 
@@ -59,9 +59,11 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 select is((select role::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'), 'club_lead',
   'Requester becomes Club Lead');
-select is((public.create_event(jsonb_build_object('title','Swift Meetup','venue','Lab 1',
+select public.create_event_draft(jsonb_build_object('id', '00000000-0000-0000-0000-0000000000e7',
+  'title','Swift Meetup','venue','Lab 1',
   'starts_at', now() + interval '1 day', 'ends_at', now() + interval '1 day 2 hours',
-  'club_id', (select id from public.clubs limit 1)))).status::text, 'pending', 'Club event waits for approval');
+  'club_id', (select id from public.clubs limit 1)));
+select is((public.submit_event('00000000-0000-0000-0000-0000000000e7')).status::text, 'pending', 'Club event waits for approval');
 
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000ad","role":"authenticated"}';
 select lives_ok($$ select public.decide_request('event', (select id from public.review_queue() limit 1), true) $$,

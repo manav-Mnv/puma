@@ -33,26 +33,32 @@ select throws_ok(
 -- Students cannot create events or set roles ----------------------------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 select throws_ok(
-  $$ select public.create_event(jsonb_build_object('title','Hack Night','venue','Lab 4',
+  $$ select public.create_event_draft(jsonb_build_object('title','Hack Night','venue','Lab 4',
        'starts_at', now() + interval '1 day', 'ends_at', now() + interval '1 day 3 hours')) $$,
   '42501', 'not_allowed_to_create_events', 'Students cannot create events');
 select throws_ok(
   $$ select public.set_role('00000000-0000-0000-0000-0000000000b1', 'admin') $$,
   '42501', 'not_allowed_to_set_role', 'Students cannot change roles');
 
--- Faculty creates a verified, published event ---------------------------
+-- Faculty creates a draft and sends it for approval ---------------------
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 select lives_ok(
-  $$ select public.create_event(jsonb_build_object('title','Swift Workshop','venue','Seminar Hall 2',
+  $$ select public.create_event_draft(jsonb_build_object('title','Swift Workshop','venue','Seminar Hall 2',
        'description','Intro to SwiftUI',
        'starts_at', now() + interval '2 days', 'ends_at', now() + interval '2 days 2 hours')) $$,
   'Faculty can create an event');
+select public.submit_event((select id from public.event_feed where title = 'Swift Workshop'));
 select is(
   (select status::text || '/' || is_verified::text || '/' || organizer_name
      from public.event_feed where title = 'Swift Workshop'),
-  'published/true/Prof. Mehta', 'Faculty event is published, verified, with organizer name');
+  'pending/false/Prof. Mehta', 'Faculty event waits for approval, with organizer name');
+-- Made live directly, as create_event used to leave it. Approval itself is tested in 020.
+reset role;
+update public.events set status = 'published', is_verified = true where title = 'Swift Workshop';
+set local role authenticated;
+
 select throws_ok(
-  $$ select public.create_event(jsonb_build_object('title','Bad','venue','X',
+  $$ select public.create_event_draft(jsonb_build_object('title','Bad','venue','X',
        'starts_at', now() + interval '2 days', 'ends_at', now() + interval '1 day')) $$,
   '22023', 'invalid_event', 'End before start is rejected');
 select throws_ok(
