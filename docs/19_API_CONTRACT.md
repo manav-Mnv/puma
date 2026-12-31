@@ -47,6 +47,8 @@ Changed: `check_in_by_ticket` and `self_check_in` record the day and add `day_no
 
 ## T49: questions, guests, sign-up
 
+Until the Parul email is verified, a student account is treated as a guest (`20270108000001`): registering for an event without `guests_allowed` returns `guests_not_allowed`, and no points are awarded.
+
 Columns added: `events.guests_allowed`, `events.late_registration`; profile `gender`, `programme_years`, `home_department_id`, `batch`, `is_guest`, `guest_college`. Question kinds: `short_text`, `long_text`, `single_choice`, `multiple_choice`, `checkbox`, `link`.
 
 | Function and inputs | Returns | Who and notes |

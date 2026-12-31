@@ -1,7 +1,9 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
+import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useMyProfile } from '@/lib/api/profile';
+import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
 
 export type AppRole = Database['public']['Enums']['app_role'];
@@ -14,15 +16,11 @@ export function useIsAdmin() {
 
 export function useAdminFindProfiles(query: string) {
   const term = query.trim();
-  return useQuery({
-    queryKey: ['admin-profiles', term],
-    enabled: term.length >= 3,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('admin_find_profiles', { p_query: term });
-      if (error) throw new Error(error.message);
-      return data;
-    },
-  });
+  return usePrivateQuery(
+    ['admin-profiles', term],
+    () => unwrap(supabase.rpc('admin_find_profiles', { p_query: term })),
+    term.length >= 3,
+  );
 }
 
 export function useSetRole() {
@@ -37,7 +35,19 @@ export function useSetRole() {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-profiles'] }),
+    onSuccess: (_, { userId }) =>
+      invalidate(
+        queryClient,
+        ['admin-profiles'],
+        ['admin-scopes'],
+        ['my-roles'],
+        ['admin-departments'],
+        ['admin-institutes'],
+        ['scope-admin'],
+        ['review-queue'],
+        ['profile', userId],
+        ['change-log'],
+      ),
   });
 }
 
@@ -61,10 +71,15 @@ export function useUpdateStudentId() {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
-      queryClient.invalidateQueries({ queryKey: ['change-log'] });
-    },
+    onSuccess: (_, { userId }) =>
+      invalidate(
+        queryClient,
+        ['admin-profiles'],
+        ['profile', userId],
+        ['event-registrations'],
+        ['certificate-list'],
+        ['change-log'],
+      ),
   });
 }
 
@@ -100,9 +115,14 @@ const LOG_PAGE = 50;
 
 /** Super Admin only: who changed what, newest first. */
 export function useChangeLog(enabled: boolean) {
-  return useInfiniteQuery({
-    queryKey: ['change-log'],
-    enabled,
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const active = !!userId && enabled;
+  const query = useInfiniteQuery({
+    queryKey: ['change-log', userId],
+    enabled: active,
+    retry: false,
+    gcTime: 0,
     initialPageParam: undefined as number | undefined,
     queryFn: async ({ pageParam }) => {
       const { data, error } = await supabase.rpc('read_change_log', { p_before: pageParam, p_limit: LOG_PAGE });
@@ -111,4 +131,5 @@ export function useChangeLog(enabled: boolean) {
     },
     getNextPageParam: (page) => (page.length === LOG_PAGE ? page[page.length - 1].id : undefined),
   });
+  return active && !query.isError ? query : { ...query, data: undefined };
 }
