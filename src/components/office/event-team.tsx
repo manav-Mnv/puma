@@ -1,9 +1,9 @@
 // The organisers, coordinators and volunteers of one event. The database enforces who may change what.
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Ask, Empty, Line, Panel, ui } from './ui';
+import { Ask, Empty, Line, Panel, ui, useSaving } from './ui';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
@@ -24,28 +24,6 @@ type Member = NonNullable<ReturnType<typeof useEventTeam>['data']>[number];
 type Form = 'helper' | 'organiser' | 'limit';
 
 const roleName = (role: Member['role']) => strings.office.roles[role === 'event_admin' ? 'organiser' : role];
-
-/** One save at a time; a failure stays on screen and leaves the typed text alone. */
-function useSaving() {
-  const running = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  async function run(work: () => Promise<void>) {
-    if (running.current) return;
-    running.current = true;
-    setBusy(true);
-    setProblem(null);
-    try {
-      await work();
-    } catch (error) {
-      setProblem(errorMessage(error));
-    } finally {
-      running.current = false;
-      setBusy(false);
-    }
-  }
-  return { busy, problem, setProblem, run };
-}
 
 export function Team({ event: e, runs, areaAdmin }: { event: FeedEvent; runs: boolean; areaAdmin: boolean }) {
   const id = e.id!;

@@ -318,7 +318,7 @@ it('lets signed-out visitors read event days and questions and guards empty pend
 
 it('manages scoped roles, event days, questions, options, and certificate decisions', async () => {
   mockUser = 'super-admin';
-  mockRpc.mockImplementation(async (name: string) => {
+  const answer = async (name: string) => {
     switch (name) {
       case 'my_roles':
         return ok([{ role: 'super_admin', scope_type: 'university', scope_id: null, scope_name: 'University', is_team_lead: false }]);
@@ -350,7 +350,9 @@ it('manages scoped roles, event days, questions, options, and certificate decisi
       default:
         throw new Error(name);
     }
-  });
+  };
+  // The certificate list is read in ranges, so its call answers with range().
+  mockRpc.mockImplementation((name: string) => (name === 'certificate_list' ? { range: () => answer(name) } : answer(name)));
 
   const { result } = await renderHook(() => ({
     roles: useMyRoles().data,

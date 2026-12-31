@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CertificateDecision, DayInput } from './platform.types';
-import { invalidate, unwrap, usePrivateQuery } from './private-query';
+import { allRows, invalidate, unwrap, usePrivateQuery } from './private-query';
 import { useSession } from './session';
 
 import { supabase } from '@/lib/supabase';
@@ -41,8 +41,12 @@ export function useSetCertificateRule(eventId: string) {
 }
 
 export function useCertificateList(eventId: string, enabled = true) {
+  // Ordered by name and user ID in the database, so the pages line up.
   return usePrivateQuery(['certificate-list', eventId], () =>
-    unwrap(supabase.rpc('certificate_list', { p_event_id: eventId })), !!eventId && enabled);
+    allRows(
+      (from, to) => supabase.rpc('certificate_list', { p_event_id: eventId }).range(from, to),
+      (_, last) => last.length === 1000,
+    ), !!eventId && enabled);
 }
 
 export function useSetCertificateDecision(eventId: string) {

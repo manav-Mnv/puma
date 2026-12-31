@@ -278,6 +278,30 @@ test('pictures: staff event team', async ({ browser }) => {
   });
 });
 
+test('pictures: staff event door', async ({ browser }) => {
+  await pictures(browser, 'staff-door', [`/event/${event}`], faculty, async (page) => {
+    // Only the computer's staff page has parts to pick.
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    await page.getByRole('radio', { name: 'Check-in' }).click();
+    await expect(page.getByLabel('Or type the ticket code')).toBeVisible();
+    await page.getByRole('button', { name: 'Check in', exact: true }).scrollIntoViewIfNeeded();
+  });
+});
+
+test('pictures: staff event certificates', async ({ browser }) => {
+  // Everyone registered so far came, so the list has names on it.
+  sql(`insert into public.attendance (registration_id, mode, scanned_by)
+       select id, 'scan', '${facultyId}' from public.registrations where event_id = '${event}'
+       on conflict (registration_id) do nothing`);
+  await pictures(browser, 'staff-certificates', [`/event/${event}`], faculty, async (page) => {
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    await page.getByRole('radio', { name: 'Certificates' }).click();
+    await expect(page.getByText('Who gets a certificate?').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Hold back / }).first()).toBeVisible();
+    await page.getByRole('button', { name: /^Hold back / }).last().scrollIntoViewIfNeeded();
+  });
+});
+
 test('pictures: student', async ({ browser }) => {
   const { id, state } = await person(browser, 'student', 2);
   sql(`insert into public.registrations (event_id, user_id) values ('${event}', '${id}')`);

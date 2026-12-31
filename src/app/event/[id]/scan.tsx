@@ -1,71 +1,28 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Motion } from '@/components/motion';
-import { QrCamera } from '@/components/qr-camera';
+import { ScanInput } from '@/components/scan-input';
 import { Notice, Screen } from '@/components/screen';
 import { Tag } from '@/components/tag';
-import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Paint, Spacing } from '@/constants/theme';
+import { useScanner, type ScanOutcome } from '@/hooks/use-scanner';
 import { useEvent } from '@/lib/api/events';
-import { useCheckedInCount, useCheckIn, type ScanResult } from '@/lib/api/tickets';
-import { buzz } from '@/lib/haptics';
+import { useCheckedInCount } from '@/lib/api/tickets';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.scan;
-const TICKET_PREFIX = 'edge:ticket:';
-
-type Outcome = { kind: 'result'; result: ScanResult } | { kind: 'error'; message: string };
 
 export default function ScanScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const event = useEvent(id);
   const count = useCheckedInCount(id);
-  const checkIn = useCheckIn(id);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [manualCode, setManualCode] = useState('');
-  const [revoked, setRevoked] = useState(false);
-  // Camera fires many events per second for the same code; only handle one at a time.
-  const busy = useRef(false);
-  const accessLost = revoked || (count.error instanceof Error && count.error.message === 'not_event_organizer');
-
-  function finish(next: Outcome) {
-    buzz(next.kind === 'error' ? 'error' : next.result.status === 'ok' ? 'success' : 'warning');
-    setOutcome(next);
-  }
-
-  function submit(code: string) {
-    if (busy.current) return;
-    busy.current = true;
-    checkIn.mutate(code, {
-      onSuccess: (result) => finish({ kind: 'result', result }),
-      onError: (error) => {
-        if (error instanceof Error && error.message === 'not_event_organizer') {
-          setRevoked(true);
-          buzz('error');
-          return;
-        }
-        finish({ kind: 'error', message: errorMessage(error) });
-      },
-    });
-  }
-
-  function onCode(data: string) {
-    if (busy.current || outcome) return;
-    if (data.toLowerCase().startsWith(TICKET_PREFIX)) return submit(data);
-    busy.current = true;
-    finish({ kind: 'error', message: t.notTicket });
-  }
-
-  function next() {
-    setOutcome(null);
-    setManualCode('');
-    busy.current = false;
-  }
+  const scanner = useScanner(id);
+  const { outcome, next } = scanner;
+  const accessLost = scanner.revoked || (count.error instanceof Error && count.error.message === 'not_event_organizer');
 
   return (
     <Screen
@@ -86,24 +43,7 @@ export default function ScanScreen() {
       ) : outcome ? (
         <OutcomeCard outcome={outcome} onNext={next} />
       ) : (
-        <>
-          <QrCamera reason={t.permissionNeeded} onCode={onCode} />
-          <TextField
-            label={t.manualLabel}
-            value={manualCode}
-            onChangeText={setManualCode}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onSubmitEditing={() => manualCode.trim() && submit(manualCode.trim())}
-          />
-          <Button
-            label={t.manualSubmit}
-            variant="secondary"
-            disabled={!manualCode.trim()}
-            loading={checkIn.isPending}
-            onPress={() => submit(manualCode.trim())}
-          />
-        </>
+        <ScanInput scanner={scanner} />
       )}
     </Screen>
   );
@@ -116,11 +56,11 @@ const FACE = {
 } as const;
 
 /** Colour of the whole screen after a scan: green in, yellow already in, red no. */
-const lookOf = (outcome: Outcome) =>
+const lookOf = (outcome: ScanOutcome) =>
   outcome.kind === 'error' ? 'no' : outcome.result.status === 'ok' ? 'yes' : 'day';
 
 /** Large and unmistakable: read at arm's length, in a queue, in the dark. */
-function OutcomeCard({ outcome, onNext }: { outcome: Outcome; onNext: () => void }) {
+function OutcomeCard({ outcome, onNext }: { outcome: ScanOutcome; onNext: () => void }) {
   const title =
     outcome.kind === 'error' ? `✕ ${outcome.message}` : outcome.result.status === 'ok' ? `✓ ${t.ok}` : `⚠ ${t.already}`;
 

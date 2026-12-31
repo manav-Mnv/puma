@@ -330,3 +330,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Done:** staff event page on a wide screen; list with search, details and answers for organisers and scope admins; short list without contacts for coordinators; CSV file for Excel, made only when the button is pressed. Cells that start like a formula are made safe, also in the attendance file.
 - **Evidence:** run by the Manager: typecheck and lint exit 0, 261 app tests in 32 suites passed.
 - **Not checked yet:** browser tests, pictures, a real browser, phones, opening the file in Excel.
+
+### [2027-01-01] Claude Code (Sonnet builders, Manager check) · T59c, T59d · Event team, check-in, certificates, database clean-up
+- **Status:** In review (stacked on T59b)
+- **T59c:** organisers, coordinators and volunteers on the staff event page, with the helper limit.
+- **T59d screens:** Check-in (camera or typed code, shares its logic with the phone scanner) and Certificates (rule, hold back, give, undo, finish). Organisers change; area admins only look.
+- **T59d database:** migration `20270111000001` removes `create_event`, gives coordinators a shorter list, and logs changed questions on own-area events. T59a must be live before it runs.
+- **Also:** the browser test's student ID uses digits of the time; before, a second try could get the same ID.
+- **Not checked yet:** the SQL, browser tests and pictures (they run in CI), a real camera.

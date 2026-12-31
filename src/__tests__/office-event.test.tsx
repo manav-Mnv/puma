@@ -156,7 +156,7 @@ test('the runner sees the event, the list, details and the download', async () =
   await fireEvent.press(screen.getByRole('button', { name: 'Details of Student 1' }));
   expect(screen.getByText('9876543210')).toBeTruthy();
   expect(screen.getByText('A; B')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: 'Check-in, helpers and finish' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Cancel the event and more' }));
   expect(mockPush).toHaveBeenCalledWith('/event/evt-1?view=student');
   expect(mockExport).not.toHaveBeenCalled();
 });
