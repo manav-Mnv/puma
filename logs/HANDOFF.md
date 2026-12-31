@@ -18,6 +18,8 @@ Every hook these screens need is already in `src/lib/api/`. Copy the look from `
 - **T59c: next.** Event team (`event-team.tsx`): `useEventTeam`, `useSetEventRole`, `useSetEventHelperLimit`, `useRemoveEventHelper`.
 - **T59d** Door and certificates (`event-door.tsx`, `event-certificates.tsx`): `useSetCertificateRule`, `useCertificateList`, `useSetCertificateDecision`. Then a migration: remove the old `create_event` (it lets faculty and admins publish anywhere, ADR-023) and log `questions_changed` for own-area events. No screen calls `create_event` after T59a.
 
+- **T59e** (owner chose this on 2026-12-31): "Open in Google Sheets" button next to the Excel file. One press makes a Sheet in the person's own Drive. Plan: Google sign-in in the browser with the `drive.file` permission only, then the Sheets API; no secret in the app. Get the rows from `useExportEventRegistrations`, so the export is logged. Write cells as plain text, never as formulas. Needs ADR-026 and a Google Cloud client ID that the owner creates. Check the current Google documentation first.
+
 ## Facts from T59a and T59b
 - The React Compiler runs in the real build but not in the unit tests. It reads `data!.id` while drawing, even when the code sits in a function that runs later. Do not use `data!.x` in such functions. Only the browser tests catch this.
 - `src/app/event/[id]/index.tsx` shows the staff page (`office/event.tsx`) on a wide screen to people with a part in the event; `?view=student` shows the student page. Complete, cancel, scan and helpers are still on the student page.
