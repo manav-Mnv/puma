@@ -25,4 +25,8 @@ jobs:
           url=$(sed 's/:\[YOUR-PASSWORD\]//' supabase/.temp/pooler-url)
           case "$url" in *"$PROJECT_REF"*) ;; *) echo "::error::Pooler URL is not for staging."; exit 1;; esac
           phase=$(cat staging/phase)
-          psql "$url" -v ON_ERROR_STOP=1 -f "staging/$phase.sql"
+          if [ "$phase" != wipe ]; then psql "$url" -v ON_ERROR_STOP=1 -f "staging/$phase.sql"; exit; fi
+          other=$(psql "$url" -tAc "select count(*) from auth.users where id::text not like '5eed0000-%'")
+          [ "$other" = 0 ] || { echo "::error::$other accounts are not from the seed. Not wiping."; exit 1; }
+          SUPABASE_DB_PASSWORD="$PGPASSWORD" supabase db reset --linked --no-seed --yes
+          psql "$url" -tAc "select 'after users=' || (select count(*) from auth.users) || ' events=' || (select count(*) from public.events) || ' migrations=' || (select count(*) from supabase_migrations.schema_migrations)"
