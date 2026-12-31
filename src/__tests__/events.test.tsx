@@ -405,7 +405,7 @@ describe('event questions', () => {
     await render(<EventDetailScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'I’m going' }));
     expect(
-      screen.getAllByText('This event is for verified Parul students. Link your Parul email in Profile to register.').length,
+      screen.getAllByText('This event is for verified Parul students. If you have a Parul email, link it in Profile.').length,
     ).toBeGreaterThan(0);
   });
 
