@@ -99,7 +99,7 @@ Replaces the screen work of T50 and T51.
 | T59b | Staff: event page, registered people, Excel file | Done (PR 126, merged 2027-01-01) | Same; refused without the right role |
 | T59c | Staff: name the organiser, helpers, helper limit | Done (PR 127, merged 2027-01-01) | An organiser cannot name another organiser |
 | T59d | Staff: door, certificates; remove the old `create_event` | Done (PR 128, live 2027-01-01) | Same; database tests for the removal |
-| T59e | Staff: "Open in Google Sheets" button on the registered people list (ADR-026) | Done (PR 129, merged 2027-01-01) | One press opens a new Sheet in the person's own Google Drive; refused without the right role; every export is logged |
+| T59e | Staff: "Open in Google Sheets" button on the registered people list (ADR-026) | PR 129 live; table design in review (PR 131) | One press opens a new Sheet in the person's own Google Drive; refused without the right role; every export is logged |
 | T60 | Staff: approvals, clubs, people, numbers, change log, profile (split into T60a to T60e) | In progress | Same |
 | T60a | Staff: approvals (list on the left, the request on the right; approve or send back with a note) | In progress | Saves and survives a reload; refused without the right role |
 | T60b | Staff: change log with search, and my profile | Backlog | Only the Super Admin reads the log; light and dark look right |

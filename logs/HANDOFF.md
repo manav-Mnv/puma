@@ -13,7 +13,7 @@
 - **T60**, staff screens 2, is split into T60a to T60e (`logs/TASKS.md`). **T60a** (approvals, PR 130, `39ce36d`): all four checks green (run 53036436053), pictures checked, Opus review done and fixed. It waits only for the owner's yes to merge. No database change. After the merge, T60b (change log and profile) starts from `main`; bring this local notes commit along.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
-- **T59e** ("Open in Google Sheets", PR 129) is merged. Left: one try with a real Google account.
+- **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. Follow-up PR 131 (column order and table design) waits for the owner's yes to merge.
 
 ## Facts to know
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.

@@ -384,3 +384,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T60a · Checks green, waiting for the owner
 - **Evidence:** run 53036436053 on `39ce36d`: secrets, database, app and browser checks passed; approvals pictures for department admin and super admin look right in light and dark at 1280x800.
 - **Not checked:** the live site; the review fixes were not reviewed a second time.
+
+### [2027-01-01] Claude Code · T59e · PR 129 live; sheet table design
+- PR 129 squash-merged into `main` as `dfb23ea` with the owner's yes; deploy passed (run 53036797075). The owner made a sheet on the live site.
+- Then built: own column order and a table design for the Sheet. No database change.
