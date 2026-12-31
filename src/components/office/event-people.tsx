@@ -272,12 +272,17 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
   const running = useRef(false);
   const [busy, setBusy] = useState<'file' | 'sheet' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{ url: string; opened: boolean } | null>(null);
+  const [googleLoaded, setGoogleLoaded] = useState(false);
   const [phones, setPhones] = useState(false);
   const web = Platform.OS === 'web';
   // Google's script has to be there before the press, or the browser blocks its window.
+  // A failed load still enables the button: the press says so and tries again.
   useEffect(() => {
-    if (web) loadGoogle().catch(() => {});
+    if (web)
+      loadGoogle()
+        .catch(() => {})
+        .finally(() => setGoogleLoaded(true));
   }, [web]);
 
   /** The rows both buttons use, or nothing when there is nobody. */
@@ -330,8 +335,7 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
         const rows = await fetchRows(phones);
         if (!rows) return;
         const url = await createSheet(token, t.sheetTitle(title, toIstParts(new Date().toISOString()).date), rows);
-        setSheet(url);
-        openInNewTab(url);
+        setSheet({ url, opened: openInNewTab(url) });
       },
       t.sheetProblem.failed,
     );
@@ -352,20 +356,27 @@ function Download({ eventId, title, questions }: { eventId: string; title: strin
             label={t.sheet}
             variant="secondary"
             loading={busy === 'sheet'}
-            disabled={!questions.data || busy === 'file'}
+            disabled={!questions.data || !googleLoaded || busy === 'file'}
             onPress={() => void toSheet()}
           />
         ) : null}
       </View>
-      {web ? <Checkbox label={t.sheetPhones} checked={phones} onChange={setPhones} /> : null}
+      {web ? (
+        <Checkbox
+          label={t.sheetPhones}
+          checked={phones}
+          // The sheet being made already has its choice, so the tick must not move until it is done.
+          onChange={(next) => (running.current ? undefined : setPhones(next))}
+        />
+      ) : null}
       {/* Without the questions the file would have no answer columns. */}
       {questions.error && !questions.data ? <Failed error={questions.error} onRetry={() => void questions.refetch()} /> : null}
       {problem ? <Notice tone="danger">{problem}</Notice> : null}
       {sheet ? (
         <>
-          <Notice tone="success">{t.sheetReady}</Notice>
-          {/* The browser may have blocked the new tab; a fresh press always opens it. */}
-          <Button label={t.sheetOpen} variant="secondary" style={styles.left} onPress={() => openInNewTab(sheet)} />
+          <Notice tone="success">{sheet.opened ? t.sheetReady : t.sheetBlocked}</Notice>
+          {/* A fresh press is allowed to open a tab even when the first one was blocked. */}
+          <Button label={t.sheetOpen} variant="secondary" style={styles.left} onPress={() => openInNewTab(sheet.url)} />
         </>
       ) : null}
     </>

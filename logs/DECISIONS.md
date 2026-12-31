@@ -165,7 +165,7 @@ After the second reviews: an old Admin cannot change the role of an institute Ad
 
 ## ADR-026 (2027-01-01): "Open in Google Sheets" from the browser
 - **Status:** Accepted by the project owner on 2026-12-31 (task T59e).
-- **What:** on the staff event page, one press makes a new Sheet with the registered people in the person's own Google Drive. Website only.
+- **What:** on the staff event page, one press makes a new Sheet with the registered people in the person's own Google Drive. Website only. The browser may block the new tab after Google's window; the page then says so and shows an "Open the sheet" button.
 - **How:** Google Identity Services token flow in the browser, then the Sheets API (`spreadsheets.create`). The only permission asked is `drive.file` (files this app creates). No client secret and no server code. The client ID is public and sits in `src/lib/google-sheets.ts`. No paid service.
 - **Data:** nothing about the Google account is stored on our side. The access token is used for one export and is not saved.
 - **Access and log:** the rows come from `export_event_registrations`, the same call as the Excel file, so the database checks the role and logs every export. The log does not say whether it became a file or a Sheet.

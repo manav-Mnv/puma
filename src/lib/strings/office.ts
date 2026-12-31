@@ -126,6 +126,7 @@ export const office = {
     sheetPhones: 'Include phone numbers in the Google Sheet',
     sheetTitle: (title: string, date: string) => `EDGE people: ${title} (${date})`,
     sheetReady: 'The new sheet is in your Google Drive.',
+    sheetBlocked: 'The new sheet is in your Google Drive. Your browser blocked the new tab, so press "Open the sheet".',
     sheetOpen: 'Open the sheet',
     sheetProblem: {
       unreachable: 'Google could not be reached. Check your internet connection or ad blocker, then try again.',

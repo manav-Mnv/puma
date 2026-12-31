@@ -332,6 +332,7 @@ describe('Open in Google Sheets', () => {
     jest.replaceProperty(Platform, 'OS', 'web');
     (askGoogle as jest.Mock).mockResolvedValue('token-1');
     (createSheet as jest.Mock).mockResolvedValue(url);
+    (openInNewTab as jest.Mock).mockReturnValue(true);
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -350,6 +351,28 @@ describe('Open in Google Sheets', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }));
     expect(openInNewTab).toHaveBeenCalledTimes(2);
     expect(shareCsv).not.toHaveBeenCalled();
+  });
+
+  test('a blocked tab is said, and the button still opens the sheet', async () => {
+    (openInNewTab as jest.Mock).mockReturnValue(false);
+    await show();
+    await press();
+    expect(screen.getByText(/Your browser blocked the new tab/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the sheet' }));
+    expect(openInNewTab).toHaveBeenLastCalledWith(url);
+  });
+
+  test('the phone tick cannot move while the sheet is being made', async () => {
+    let allow: (token: string) => void = () => {};
+    (askGoogle as jest.Mock).mockReturnValue(new Promise((resolve) => (allow = resolve)));
+    await show();
+    const tick = () => screen.getByRole('checkbox', { name: 'Include phone numbers in the Google Sheet' });
+    await fireEvent.press(tick());
+    await press();
+    await fireEvent.press(tick());
+    expect(tick().props.accessibilityState).toMatchObject({ checked: true });
+    await act(async () => allow('token-1'));
+    expect(rows()[0].Phone).toBe('9876543210');
   });
 
   test('phone numbers go in only when ticked, and the Excel file keeps them', async () => {

@@ -364,4 +364,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2027-01-01] Claude Code · T59e · "Open in Google Sheets" built
 - **Built:** button on the staff list of registered people (website only), `src/lib/google-sheets.ts`, ADR-026. Phone numbers go in only when ticked.
-- **Evidence:** 355 app tests in 41 suites and typecheck pass locally. Not tried with a real Google account.
+- **Evidence:** 357 app tests in 41 suites and typecheck pass locally after the Opus review fixes; the review found nothing that blocks. Not tried with a real Google account.
