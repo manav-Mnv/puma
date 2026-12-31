@@ -26,10 +26,10 @@ export function BackButton({ backTo = '/' }: { backTo?: Href }) {
 
 type ScreenProps = PropsWithChildren<{ title: string; backTo?: Href; width?: number; look?: keyof typeof Themes }>;
 
-/** Standard stack screen: back button, title, scrollable column. `look` recolours all of it. */
-export function Screen({ title, backTo = '/profile', width = ReadingWidth, look = 'day', children }: ScreenProps) {
+/** Standard stack screen: back button, title, scrollable column. `look` fixes its colours, in dark mode too. */
+export function Screen({ title, backTo = '/profile', width = ReadingWidth, look, children }: ScreenProps) {
   return (
-    <ThemeScope value={look === 'day' ? null : Themes[look]}>
+    <ThemeScope value={look ? Themes[look] : null}>
     <ThemedView style={styles.flex}>
       <SafeAreaView style={styles.flex}>
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

@@ -19,7 +19,7 @@ export function TextField({ label, hideLabel, icon, hint, style, onFocus, onBlur
       <View
         style={[
           styles.box,
-          { backgroundColor: theme.card, borderColor: focused ? theme.ink : theme.card },
+          { backgroundColor: theme.card, borderColor: focused ? theme.ink : theme.fieldBorder },
         ]}>
         {icon ? <Icon name={icon} size={20} color={theme.ink} /> : null}
         <TextInput

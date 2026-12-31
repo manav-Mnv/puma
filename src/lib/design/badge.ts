@@ -119,7 +119,7 @@ function hash(text: string): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 const clean = (title: string) => title.trim().replace(/\s+/g, ' ').toLowerCase();
-const inkOn = (fill: string) => (fill === WHITE || fill === PINK ? INK : fill === INK ? PINK : WHITE);
+export const inkOn = (fill: string) => (fill === WHITE || fill === PINK ? INK : fill === INK ? PINK : WHITE);
 
 /** The badge for an event, a club or a person. Same text, same badge. */
 export function badgeFor(title: string, kind: 'topic' | 'person' = 'topic'): Badge {
