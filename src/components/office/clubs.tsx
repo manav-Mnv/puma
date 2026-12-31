@@ -88,7 +88,7 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
             style={styles.left}
             onPress={() => {
               void clubs.refetch();
-              void events.refetch?.();
+              void events.refetch();
             }}
           />
         </>
@@ -191,16 +191,19 @@ function Row({ club, place, next }: { club: Club; place?: string; next: string |
 function AddClub({ onClose, onAdded }: { onClose: () => void; onAdded: (name: string) => void }) {
   const access = usePortalAccess();
 
-  if (access.scopeError) {
-    return (
-      <>
-        <Notice tone="danger">{errorMessage(access.scopeError)}</Notice>
-        <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void access.refetchScopes?.()} />
-      </>
-    );
-  }
   if (access.needsDepartment) return <Notice tone="warning">{strings.addClub.needsDepartment}</Notice>;
-  return <AddForm access={access} onClose={onClose} onAdded={onAdded} />;
+  // The form stays while a failed check is shown, so typed text is not lost.
+  return (
+    <>
+      {access.scopeError ? (
+        <>
+          <Notice tone="danger">{errorMessage(access.scopeError)}</Notice>
+          <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void access.refetchScopes?.()} />
+        </>
+      ) : null}
+      <AddForm access={access} onClose={onClose} onAdded={onAdded} />
+    </>
+  );
 }
 
 type FormProps = { access: ReturnType<typeof usePortalAccess>; onClose: () => void; onAdded: (name: string) => void };

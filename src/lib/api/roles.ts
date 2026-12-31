@@ -65,6 +65,8 @@ export function useRevokeAdmin() {
 export function useCreateClub() {
   const client = useQueryClient();
   return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
     mutationFn: (input: ClubInput) => unwrap(supabase.rpc('create_club', { p: input })),
     onSuccess: () => invalidate(client, ['clubs'], ['my-roles'], ['change-log']),
   });

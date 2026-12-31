@@ -50,9 +50,14 @@ export function OfficeClub() {
           <Notice tone="danger">{strings.office.event.offline}</Notice>
         ) : clubs.isPending ? (
           <SkeletonList rows={3} />
+        ) : clubs.error ? (
+          <Notice tone="danger">{errorMessage(clubs.error)}</Notice>
         ) : (
-          <Notice>{clubs.error ? errorMessage(clubs.error) : strings.clubs.notFound}</Notice>
+          <Notice>{strings.clubs.notFound}</Notice>
         )}
+        {offline || clubs.error ? (
+          <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void clubs.refetch()} />
+        ) : null}
       </Page>
     );
   }
@@ -70,6 +75,8 @@ function ClubPage({ club }: { club: Club }) {
   const { isAdmin } = usePortalAccess();
   // A department or institute admin runs the clubs under them without being on the team.
   const above = useIsScopeAdmin(club.institute_id, club.department_id);
+  const runs = club.onTeam || isAdmin || above.data === true;
+  const offline = events.isPending && events.fetchStatus === 'paused';
 
   const place =
     departments.data?.find((d) => d.id === club.department_id)?.label ??
@@ -112,11 +119,18 @@ function ClubPage({ club }: { club: Club }) {
         </ThemedText>
       </View>
 
-      {club.onTeam || above.data === true ? <Team club={club} /> : null}
+      {runs ? <Team club={club} /> : null}
+      {!runs && above.error ? (
+        <>
+          <Notice tone="danger">{errorMessage(above.error)}</Notice>
+          <Button label={strings.common.retry} variant="secondary" style={styles.left} onPress={() => void above.refetch()} />
+        </>
+      ) : null}
       {isAdmin ? <Department club={club} /> : null}
 
       <ThemedText type="subtitle">{strings.clubs.nextTitle}</ThemedText>
-      {events.isPending ? <SkeletonList rows={1} /> : null}
+      {offline ? <Notice tone="danger">{strings.office.event.offline}</Notice> : null}
+      {events.isPending && !offline ? <SkeletonList rows={1} /> : null}
       {events.error ? <Notice tone="danger">{errorMessage(events.error)}</Notice> : null}
       {next && !next.length ? <ThemedText themeColor="textSecondary">{strings.clubs.nothingNext}</ThemedText> : null}
       {next?.length ? (
@@ -258,7 +272,10 @@ function Row({ club, person, self, onDone }: RowProps) {
           yes={t.removeYes}
           busy={busy}
           onYes={() => void set(false)}
-          onNo={() => setAsking(false)}
+          onNo={() => {
+            setAsking(false);
+            setProblem(null);
+          }}
         />
       ) : null}
       {problem ? <Notice tone="danger">{problem}</Notice> : null}

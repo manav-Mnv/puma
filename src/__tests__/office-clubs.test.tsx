@@ -17,7 +17,11 @@ jest.mock('expo-router', () => ({
 let mockAccess: object = {};
 let mockClubs: Record<string, unknown>[] = [];
 let mockPeople: object = {};
-let mockScopeAdmin = false;
+let mockScopeAdmin: { data?: boolean; error?: Error | null; refetch?: () => void } = { data: false };
+let mockClubsState: object = {};
+let mockEventsState: object = {};
+const mockScopeAsked = jest.fn();
+const mockRefetch = jest.fn();
 const mockToggle = jest.fn();
 const mockCreate = jest.fn();
 const mockSetTeam = jest.fn();
@@ -25,11 +29,13 @@ const mockPeopleAsked = jest.fn();
 
 jest.mock('@/lib/api/portal', () => ({
   usePortalAccess: () => mockAccess,
-  useClubs: () => ({ data: mockClubs, isPending: false, error: null, fetchStatus: 'idle', refetch: jest.fn() }),
+  useClubs: () => ({ data: mockClubs, isPending: false, error: null, fetchStatus: 'idle', refetch: mockRefetch, ...mockClubsState }),
   useClubEvents: () => ({
     data: [{ id: 'e1', club_id: 'c1', title: 'Robot Sumo', starts_at: '2027-01-09T05:30:00Z', ends_at: '2027-01-09T07:30:00Z' }],
     isPending: false,
     error: null,
+    refetch: jest.fn(),
+    ...mockEventsState,
   }),
   useClubMemberCount: () => ({ data: 12 }),
   useClubPastEvents: () => ({ data: [{ id: 'p1', title: 'Demo Day', starts_at: '2026-11-28T05:30:00Z', came: 142 }], error: null }),
@@ -43,7 +49,10 @@ jest.mock('@/lib/api/portal', () => ({
 }));
 jest.mock('@/lib/api/roles', () => ({
   useCreateClub: () => ({ mutateAsync: mockCreate }),
-  useIsScopeAdmin: () => ({ data: mockScopeAdmin }),
+  useIsScopeAdmin: (institute: number | null, department: number | null) => {
+    mockScopeAsked(institute, department);
+    return mockScopeAdmin;
+  },
 }));
 jest.mock('@/lib/api/admin', () => ({
   useDepartments: () => ({ data: [{ id: 7, label: 'CSE' }, { id: 9, label: 'AI' }] }),
@@ -76,7 +85,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAccess = { role: 'faculty', isReviewer: false, isAdmin: false };
   mockClubs = [club];
-  mockScopeAdmin = false;
+  mockScopeAdmin = { data: false };
+  mockClubsState = {};
+  mockEventsState = {};
   mockPeople = { data: [person('me', 'Asha', true), person('u2', 'Dev', true), person('u3', 'Mira', false)], isPending: false, error: null };
   mockCreate.mockResolvedValue({ id: 'c2', name: 'AI Club' });
   mockSetTeam.mockResolvedValue(undefined);
@@ -139,6 +150,20 @@ describe('staff clubs list', () => {
     expect(screen.getByLabelText(strings.addClub.name).props.value).toBe('AI Club');
   });
 
+  it('keeps the typed text when a later check of the admin’s scope fails', async () => {
+    mockAccess = { role: 'ad', isReviewer: true, isAD: true, departmentIds: [7] };
+    const view = await open(<AddClubRoute />);
+    await type(strings.addClub.name, 'AI Club');
+    mockAccess = { ...mockAccess, scopeError: new Error('boom') };
+    await view.rerender(
+      <OfficeLook value>
+        <AddClubRoute />
+      </OfficeLook>,
+    );
+    expect(screen.getByRole('button', { name: strings.common.retry })).toBeTruthy();
+    expect(screen.getByLabelText(strings.addClub.name).props.value).toBe('AI Club');
+  });
+
   it('refuses the add page to someone who approves nothing', async () => {
     await open(<AddClubRoute />);
     expect(screen.getByText(strings.office.states.blocked)).toBeTruthy();
@@ -198,8 +223,53 @@ describe('staff club page', () => {
 
   it('lets the admin above the club run its team', async () => {
     mockClubs = [club];
-    mockScopeAdmin = true;
+    mockScopeAdmin = { data: true };
     await open(<ClubRoute />);
     expect(screen.getByRole('button', { name: `${strings.team.add}: Mira` })).toBeTruthy();
+    expect(mockScopeAsked).toHaveBeenCalledWith(null, 7);
+  });
+
+  it('gives an Admin the team and the department, even while the scope check fails', async () => {
+    mockClubs = [club];
+    mockAccess = { role: 'admin', isReviewer: true, isAdmin: true };
+    mockScopeAdmin = { error: new Error('boom') };
+    await open(<ClubRoute />);
+    expect(screen.getByRole('button', { name: `${strings.team.add}: Mira` })).toBeTruthy();
+    expect(screen.getByText(strings.team.departmentTitle)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: strings.common.retry })).toBeNull();
+  });
+
+  it('says so, with a retry, when it cannot tell whether someone runs the club', async () => {
+    mockClubs = [club];
+    mockAccess = { role: 'ad', isReviewer: true, isAD: true };
+    const refetch = jest.fn();
+    mockScopeAdmin = { error: new Error('boom'), refetch };
+    await open(<ClubRoute />);
+    await press(strings.common.retry);
+    expect(refetch).toHaveBeenCalled();
+  });
+
+  it('forgets a refusal when the question is closed', async () => {
+    mockSetTeam.mockRejectedValue(new Error('club_team_too_small'));
+    await open(<ClubRoute />);
+    await press(`${strings.team.remove}: Dev`);
+    await press(t.removeYes);
+    expect(screen.getByText(strings.errors.club_team_too_small)).toBeTruthy();
+    await press(strings.office.team.cancel);
+    expect(screen.queryByText(strings.errors.club_team_too_small)).toBeNull();
+  });
+
+  it('offers a retry when the club cannot be loaded', async () => {
+    mockClubs = [];
+    mockClubsState = { data: undefined, error: new Error('boom') };
+    await open(<ClubRoute />);
+    await press(strings.common.retry);
+    expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('says it is offline instead of loading the next events for ever', async () => {
+    mockEventsState = { data: undefined, isPending: true, fetchStatus: 'paused' };
+    await open(<ClubRoute />);
+    expect(screen.getByText(strings.office.event.offline)).toBeTruthy();
   });
 });
