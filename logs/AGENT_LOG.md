@@ -282,3 +282,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** In review (PR 120, draft)
 - **Evidence:** run 52981752399 on `52f496c`: 221 app tests, 729 database tests, 9 browser tests. The Manager looked at the new pictures of the Super Admin and department admin (computer) and faculty (phone).
 - **Not checked in a real browser:** the waiting count, the "Institute admin" title, widths from 860 to 1107 px.
+
+### [2026-12-31] Claude Code (side session) · T59 · Page recovers when opened during a deploy
+- **Status:** In review (draft PR, branch `feat/T59-deploy-recover`)
+- **Cause:** on the live website a missing `entry-<hash>.js` answers `200 text/html`. The browser runs that page as a script and stops with `Unexpected token '<'`.
+- **Fix:** a short script in `src/app/+html.tsx` loads the page again after 1, 2, 4 and 8 seconds, then stops. Only for the main script, and only before the app has started.
+- **Evidence:** four browser tests in `e2e/deploy-recover.spec.ts`. Before the fix (live website): `2 failed, 2 passed`. After it (local build): `4 passed`.
+- **Not checked:** a real deploy, Safari and Firefox, a real phone. After the last try the loading page stays without a message. A wrong answer for the style file or a script loaded later is not covered.
