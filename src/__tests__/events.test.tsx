@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
     return <Text accessibilityRole="link" accessibilityLabel={`club ${href.params.id}`}>{children}</Text>;
   },
   useFocusEffect: () => {},
+  useNavigation: () => ({ setParams: jest.fn() }),
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => ({ id: mockRouteId, club: mockFromClub }),
 }));

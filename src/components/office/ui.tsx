@@ -86,7 +86,11 @@ export function NotAllowed() {
   );
 }
 
+/** Where a staff website page sits, so every page starts at the same line. */
+const pagePlace = { width: '100%', maxWidth: 1180, paddingHorizontal: 44, paddingTop: 36 } as const;
+
 export const ui = StyleSheet.create({
+  place: { ...pagePlace, alignSelf: 'flex-start' },
   flex: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two },
@@ -97,7 +101,7 @@ export const ui = StyleSheet.create({
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  scroll: { width: '100%', maxWidth: 1180, paddingHorizontal: 44, paddingTop: 36, paddingBottom: 64, gap: 24 },
+  scroll: { ...pagePlace, paddingBottom: 64, gap: 24 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 20 },
   band: { flexDirection: 'row', alignItems: 'center', gap: 20, borderRadius: 24, paddingVertical: 16, paddingLeft: 26, paddingRight: 16 },
   fact: { gap: 2, minWidth: 180, flexGrow: 1, flexBasis: 180 },
