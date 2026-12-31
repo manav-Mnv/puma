@@ -41,7 +41,10 @@ export default function AdScreen() {
   const departments = useDepartments();
   const queue = useReviewQueue(enabled);
   const clubs = useClubs();
-  const events = useDepartmentEvents(access.isAD && !access.scopeError ? departmentIds : null);
+  const events = useDepartmentEvents(
+    access.isAD && !access.scopeError ? departmentIds : null,
+    access.isAD && !access.scopeError ? instituteIds : [],
+  );
 
   if (!access.isAD) {
     return (

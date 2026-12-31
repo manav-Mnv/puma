@@ -4,7 +4,7 @@ import type { Database } from '@/lib/api/database.types';
 import type { FeedEvent } from '@/lib/api/events';
 import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useMyProfile } from '@/lib/api/profile';
-import { useMyAdminDepartments, useMyAdminInstitutes } from '@/lib/api/roles';
+import { useMyAdminDepartments, useMyAdminInstitutes, useMyRoles } from '@/lib/api/roles';
 import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
 
@@ -49,29 +49,101 @@ function rpcError(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-/** Events in one or more departments (published, completed or cancelled; pending ones are in review_queue). */
-export function useDepartmentEvents(departmentIds: number | number[] | null | undefined) {
+/** Events in my admin departments or institutes (published, completed or cancelled; pending ones are in review_queue). */
+export function useDepartmentEvents(
+  departmentIds: number | number[] | null | undefined,
+  instituteIds: number[] = [],
+) {
   const ids = Array.isArray(departmentIds)
     ? departmentIds
     : typeof departmentIds === 'number'
       ? [departmentIds]
       : [];
   const sorted = [...ids].sort((a, b) => a - b);
+  const institutes = [...instituteIds].sort((a, b) => a - b);
   return usePrivateQuery(
-    ['department-events', ...sorted],
+    ['department-events', ...sorted, 'institutes', ...institutes],
     async () => {
       let query = supabase
         .from('event_feed')
         .select('*')
         .order('starts_at', { ascending: false })
         .limit(100);
-      query = sorted.length === 1 ? query.eq('department_id', sorted[0]) : query.in('department_id', sorted);
+      if (!institutes.length) {
+        query = sorted.length === 1 ? query.eq('department_id', sorted[0]) : query.in('department_id', sorted);
+      } else {
+        const inInstitutes = `institute_id.in.(${institutes.join(',')})`;
+        query = query.or(sorted.length ? `department_id.in.(${sorted.join(',')}),${inInstitutes}` : inInstitutes);
+      }
       const { data, error } = await query;
       if (error) throw error;
       return data as FeedEvent[];
     },
-    sorted.length > 0,
+    sorted.length > 0 || institutes.length > 0,
   );
+}
+
+/** Every event this staff member has a part in: theirs, their clubs', their admin area's, or one they help at. */
+export function useStaffEvents() {
+  const { session } = useSession();
+  const userId = session?.user.id;
+  const profile = useMyProfile();
+  const role = profile.data?.role;
+  const isAdmin = role === 'admin' || role === 'super_admin';
+  const isAD = role === 'ad';
+  const clubs = useClubs();
+  const clubIds = (clubs.data ?? []).filter((c) => c.onTeam && c.status === 'approved').map((c) => c.id);
+  const roles = useMyRoles(!!role);
+  const departments = useMyAdminDepartments(isAD);
+  const institutes = useMyAdminInstitutes(isAD);
+  const departmentIds = departments.data ?? [];
+  const instituteIds = institutes.data ?? [];
+  const eventRoles = (roles.data ?? []).filter((r) => r.scope_type === 'event' && r.scope_id);
+  const helpingAt = eventRoles.map((r) => r.scope_id!);
+  const ready =
+    !!role && !clubs.isPending && !roles.isPending && (!isAD || (!departments.isPending && !institutes.isPending));
+  const scopeError = roles.error ?? clubs.error ?? (isAD ? (departments.error ?? institutes.error) : null);
+
+  const filters = [`creator_id.eq.${userId}`];
+  if (clubIds.length) filters.push(`club_id.in.(${clubIds.join(',')})`);
+  if (departmentIds.length) filters.push(`department_id.in.(${departmentIds.join(',')})`);
+  if (instituteIds.length) filters.push(`institute_id.in.(${instituteIds.join(',')})`);
+  if (helpingAt.length) filters.push(`id.in.(${helpingAt.join(',')})`);
+  const filter = isAdmin ? '' : filters.join(',');
+
+  const events = usePrivateQuery(
+    ['my-events', 'staff', filter],
+    async () => {
+      let query = supabase.from('event_feed').select('*').order('starts_at', { ascending: false }).limit(200);
+      if (filter) query = query.or(filter);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data as FeedEvent[];
+    },
+    ready,
+  );
+
+  return {
+    data: events.data,
+    error: events.error,
+    isPending: !profile.error && (!ready || events.isPending),
+    scopeError,
+    isSuperAdmin: role === 'super_admin',
+    /** Is this event mine to change (not only to look at)? */
+    runs: (e: FeedEvent) =>
+      e.creator_id === userId ||
+      (!!e.club_id && clubIds.includes(e.club_id)) ||
+      eventRoles.some((r) => r.role === 'event_admin' && r.scope_id === e.id),
+    refetch: () => {
+      void roles.refetch();
+      void clubs.refetch();
+      if (isAD) {
+        void departments.refetch();
+        void institutes.refetch();
+      }
+      void events.refetch();
+    },
+  };
 }
 
 /** Events I created or my club teams run, in every status (pending / rejected included). */

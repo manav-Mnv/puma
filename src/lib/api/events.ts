@@ -180,18 +180,6 @@ export function useReviewEvent(eventId: string, enabled = true) {
     unwrap(supabase.rpc('review_event', { p_event_id: eventId })), !!eventId && enabled);
 }
 
-export function useCreateEvent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: CreateEventInput) => {
-      const { data, error } = await supabase.rpc('create_event', { p: input });
-      if (error) throw new Error(error.message);
-      return data;
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['events'] }),
-  });
-}
-
 export function useUpdateEvent(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({

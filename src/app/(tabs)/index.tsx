@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { EmptyState } from '@/components/empty-state';
 import { EventCard } from '@/components/event-card';
+import { OfficeEvents } from '@/components/office/events';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TabScreen } from '@/components/tab-screen';
 import { TextField } from '@/components/text-field';
 import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
+import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useEvents } from '@/lib/api/events';
 import { addDays, istToday, toIstParts } from '@/lib/datetime';
@@ -23,7 +25,12 @@ const WHEN = [
   { value: 'week', label: t.whenWeek },
 ] as const;
 
-export default function ExploreScreen() {
+/** Staff at a computer get their own list of events; everyone else browses what's on. */
+export default function HomeScreen() {
+  return use(OfficeLook) ? <OfficeEvents /> : <ExploreScreen />;
+}
+
+function ExploreScreen() {
   const [search, setSearch] = useState('');
   const [when, setWhen] = useState<When>('all');
   const [today] = useState(istToday);
