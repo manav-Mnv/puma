@@ -1,10 +1,11 @@
 // Who registered for one event. Organisers and scope admins get contacts and answers; coordinators do not.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Fact, Line, Meter, Panel, ui } from './ui';
 
 import { Button } from '@/components/button';
+import { Checkbox } from '@/components/checkbox';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TextField } from '@/components/text-field';
@@ -21,6 +22,7 @@ import {
 } from '@/lib/api/questions';
 import { shareCsv, toCsv } from '@/lib/csv';
 import { toIstParts } from '@/lib/datetime';
+import { askGoogle, createSheet, loadGoogle, openInNewTab, SheetError } from '@/lib/google-sheets';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.office.event;
@@ -109,7 +111,7 @@ function FullList({ event: e, begun, questions }: { event: FeedEvent; begun: boo
 
   return (
     <>
-      {(e.registered_count ?? 0) + (e.waiting_count ?? 0) > 0 ? <Download eventId={id} questions={questions} /> : null}
+      {(e.registered_count ?? 0) + (e.waiting_count ?? 0) > 0 ? <Download eventId={id} title={e.title!} questions={questions} /> : null}
       <Search value={search} onChange={setSearch} />
       <Loaded read={first}>
         {(rows) =>
@@ -236,7 +238,7 @@ function dayAndTime(iso: string) {
 }
 
 /** One row per person with a column per question; repeated labels are numbered. */
-function exportRows(people: RegistrationRow[], questions: EventQuestion[]) {
+function exportRows(people: RegistrationRow[], questions: EventQuestion[], phones = true) {
   const c = t.columns;
   const seen = new Map<string, number>();
   const asked = questionColumns(questions, people).map((q) => {
@@ -250,7 +252,7 @@ function exportRows(people: RegistrationRow[], questions: EventQuestion[]) {
     [c.number]: p.student_id,
     [c.status]: p.status === 'waiting' ? c.onWaiting : c.registered,
     [c.registeredOn]: dayAndTime(p.registered_at),
-    [c.phone]: p.phone,
+    ...(phones ? { [c.phone]: p.phone } : {}),
     [c.programme]: p.programme,
     [c.batch]: p.batch,
     [c.semester]: p.semester,
@@ -264,49 +266,119 @@ function exportRows(people: RegistrationRow[], questions: EventQuestion[]) {
   }));
 }
 
-/** The database logs every export, so it runs only when the button is pressed. */
-function Download({ eventId, questions }: { eventId: string; questions: Questions }) {
+/** The database logs every export, so it runs only when a button is pressed. */
+function Download({ eventId, title, questions }: { eventId: string; title: string; questions: Questions }) {
   const exporter = useExportEventRegistrations(eventId);
   const running = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'file' | 'sheet' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<{ url: string; opened: boolean } | null>(null);
+  const [googleLoaded, setGoogleLoaded] = useState(false);
+  const [phones, setPhones] = useState(false);
+  const web = Platform.OS === 'web';
+  // Google's script has to be there before the press, or the browser blocks its window.
+  // A failed load still enables the button: the press says so and tries again.
+  useEffect(() => {
+    if (web)
+      loadGoogle()
+        .catch(() => {})
+        .finally(() => setGoogleLoaded(true));
+  }, [web]);
 
-  async function download() {
+  /** The rows both buttons use, or nothing when there is nobody. */
+  async function fetchRows(withPhones: boolean) {
+    const people = await exporter.mutateAsync();
+    if (!people.length) {
+      setProblem(t.downloadEmpty);
+      return null;
+    }
+    // A question may have been added since the page opened.
+    const fresh = await questions.refetch();
+    if (fresh.isError || !fresh.data) throw fresh.error;
+    return exportRows(people, fresh.data, withPhones);
+  }
+
+  async function once(kind: 'file' | 'sheet', work: () => Promise<void>, failed: string) {
     if (running.current || !questions.data) return;
     running.current = true;
-    setBusy(true);
+    setBusy(kind);
     setProblem(null);
+    setSheet(null);
     try {
-      const people = await exporter.mutateAsync();
-      if (!people.length) setProblem(t.downloadEmpty);
-      else {
-        // A question may have been added since the page opened.
-        const fresh = await questions.refetch();
-        if (fresh.isError || !fresh.data) throw fresh.error;
-        await shareCsv(`edge-people-${eventId.slice(0, 8)}.csv`, toCsv(exportRows(people, fresh.data)));
-      }
+      await work();
     } catch (error) {
-      setProblem(isAuthOrPermissionError(error) ? t.refused : t.downloadFailed);
+      // Google's problems come first: a permission refused at Google is not a refusal by EDGE.
+      if (error instanceof SheetError) setProblem(t.sheetProblem[error.problem]);
+      else setProblem(isAuthOrPermissionError(error) ? t.refused : failed);
     } finally {
       running.current = false;
-      setBusy(false);
+      setBusy(null);
     }
   }
 
+  const download = () =>
+    once(
+      'file',
+      async () => {
+        const rows = await fetchRows(true);
+        if (rows) await shareCsv(`edge-people-${eventId.slice(0, 8)}.csv`, toCsv(rows));
+      },
+      t.downloadFailed,
+    );
+
+  const toSheet = () =>
+    once(
+      'sheet',
+      async () => {
+        // First, with no wait before it: the browser opens Google's window only straight from the press.
+        const token = await askGoogle();
+        const rows = await fetchRows(phones);
+        if (!rows) return;
+        const url = await createSheet(token, t.sheetTitle(title, toIstParts(new Date().toISOString()).date), rows);
+        setSheet({ url, opened: openInNewTab(url) });
+      },
+      t.sheetProblem.failed,
+    );
+
   return (
     <>
-      <Button
-        label={t.download}
-        icon="download"
-        variant="secondary"
-        style={styles.left}
-        loading={busy}
-        disabled={!questions.data}
-        onPress={() => void download()}
-      />
+      <View style={ui.wrap}>
+        <Button
+          label={t.download}
+          icon="download"
+          variant="secondary"
+          loading={busy === 'file'}
+          disabled={!questions.data || busy === 'sheet'}
+          onPress={() => void download()}
+        />
+        {web ? (
+          <Button
+            label={t.sheet}
+            variant="secondary"
+            loading={busy === 'sheet'}
+            disabled={!questions.data || !googleLoaded || busy === 'file'}
+            onPress={() => void toSheet()}
+          />
+        ) : null}
+      </View>
+      {web ? (
+        <Checkbox
+          label={t.sheetPhones}
+          checked={phones}
+          // The sheet being made already has its choice, so the tick must not move until it is done.
+          onChange={(next) => (running.current ? undefined : setPhones(next))}
+        />
+      ) : null}
       {/* Without the questions the file would have no answer columns. */}
       {questions.error && !questions.data ? <Failed error={questions.error} onRetry={() => void questions.refetch()} /> : null}
       {problem ? <Notice tone="danger">{problem}</Notice> : null}
+      {sheet ? (
+        <>
+          <Notice tone="success">{sheet.opened ? t.sheetReady : t.sheetBlocked}</Notice>
+          {/* A fresh press is allowed to open a tab even when the first one was blocked. */}
+          <Button label={t.sheetOpen} variant="secondary" style={styles.left} onPress={() => openInNewTab(sheet.url)} />
+        </>
+      ) : null}
     </>
   );
 }
