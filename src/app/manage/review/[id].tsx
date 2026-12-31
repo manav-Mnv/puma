@@ -80,6 +80,7 @@ type DecisionPanelProps = {
   isOwnRequest: boolean;
   canUseEmergencyOverride: boolean;
   isPendingStatus: boolean;
+  approveReady: boolean;
   statusLabel: string;
   simulateOwn: boolean | null;
   onSimulateOwnChange?: (next: boolean) => void;
@@ -104,6 +105,7 @@ function DecisionPanel({
   isOwnRequest,
   canUseEmergencyOverride,
   isPendingStatus,
+  approveReady,
   statusLabel,
   onSimulateOwnChange,
   emergencyOverride,
@@ -185,7 +187,7 @@ function DecisionPanel({
             <Button
               label={t.approve}
               style={styles.flexBtn}
-              disabled={!isPendingStatus || selfBlocked}
+              disabled={!approveReady || !isPendingStatus || selfBlocked}
               loading={approving}
               onPress={onApprove}
             />
@@ -211,7 +213,7 @@ function LiveEventDossier({
   decisionPanel,
 }: {
   liveData: ReviewEvent;
-  team: TeamMemberRow[];
+  team: TeamMemberRow[] | undefined;
   wide: boolean;
   decisionPanel: React.ReactNode;
 }) {
@@ -349,7 +351,9 @@ function LiveEventDossier({
           <SectionTitle>{t.sections.team}</SectionTitle>
           <Card>
             <ThemedText type="smallBold">{t.helperLimit(liveData.helper_limit)}</ThemedText>
-            {team.length ? (
+            {!team ? (
+              <SkeletonList />
+            ) : team.length ? (
               team.map((member) => (
                 <View key={member.user_id} style={[styles.rowBlock, { borderColor: theme.border }]}>
                   <ThemedText type="smallBold">
@@ -558,6 +562,11 @@ export default function ReviewEventDossierScreen() {
     SAMPLE_REVIEW_EVENTS.find((item) => item.id === selectedSampleId) ?? SAMPLE_REVIEW_EVENTS[0];
   const liveData = !isSample ? liveEvent.data : null;
 
+  // Approval waits for the team and for everything the own-request check reads.
+  const checks = [liveEvent, liveTeam, profile, myClubs, myRoles];
+  const checkError = canReview && !isSample ? checks.find((check) => check.isError)?.error : null;
+  const approveReady = isSample || checks.every((check) => !!check.data && !check.isError);
+
   const myUserId = profile.data?.id;
   const onEventAdminTeam = (liveTeam.data ?? []).some(
     (member) => member.user_id === myUserId && member.role === 'event_admin'
@@ -594,7 +603,7 @@ export default function ReviewEventDossierScreen() {
   }
 
   function handleApprove() {
-    if (selfBlocked || !isPendingStatus) return;
+    if (!approveReady || selfBlocked || !isPendingStatus) return;
     const reasonUsed = isOwnRequest && emergencyOverride ? overrideReason.trim() : undefined;
     const trimmedRemarks = remarks.trim();
     const combinedRemarks =
@@ -644,6 +653,7 @@ export default function ReviewEventDossierScreen() {
       isOwnRequest={isOwnRequest}
       canUseEmergencyOverride={canUseEmergencyOverride}
       isPendingStatus={isPendingStatus}
+      approveReady={approveReady}
       statusLabel={liveStatusLabel}
       simulateOwn={simulateOwn}
       onSimulateOwnChange={(next) => {
@@ -690,6 +700,19 @@ export default function ReviewEventDossierScreen() {
         <Notice tone="danger">{errorMessage(liveEvent.error)}</Notice>
       ) : null}
 
+      {!isLoading && checkError ? (
+        <>
+          {liveEvent.error ? null : <Notice tone="danger">{errorMessage(checkError)}</Notice>}
+          <Button
+            label={strings.common.retry}
+            variant="secondary"
+            onPress={() => {
+              checks.filter((check) => check.isError).forEach((check) => void check.refetch());
+            }}
+          />
+        </>
+      ) : null}
+
       {!isLoading && canReview && !isSample && !liveEvent.error && !liveData ? (
         <Notice>{t.notFound}</Notice>
       ) : null}
@@ -715,7 +738,7 @@ export default function ReviewEventDossierScreen() {
       ) : null}
 
       {!isLoading && canReview && !isSample && liveData ? (
-        <LiveEventDossier liveData={liveData} team={liveTeam.data ?? []} wide={wide} decisionPanel={decisionPanel} />
+        <LiveEventDossier liveData={liveData} team={liveTeam.data} wide={wide} decisionPanel={decisionPanel} />
       ) : null}
     </Screen>
   );

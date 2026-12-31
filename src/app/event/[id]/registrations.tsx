@@ -22,8 +22,8 @@ import { useEventDays } from '@/lib/api/days';
 import { useEvent } from '@/lib/api/events';
 import { usePortalAccess } from '@/lib/api/portal';
 import {
+  useAllEventRegistrations,
   useEventQuestions,
-  useEventRegistrations,
   useExportEventRegistrations,
   type RegistrationRow,
 } from '@/lib/api/questions';
@@ -32,7 +32,7 @@ import { useIsEventOrganizer } from '@/lib/api/tickets';
 import { shareCsv, toCsv } from '@/lib/csv';
 import { formatDateTime } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
-import { errorMessage } from '@/lib/strings';
+import { errorMessage, strings } from '@/lib/strings';
 import { t50Admin } from '@/lib/strings/t50-admin';
 
 type RoleView = 'admin' | 'coordinator' | 'volunteer';
@@ -270,12 +270,11 @@ export default function EventRegistrationsScreen() {
   const canRenderContent = isSample || hasRealAccess;
   const isLoadingAccess = !isSample && (event.isPending || canSee.isPending || organizer.isPending);
   const liveRosterEnabled = !isSample && hasRealAccess && hasElevatedRole;
-  const liveRegistrations = useEventRegistrations(liveId, {
-    search: search.trim(),
-    limit: PAGE_SIZE,
-    offset: page * PAGE_SIZE,
-    enabled: liveRosterEnabled,
-  });
+  const liveRegistrations = useAllEventRegistrations(liveId, liveRosterEnabled);
+  // The list and the CSV need all three: rows, question labels and event days.
+  const sources = [liveRegistrations, eventQuestions, eventDays];
+  const sourceError = sources.find((source) => source.isError)?.error;
+  const sourcesReady = isSample || sources.every((source) => !!source.data && !source.isError);
   const exportMutation = useExportEventRegistrations(liveId);
   const activeRoleView: RoleView = isSample ? roleView : hasElevatedRole ? 'admin' : 'coordinator';
   const needsWebNotice = !wide || Platform.OS !== 'web';
@@ -300,9 +299,6 @@ export default function EventRegistrationsScreen() {
     }
     return DAY_OPTIONS;
   }, [isSample, sourceRows, eventDays.data]);
-
-  const serverTotal = isSample ? sourceRows.length : (liveRegistrations.data?.[0]?.total ?? 0);
-  const totalPages = Math.max(1, Math.ceil(serverTotal / PAGE_SIZE));
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -338,21 +334,22 @@ export default function EventRegistrationsScreen() {
     });
   }, [activeRoleView, dayFilter, residenceFilter, search, sourceRows, statusFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages - 1);
+  const visible = filtered.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+
   const totalRegistered = sourceRows.filter((r) => r.status === 'registered').length;
   const totalWaiting = sourceRows.filter((r) => r.status === 'waiting').length;
 
   async function handleDownloadCsv() {
-    if (activeRoleView !== 'admin') return;
-    if (isSample && !filtered.length) return;
-    if (!isSample && !sourceRows.length) return;
+    if (activeRoleView !== 'admin' || !sourcesReady || !filtered.length) return;
     setExportError(null);
     setExporting(true);
     const filename = `edge-registrations-${(id ?? 'sample').slice(0, 12)}.csv`;
     try {
-      const exportSource = isSample
-        ? filtered
-        : (await exportMutation.mutateAsync()).map((row) => formatLiveRegistration(row, questionLabels));
-      const rows = exportSource.map((reg) => ({
+      // The call records the download. The file itself follows the filters on screen.
+      if (!isSample) await exportMutation.mutateAsync();
+      const rows = filtered.map((reg) => ({
         name: csvSafe(reg.fullName),
         type: csvSafe(reg.isGuest ? t.guestTag : t.parulTag),
         student_id_or_college: csvSafe(reg.isGuest ? (reg.guestCollege ?? '') : (reg.studentId ?? '')),
@@ -445,20 +442,29 @@ export default function EventRegistrationsScreen() {
                     label={t.statusFilterLabel}
                     options={STATUS_OPTIONS}
                     value={statusFilter}
-                    onChange={setStatusFilter}
+                    onChange={(next) => {
+                      setStatusFilter(next);
+                      setPage(0);
+                    }}
                   />
                   <ChipGroup
                     label={t.dayFilterLabel}
                     options={dayOptions}
                     value={dayFilter}
-                    onChange={setDayFilter}
+                    onChange={(next) => {
+                      setDayFilter(next);
+                      setPage(0);
+                    }}
                   />
                   {activeRoleView === 'admin' ? (
                     <ChipGroup
                       label={t.residenceFilterLabel}
                       options={RESIDENCE_OPTIONS}
                       value={residenceFilter}
-                      onChange={setResidenceFilter}
+                      onChange={(next) => {
+                      setResidenceFilter(next);
+                      setPage(0);
+                    }}
                     />
                   ) : null}
                 </View>
@@ -471,7 +477,7 @@ export default function EventRegistrationsScreen() {
                       label={t.downloadCsv}
                       icon="download"
                       variant="secondary"
-                      disabled={!filtered.length}
+                      disabled={!sourcesReady || !filtered.length}
                       loading={exporting}
                       onPress={() => {
                         handleDownloadCsv().catch(() => undefined);
@@ -494,33 +500,42 @@ export default function EventRegistrationsScreen() {
                 </Card>
               ) : null}
 
-              {!isSample && liveRegistrations.isPending ? <SkeletonList /> : null}
-              {!isSample && liveRegistrations.error ? (
-                <Notice tone="danger">{errorMessage(liveRegistrations.error)}</Notice>
+              {!sourcesReady && !sourceError ? <SkeletonList /> : null}
+              {!isSample && sourceError ? (
+                <>
+                  <Notice tone="danger">{errorMessage(sourceError)}</Notice>
+                  <Button
+                    label={strings.common.retry}
+                    variant="secondary"
+                    onPress={() => {
+                      sources.filter((source) => source.isError).forEach((source) => void source.refetch());
+                    }}
+                  />
+                </>
               ) : null}
 
-              {(isSample || (!liveRegistrations.isPending && !liveRegistrations.error)) ? (
+              {sourcesReady ? (
                 <>
                   <SectionTitle>
-                    {t.summary(filtered.length, serverTotal, totalRegistered, totalWaiting)}
+                    {t.summary(filtered.length, sourceRows.length, totalRegistered, totalWaiting)}
                   </SectionTitle>
 
-                  {!isSample && serverTotal > PAGE_SIZE ? (
+                  {filtered.length > PAGE_SIZE ? (
                     <View style={styles.exportRow}>
                       <Button
                         label={t.previousPage}
                         variant="secondary"
-                        disabled={page === 0}
-                        onPress={() => setPage((p) => Math.max(0, p - 1))}
+                        disabled={currentPage === 0}
+                        onPress={() => setPage(currentPage - 1)}
                       />
                       <ThemedText type="small">
-                        {t.pageSummary(page + 1, totalPages, serverTotal)}
+                        {t.pageSummary(currentPage + 1, totalPages, filtered.length)}
                       </ThemedText>
                       <Button
                         label={t.nextPage}
                         variant="secondary"
-                        disabled={page + 1 >= totalPages}
-                        onPress={() => setPage((p) => p + 1)}
+                        disabled={currentPage + 1 >= totalPages}
+                        onPress={() => setPage(currentPage + 1)}
                       />
                     </View>
                   ) : null}
@@ -530,7 +545,7 @@ export default function EventRegistrationsScreen() {
                   ) : null}
 
                   <View style={styles.list}>
-                    {filtered.map((item) =>
+                    {visible.map((item) =>
                       activeRoleView === 'admin' ? (
                         <AdminRow key={item.id} item={item} />
                       ) : activeRoleView === 'coordinator' ? (

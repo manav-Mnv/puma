@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Answers, QuestionInput } from './platform.types';
+import type { Answers, QuestionInput, RegistrationRow } from './platform.types';
 import { invalidate, unwrap, usePrivateQuery } from './private-query';
 import { useSession } from './session';
 
@@ -66,6 +66,26 @@ export function useEventRegistrations(eventId: string, page: RosterPage = {}) {
     unwrap(supabase.rpc('event_registrations', {
       p_event_id: eventId, p_search: term, p_limit: limit, p_offset: offset,
     })), !!eventId && enabled);
+}
+
+// The RPC returns at most 200 rows a call.
+const ROSTER_BATCH = 200;
+
+/** Every page of the roster, so filters, counts and the CSV never stop at the first one. */
+export function useAllEventRegistrations(eventId: string, enabled = true) {
+  return usePrivateQuery(['event-registrations', eventId, 'all'], async () => {
+    const rows: RegistrationRow[] = [];
+    for (;;) {
+      const batch = await unwrap(supabase.rpc('event_registrations', {
+        p_event_id: eventId, p_limit: ROSTER_BATCH, p_offset: rows.length,
+      }));
+      rows.push(...batch);
+      // A sign-up or cancellation between calls can repeat a row, so keep one per person.
+      if (!batch.length || rows.length >= batch[0].total) {
+        return [...new Map(rows.map((row) => [row.user_id, row])).values()];
+      }
+    }
+  }, !!eventId && enabled);
 }
 
 /** Logged by the database, so downloads must only run on an explicit action. */
