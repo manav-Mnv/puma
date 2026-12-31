@@ -545,7 +545,11 @@ function Form({ existing, club, onAnother, onDone }: Omit<Props, 'eventId'> & { 
               />
               {clubGone ? <Notice tone="warning">{t.clubGone}</Notice> : null}
               {created || locked || (hosts.length < 2 && !clubGone) ? (
-                hostName ? <Fact label={t.host}>{hostName}</Fact> : null
+                hostName ? (
+                  <View style={ui.wrap}>
+                    <Fact label={t.host}>{hostName}</Fact>
+                  </View>
+                ) : null
               ) : (
                 <ChipGroup
                   label={t.host}

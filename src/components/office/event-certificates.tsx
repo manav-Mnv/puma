@@ -78,7 +78,9 @@ function Loaded({ event: e, runs, rows, days, refresh }: LoadedProps) {
       {runs && !finished && !cancelled && many > 1 ? (
         <Rule eventId={id} days={many} min={min} />
       ) : (
-        <Fact label={t.rule}>{t.ruleText(min, many)}</Fact>
+        <View style={ui.wrap}>
+          <Fact label={t.rule}>{t.ruleText(min, many)}</Fact>
+        </View>
       )}
       {done ? <Notice tone="success">{done}</Notice> : null}
       {cancelled ? <Notice>{t.cancelled}</Notice> : null}

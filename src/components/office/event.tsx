@@ -120,7 +120,9 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
       </View>
       {e.status === 'rejected' && e.remarks ? (
         <Panel>
-          <Fact label={t.note}>{e.remarks}</Fact>
+          <View style={ui.wrap}>
+            <Fact label={t.note}>{e.remarks}</Fact>
+          </View>
         </Panel>
       ) : null}
       {e.description ? <ThemedText style={styles.about}>{e.description}</ThemedText> : null}

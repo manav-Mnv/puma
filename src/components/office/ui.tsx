@@ -90,7 +90,7 @@ export function Ask({ text, yes, busy, reason, onYes, onNo }: AskProps) {
   );
 }
 
-/** A label over its value. */
+/** A label over its value. Keep it in a row (`ui.wrap`): alone in a column its width becomes an empty height. */
 export function Fact({ label, children }: PropsWithChildren<{ label: string }>) {
   return (
     <View style={styles.fact}>

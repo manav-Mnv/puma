@@ -15,7 +15,7 @@
 3. **T59c** event team, draft PR 127 into the T59b branch.
 4. **T59d** check-in, certificates, database clean-up, draft PR 128 into the T59c branch (318 app tests pass). Its SQL first runs in CI there.
 The Opus review of PR 127 and 128 found nothing that blocks; its five findings are fixed and pushed. All 337 app tests pass on the T59d branch.
-Left: green CI and pictures (artifact `looks`) for 126, 127 and 128, then ask the owner before each merge. When a lower branch changes, merge it upwards (no force push).
+Pictures of 126, 127 and 128 are good; two small flaws found there (an empty gap, "1 of 1 days") are fixed on T59d. Left: green CI after the last push, then ask the owner before each merge. When a lower branch changes, merge it upwards (no force push).
 
 **After each squash merge:** merge `main` into the next branch with `git merge -s ours origin/main`, but only when that branch already contains the merged branch and `main` has exactly its files. Then merge upwards.
 **Order for T59d:** migration `20270111000001` removes `create_event`. T59a is live, so the usual order works: merge, `db-deploy`, re-run `deploy`. People with an old tab open must reload to create an event.

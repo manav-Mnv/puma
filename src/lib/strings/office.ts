@@ -99,7 +99,7 @@ export const office = {
     noName: 'No name',
     onWaiting: 'Waiting list',
     came: 'Came',
-    cameDays: (c: number, days: number) => `Came ${c} of ${days} days`,
+    cameDays: (c: number, days: number) => `Came ${c} of ${days} ${days === 1 ? 'day' : 'days'}`,
     details: 'Details',
     hide: 'Hide',
     detailsFor: (who: string) => `Details of ${who}`,
