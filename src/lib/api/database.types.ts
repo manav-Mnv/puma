@@ -1,3 +1,5 @@
+import type { EventDay, EventQuestion, EventRole, Gender, PlatformFunctions, ScanResult, ScanStatus } from './platform.types';
+
 export type Json =
   | string
   | number
@@ -39,6 +41,37 @@ export type Database = {
   }
   public: {
     Tables: {
+      event_days: { Row: EventDay; Insert: never; Update: never; Relationships: [] }
+      event_questions: { Row: EventQuestion; Insert: never; Update: never; Relationships: [] }
+      attendance_days: {
+        Row: {
+          attendance_id: string
+          event_day_id: number
+          mode: Database["public"]["Enums"]["attendance_mode"]
+          scanned_by: string | null
+          checked_in_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      point_awards: {
+        Row: {
+          id: number
+          user_id: string
+          event_id: string
+          reason: "attended" | "volunteer" | "coordinator"
+          points: number
+          days: number
+          batch: number | null
+          institute_id: number | null
+          department_id: number | null
+          awarded_at: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       allowed_email_domains: {
         Row: {
           domain: string
@@ -97,6 +130,12 @@ export type Database = {
       }
       profiles: {
         Row: {
+          gender: Gender | null
+          programme_years: number | null
+          home_department_id: number | null
+          batch: number | null
+          is_guest: boolean
+          guest_college: string | null
           avatar_url: string | null
           consent_at: string | null
           course: string | null
@@ -113,6 +152,7 @@ export type Database = {
           push_tokens: Json
           residence: Database["public"]["Enums"]["residence"] | null
           role: Database["public"]["Enums"]["app_role"]
+          role_before_admin: Database["public"]["Enums"]["app_role"] | null
           semester: number | null
           student_id: string | null
           updated_at: string
@@ -187,6 +227,13 @@ export type Database = {
       }
       events: {
         Row: {
+          club_id: string | null
+          remarks: string | null
+          institute_id: number | null
+          helper_limit: number
+          cert_min_days: number
+          guests_allowed: boolean
+          late_registration: boolean
           cover_url: string | null
           created_at: string
           creator_id: string
@@ -222,6 +269,8 @@ export type Database = {
       }
       event_helpers: {
         Row: {
+          role: EventRole
+          is_team_lead: boolean
           added_by: string | null
           created_at: string
           event_id: string
@@ -249,6 +298,7 @@ export type Database = {
       }
       clubs: {
         Row: {
+          institute_id: number | null
           advisor_id: string | null
           created_at: string
           decided_at: string | null
@@ -312,6 +362,11 @@ export type Database = {
     Views: {
       event_feed: {
         Row: {
+          institute_id: number | null
+          helper_limit: number | null
+          cert_min_days: number | null
+          guests_allowed: boolean | null
+          late_registration: boolean | null
           cover_url: string | null
           created_at: string | null
           creator_id: string | null
@@ -335,9 +390,9 @@ export type Database = {
         Relationships: []
       }
     }
-    Functions: {
+    Functions: PlatformFunctions & {
       get_checkin_code: { Args: { p_event_id: string; p_rotate?: boolean }; Returns: string }
-      self_check_in: { Args: { p_event_id: string; p_code: string }; Returns: Json }
+      self_check_in: { Args: { p_event_id: string; p_code: string }; Returns: ScanStatus & { event_title: string } }
       mark_notifications_read: { Args: never; Returns: undefined }
       update_event: { Args: { p_event_id: string; p: Json }; Returns: Database["public"]["Tables"]["events"]["Row"] }
       cancel_event: { Args: { p_event_id: string }; Returns: undefined }
@@ -424,7 +479,7 @@ export type Database = {
       }
       check_in_by_ticket: {
         Args: { p_event_id: string; p_ticket_code: string }
-        Returns: Json
+        Returns: ScanResult
       }
       complete_event: { Args: { p_event_id: string }; Returns: Json }
       verify_certificate: { Args: { p_serial: string }; Returns: Json }
@@ -506,6 +561,7 @@ export type Database = {
           push_tokens: Json
           residence: Database["public"]["Enums"]["residence"] | null
           role: Database["public"]["Enums"]["app_role"]
+          role_before_admin: Database["public"]["Enums"]["app_role"] | null
           semester: number | null
           student_id: string | null
           updated_at: string
