@@ -85,15 +85,16 @@ Only one open pull request may change the database at a time. In phase 2 the ord
 
 Tool prompts: `docs/18_KICKOFF_PROMPTS.md`.
 
-## Final app with the new design (ADR-024, plan `docs/20_FINAL_APP_PLAN.md`)
+## Final app with the new design (ADR-024, ADR-025, plan `docs/20_FINAL_APP_PLAN.md`)
 
 Replaces the screen work of T50 and T51.
 
 | ID | Task | Status | Acceptance criteria (short) |
 |---|---|---|---|
-| T56 | Plan and ADR-024 | Waiting for the owner | Owner says yes |
+| T56 | Plan, ADR-024 and ADR-025 | Approved 31 Dec | Owner says yes |
 | T57 | Base: PRs 113, 114, 111 + live database up to date | Ready, needs the owner's yes | Every migration live, web deploy green |
-| T58 | Design parts + staff left menu | Backlog | Each role sees only its items |
+| T68 | Own-area publishing, assigned organiser (database) | In progress | Live at once and logged; edits stay live; refusals tested |
+| T58 | Design parts, dark mode switch, staff left menu | In progress | Each role sees only its items |
 | T59 | Staff: events, new event, event page | Backlog | Saves and survives a reload |
 | T60 | Staff: approvals, clubs, people, numbers, log | Backlog | Same |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |

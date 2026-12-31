@@ -1,7 +1,7 @@
 # Final app plan: the approved design on real data
 
-Written 31 Dec 2026. Decision: ADR-024. Design source: branch `demo/web-redesign`, commit `11e9d92` (local only, never merged).
-Status: **waiting for the owner's yes.** Nothing is built yet.
+Written 31 Dec 2026. Decisions: ADR-024 and ADR-025. Design source: branch `demo/web-redesign`, commit `af66fd0` (local only, never merged).
+Status: **approved by the owner on 31 Dec 2026, with the changes in ADR-025.**
 
 ## 1. Where we stand
 
@@ -31,6 +31,9 @@ Status: **waiting for the owner's yes.** Nothing is built yet.
 | Message to everyone registered | Yes | **No** | Function, limits, screen |
 | Clubs: add | Yes | Yes | The screen |
 | Club members: add by number, search, remove | Yes | **No**: a student can only join or leave alone | Functions, screen |
+| Admin publishes at once in their own area | No | **No**: every submitted event waits for approval | Database change |
+| Admin names the event's organiser | Yes | Partly: an organiser can also name organisers | Narrow the rule, the screen |
+| Dark mode, switch in the profile | Yes, demo builds only | Not needed | Theme that changes while the app is open |
 | 2 to 8 people run a club | Not limited | **Limit is 5** | Change the limit to 8 |
 | Department under the university | Sample only | **No**: `departments.institute_id` is NOT NULL | Database change |
 | Speakers, agenda, FAQ, contact | **Student page shows samples. No form exists.** | **No** | Tables, functions, form, page |
@@ -49,8 +52,9 @@ Each line is one pull request and is complete alone, so the live site never show
 |---|---|---|
 | T56 | This plan, ADR-024 | Owner says yes |
 | T57 | Base: PRs 113, 114, 111 and the live database brought up to date | Live database has every migration, website deploy is green |
-| T58 | Design parts and staff left menu | Each role sees only its own items, tested per role; old screens still open from it |
-| T59 | Staff screens 1: events list, new event, event page with people, helpers, door, certificates | Everything saves and is still there after a reload |
+| T68 | Own-area publishing and the assigned organiser (database) | Admin's event is live at once and logged; edits stay live; refusals tested |
+| T58 | Design parts, light and dark colours with the profile switch, staff left menu | Each role sees only its own items, tested per role; old screens still open from it |
+| T59 | Staff screens 1: events list, new event, event page with people, **name the organiser**, helpers, door, certificates | Everything saves and is still there after a reload |
 | T60 | Staff screens 2: approvals, clubs, people, numbers, change log, profile | Same |
 | T61 | Student and phone screens, questions at registration (from PR 115) | No sample data or demo switch in `src/` |
 | T62 | University department, club members, team of 2 to 8 | Tinkering Hub and its 5 clubs can be made; tests for who is refused |
@@ -60,9 +64,15 @@ Each line is one pull request and is complete alone, so the live site never show
 | T66 | Check share, waiting list, QR check-in | Two browsers and one real phone camera |
 | T67 | Full trial with test accounts, then the 10-student steps | Every step passes on staging |
 
-The database part of T62 can run beside T58, because the files do not overlap. Its screens come after T60. Only one open pull request may change the database at a time: T62, T63, T64, T65.
+The database work of T68 and then T62 can run beside T58, because the files do not overlap. T59 needs T68. The screens of T62 come after T60. Database pull requests are merged one at a time, in this order: T68, T62, T63, T64, T65.
 
 ## 4. Database changes
+
+**T68: own-area publishing and the assigned organiser (ADR-025)**
+- `submit_event`: published at once when the caller created the event, it is not a club event, and the caller is admin of its department or institute. `decided_at` stays empty. Logged.
+- Everyone else, and every club event, still goes to `pending`.
+- `set_event_role` and `remove_event_helper`: only the creator, the club's team or a university-wide Admin may name, change or remove an organiser. The person must be staff or verified.
+- Tests for who is refused: admin of another area, faculty, club team, organiser naming an organiser, admin whose role was removed, unverified student.
 
 **T62: department under the university**
 - `departments.institute_id` may be empty. Empty means "directly under the university".
@@ -102,3 +112,7 @@ The database part of T62 can run beside T58, because the files do not overlap. I
 - **Privacy page.** Before the trial it must name gender, phone numbers seen by organisers, and photos.
 - **Local database.** Per-role checks need Docker Desktop running (it was off on 31 Dec), or staging.
 - **No new features after 17 January** (existing rule). If time runs short, T64 is left out first, then photos of people in T65.
+
+## 8. Names on screen
+- "Organiser" is the one name for `club_admin` and `event_admin`. "Coordinator" and "Volunteer" stay.
+- All users are Parul students or staff. Another email shows "Unverified". No guest screens.
