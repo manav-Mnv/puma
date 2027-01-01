@@ -62,15 +62,15 @@ select pg_temp.id(k), 'T64 Event ' || k, 'Hall 1', now() + interval '1 day', now
        pg_temp.dept(d), inst::smallint, case when c is not null then pg_temp.id(c) end,
        pg_temp.id(cr), case when c is not null then 'club_lead'::public.app_role else 'faculty'::public.app_role end, s::public.event_status, s in ('published', 'completed')
 from (values
-  ('e1', 'T64 Alpha', '1', null, 'f1', 'published'),
-  ('e2', 'T64 Alpha', '1', null, 'f1', 'draft'),
-  ('e3', 'T64 Alpha', '1', null, 'f1', 'pending'),
-  ('e4', 'T64 Alpha', '1', null, 'f1', 'completed'),
-  ('e5', 'T64 Alpha', '1', null, 'f1', 'cancelled'),
-  ('e6', 'T64 Alpha', '1', null, 'f1', 'published'),
-  ('e7', 'T64 Alpha', '1', null, 'f1', 'rejected'),
+  ('e1', 'T64 Alpha', null, null, 'f1', 'published'),
+  ('e2', 'T64 Alpha', null, null, 'f1', 'draft'),
+  ('e3', 'T64 Alpha', null, null, 'f1', 'pending'),
+  ('e4', 'T64 Alpha', null, null, 'f1', 'completed'),
+  ('e5', 'T64 Alpha', null, null, 'f1', 'cancelled'),
+  ('e6', 'T64 Alpha', null, null, 'f1', 'published'),
+  ('e7', 'T64 Alpha', null, null, 'f1', 'rejected'),
   ('e8', 'T64 Hub', null, 'cb', '09', 'published'),
-  ('e9', 'T64 Alpha', '1', null, 'f1', 'published')
+  ('e9', 'T64 Alpha', null, null, 'f1', 'published')
 ) v(k, d, inst, c, cr, s);
 
 insert into public.event_helpers (event_id, user_id, added_by, role) values
