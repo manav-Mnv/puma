@@ -906,5 +906,6 @@ test('pictures: badges by month and points', async ({ browser }) => {
   await pictures(browser, 'badges', ['/profile'], state, async (p) => {
     await p.getByRole('radio', { name: 'All badges' }).click();
     await expect(p.getByText('33 points')).toBeVisible();
+    await p.waitForTimeout(3000); // the pile starts again, and badges take a moment to land
   });
 });
