@@ -259,6 +259,8 @@ export const strings = {
     contactTitle: 'Last bits',
     department: 'Department',
     departmentsFailed: 'Couldn’t load the departments.',
+    departmentsLoading: 'Loading departments…',
+    pickDepartment: 'Choose your department.',
     gender: 'Gender',
     genderHint: 'Only you can see this.',
     female: 'Female',
@@ -675,7 +677,7 @@ export const strings = {
     deleteLabel: 'Delete account',
     readTerms: 'Read Terms of Use',
     readPrivacy: 'Read Privacy Policy',
-    updated: 'Updated December 2026 · Parul University',
+    updated: 'Updated January 2027 · Parul University',
     draftNote: 'Draft prepared for Parul University review before full campus launch.',
     privacy: {
       title: 'Privacy Policy',
@@ -705,8 +707,9 @@ export const strings = {
         {
           heading: 'Who can see your data',
           items: [
-            'Your gender and personal email are private to your own account.',
-            'When you register for an event, its organisers and the administrators over it see your name, student ID, institute, department, course, batch, semester, mobile number, hosteller/day-scholar status, your answers to the event’s questions, and your attendance. They do not see your gender or personal email.',
+            'Your gender is private to your own account. Admins can see your personal email when they look up an account; organisers cannot.',
+            'When you register for an event, its organisers and the administrators over it see your name, student ID, Parul email, whether your account is verified, institute, department, course, batch, year, semester, mobile number, hosteller/day-scholar status, your answers to the event’s questions, and your attendance. They do not see your gender or personal email.',
+            'Coordinators who help at an event see only your name, student ID and attendance.',
             'Club teams see fellow members’ names and the last 4 digits of their student IDs to manage teams.',
             'Anyone who scans a certificate QR or opens its verification link sees only whether that certificate ID is valid, the attendee name, event title, date, and issuer.',
             'Department approvers (ADs), Admins, and Super Admins see only the approvals, role tools, and change log allowed by database security rules.',

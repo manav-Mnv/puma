@@ -46,7 +46,8 @@ type Form = {
   phone: string;
   personal_email: string;
   consent: boolean;
-  kind: 'student' | 'staff';
+  /** Null until the person picks a tab. */
+  kind: 'student' | 'staff' | null;
   staff_mis_id: string;
   designation: string;
   department_id: number | null;
@@ -71,7 +72,7 @@ export default function OnboardingScreen() {
     phone: '',
     personal_email: '',
     consent: false,
-    kind: 'student',
+    kind: null,
     staff_mis_id: '',
     designation: '',
     department_id: null,
@@ -95,7 +96,9 @@ export default function OnboardingScreen() {
   );
   const onlyOtherLeft = !!needle && filteredInstitutes.every((i) => i.is_other);
 
-  const isStaff = form.kind === 'staff';
+  // A faculty account starts on the staff form: the student one is refused for it.
+  const kind = form.kind ?? (profile.data?.role === 'faculty' ? 'staff' : 'student');
+  const isStaff = kind === 'staff';
   // Only verified Parul accounts can fill the staff form (the DB enforces it too).
   const canBeStaff = profile.data?.verification_status === 'verified';
   const idError = !isStaff && form.student_id ? validateStudentId(form.student_id) : null;
@@ -150,20 +153,24 @@ export default function OnboardingScreen() {
       });
       return;
     }
-    completeStudent.mutate({
-      full_name: fullName.trim(),
-      student_id: normalizeStudentId(form.student_id),
-      institute_id: form.institute_id!,
-      institute_other: selectedInstitute?.is_other ? form.institute_other.trim() : undefined,
-      department_id: form.department_id,
-      gender: form.gender!,
-      programme: form.programme.trim(),
-      programme_years: form.programme_years!,
-      semester: form.semester!,
-      phone: form.phone,
-      residence: form.residence!,
-      consent: form.consent,
-    });
+    completeStudent.mutate(
+      {
+        full_name: fullName.trim(),
+        student_id: normalizeStudentId(form.student_id),
+        institute_id: form.institute_id!,
+        institute_other: selectedInstitute?.is_other ? form.institute_other.trim() : undefined,
+        department_id: form.department_id,
+        gender: form.gender!,
+        programme: form.programme.trim(),
+        programme_years: form.programme_years!,
+        semester: form.semester!,
+        phone: form.phone,
+        residence: form.residence!,
+        consent: form.consent,
+      },
+      // The list of departments may have changed while the form was open.
+      { onError: () => void departments.refetch() }
+    );
   }
 
   return (
@@ -183,7 +190,7 @@ export default function OnboardingScreen() {
                     { value: 'student' as const, label: t.student },
                     { value: 'staff' as const, label: t.staff },
                   ]}
-                  value={form.kind}
+                  value={kind}
                   onChange={(v) => set('kind', v)}
                 />
               ) : null}
@@ -251,6 +258,9 @@ export default function OnboardingScreen() {
                       value={form.department_id}
                       onChange={(v) => set('department_id', v)}
                     />
+                  ) : null}
+                  {form.institute_id && !departments.data && !departments.error ? (
+                    <ThemedText type="small">{t.departmentsLoading}</ThemedText>
                   ) : null}
                   {departments.error ? (
                     <>
@@ -351,7 +361,11 @@ export default function OnboardingScreen() {
               <Checkbox label={t.consent} checked={form.consent} onChange={(v) => set('consent', v)} />
               <LegalLinks />
 
-              {complete.error ? <Notice tone="danger">{errorMessage(complete.error)}</Notice> : null}
+              {complete.error ? (
+                <Notice tone="danger">
+                  {complete.error.message === 'invalid_department' ? t.pickDepartment : errorMessage(complete.error)}
+                </Notice>
+              ) : null}
 
               <View style={styles.actions}>
                 <Button

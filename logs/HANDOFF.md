@@ -19,6 +19,7 @@
 - **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. PR 131 (column order and table design, `d1a0222`) is merged and live too; the owner checked a new sheet and it looks good. Nothing left for T59e.
 
 ## Facts to know
+- Sign-up requires a department once an institute has any. Add an institute’s full department list at once: with only one added, every student of that institute has to pick it.
 - The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.
 - The database answers with 1,000 rows at most. Use `allRows` in `src/lib/api/private-query.ts` for lists that can be longer.
 - In `create.tsx` use the screen's own `navigation.setParams`; `router.setParams` changes whichever screen is in front.

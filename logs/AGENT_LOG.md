@@ -497,3 +497,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Did:** a new student now gives department (where the institute has any), gender, course, programme length, semester, mobile number and hosteller or day scholar, saved with `complete_signup`. Staff sign-up is unchanged. No database change.
 - **Privacy page:** now names gender (only the person sees it) and says organisers and administrators over an event see the mobile number. The old text said they did not, which was already wrong.
 - **Not done:** people who signed up earlier are not asked for gender or department.
+- **Opus review:** the privacy text still wrongly called the personal email private (admins see it) and left out the Parul email and verification that organisers see; fixed. Also fixed: a race between browser test files over departments, a refused send after a department was added, no loading line for departments, and faculty accounts starting on the student form.

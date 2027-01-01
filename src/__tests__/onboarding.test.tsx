@@ -6,11 +6,13 @@ const mockSignUp = jest.fn();
 const mockStaffSignUp = jest.fn();
 const mockRefetch = jest.fn();
 let mockVerification = 'unverified';
+let mockRole = 'student';
+let mockError: Error | null = null;
 let mockDepartments: { data?: { id: number; name: string }[]; error: Error | null };
 
 jest.mock('@/lib/api/profile', () => ({
   useMyProfile: () => ({
-    data: { full_name: 'Ravi Shah', personal_email: 'ravi@gmail.com', verification_status: mockVerification },
+    data: { full_name: 'Ravi Shah', personal_email: 'ravi@gmail.com', verification_status: mockVerification, role: mockRole },
   }),
   useInstitutes: () => ({
     data: [
@@ -22,7 +24,7 @@ jest.mock('@/lib/api/profile', () => ({
   // Only Design has departments.
   useSignupDepartments: (instituteId?: number) =>
     instituteId === 2 ? { ...mockDepartments, refetch: mockRefetch } : { data: [], error: null },
-  useCompleteSignup: () => ({ mutate: mockSignUp, isPending: false, error: null }),
+  useCompleteSignup: () => ({ mutate: mockSignUp, isPending: false, error: mockError }),
   useCompleteOnboarding: () => ({ mutate: mockStaffSignUp, isPending: false, error: null }),
 }));
 
@@ -45,6 +47,8 @@ describe('OnboardingScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockVerification = 'unverified';
+    mockRole = 'student';
+    mockError = null;
     mockDepartments = { data: [{ id: 21, name: 'Product Design' }], error: null };
   });
 
@@ -96,7 +100,7 @@ describe('OnboardingScreen', () => {
       phone: '98765 43210',
       residence: 'hosteller',
       consent: true,
-    });
+    }, expect.anything());
     expect(mockStaffSignUp).not.toHaveBeenCalled();
   });
 
@@ -116,7 +120,7 @@ describe('OnboardingScreen', () => {
 
     await pick('Product Design');
     await fireEvent.press(finish());
-    expect(mockSignUp).toHaveBeenCalledWith(expect.objectContaining({ institute_id: 2, department_id: 21 }));
+    expect(mockSignUp).toHaveBeenCalledWith(expect.objectContaining({ institute_id: 2, department_id: 21 }), expect.anything());
   });
 
   it('does not allow Finish while departments are unknown, and offers a retry', async () => {
@@ -128,6 +132,35 @@ describe('OnboardingScreen', () => {
     expect(finish()).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockRefetch).toHaveBeenCalled();
+  });
+
+  it('says the departments are loading, and reloads them after a refused send', async () => {
+    mockDepartments = { data: undefined, error: null };
+    const view = await render(<OnboardingScreen />);
+    await pick('Parul Institute of Design');
+    expect(screen.getByText('Loading departments…')).toBeTruthy();
+
+    mockDepartments = { data: [], error: null };
+    await view.rerender(<OnboardingScreen />);
+    expect(screen.queryByText('Loading departments…')).toBeNull();
+    await fillStudent();
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(finish());
+    // A department was added while the form was open: the database refuses.
+    mockSignUp.mock.calls[0][1].onError();
+    expect(mockRefetch).toHaveBeenCalled();
+    mockError = new Error('invalid_department');
+    await view.rerender(<OnboardingScreen />);
+    expect(screen.getByText('Choose your department.')).toBeTruthy();
+  });
+
+  it('starts a faculty account on the staff form', async () => {
+    mockVerification = 'verified';
+    mockRole = 'faculty';
+    await render(<OnboardingScreen />);
+    expect(screen.getByLabelText('MIS / Employee ID')).toBeTruthy();
+    await pick('Student');
+    expect(screen.getByLabelText('Enrollment / student ID')).toBeTruthy();
   });
 
   it('offers only the semesters of the programme length', async () => {

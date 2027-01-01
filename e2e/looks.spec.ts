@@ -34,6 +34,10 @@ async function person(browser: Browser, role: string, n: number, login = role) {
   const context = await open(browser, 'phone');
   const page = await context.newPage();
   const email = `${login}.${run}@paruluniversity.ac.in`;
+  // Added before the form loads: other test files add departments while this one runs.
+  sql(`insert into public.departments (institute_id, name)
+       select id, 'E2E Dept' from public.institutes where name = 'Parul Institute of Technology'
+       on conflict (institute_id, name) do nothing`);
   await page.goto('/');
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -48,11 +52,7 @@ async function person(browser: Browser, role: string, n: number, login = role) {
   await page.getByRole('radio', { name: '3', exact: true }).click();
   await page.getByLabel('Mobile number').fill('9876543210');
   await page.getByRole('radio', { name: 'Hosteller' }).click();
-  // Another test may have added a department here, and then sign-up asks for one.
-  if (sql(`select count(*) from public.departments d join public.institutes i on i.id = d.institute_id
-           where i.name = 'Parul Institute of Technology'`) !== '0') {
-    await page.getByRole('radiogroup', { name: 'Department' }).getByRole('radio').first().click();
-  }
+  await page.getByRole('radiogroup', { name: 'Department' }).getByRole('radio').first().click();
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
