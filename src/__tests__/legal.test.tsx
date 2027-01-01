@@ -37,7 +37,8 @@ jest.mock('@/lib/api/auth', () => ({
 }));
 
 jest.mock('@/lib/api/badges', () => ({
-  useMyBadges: () => ({ isPending: false, titles: [] }),
+  useMyBadges: () => ({ isPending: false, titles: [], months: [] }),
+  useMyPoints: () => ({}),
 }));
 
 jest.mock('@/lib/api/inbox', () => ({

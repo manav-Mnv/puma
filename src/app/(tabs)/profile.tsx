@@ -8,6 +8,7 @@ import { LegalLinks } from '@/components/legal';
 import { ListRow } from '@/components/list-row';
 import { OfficeProfile } from '@/components/office/profile';
 import { Pile } from '@/components/pile';
+import { ChipGroup } from '@/components/chip-group';
 import { Card, Notice } from '@/components/screen';
 import { Tag } from '@/components/tag';
 import { ThemedText } from '@/components/themed-text';
@@ -16,15 +17,17 @@ import { useDarkMode } from '@/hooks/use-dark-mode';
 import { OfficeLook, ThemeScope, useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useSignOut } from '@/lib/api/auth';
-import { useMyBadges } from '@/lib/api/badges';
+import { useMyBadges, useMyPoints } from '@/lib/api/badges';
 import { useUnreadCount } from '@/lib/api/inbox';
 import { usePortalAccess } from '@/lib/api/portal';
 import { useMyProfile } from '@/lib/api/profile';
+import { formatMonth } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
 
 /** Most badges that fall at once. Older ones are still under Certificates. */
 const PILE_MAX = 28;
+const ALL = 'all';
 
 function MyPile({ wide }: { wide: boolean }) {
   const profile = useMyProfile();
@@ -32,7 +35,12 @@ function MyPile({ wide }: { wide: boolean }) {
   const [picked, setPicked] = useState<number | null>(null);
   const data = profile.data;
   const verified = data?.verification_status === 'verified';
-  const pile = badges.titles.slice(-PILE_MAX);
+  const points = useMyPoints();
+  // One month at a time falls in. Everything together only when asked for.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const month = chosen ?? badges.months[0]?.key ?? ALL;
+  const titles = month === ALL ? badges.titles : (badges.months.find((m) => m.key === month)?.titles ?? []);
+  const pile = titles.slice(-PILE_MAX);
   const size = wide ? 104 : pile.length > 16 ? 62 : pile.length > 7 ? 72 : 88;
 
   return (
@@ -40,6 +48,8 @@ function MyPile({ wide }: { wide: boolean }) {
       {/* Your own face lies in the pile too, so a new account is never empty. */}
       {data && !badges.isPending ? (
         <Pile
+          // A new month falls in afresh.
+          key={month}
           inScroll
           style={StyleSheet.absoluteFill}
           items={[
@@ -51,8 +61,17 @@ function MyPile({ wide }: { wide: boolean }) {
       ) : null}
       <View style={styles.words}>
         <ThemedText type="title" accessibilityRole="header">
-          {strings.profile.count(badges.titles.length)}
+          {badges.error ? strings.tabs.profile : strings.profile.count(titles.length)}
         </ThemedText>
+        {badges.error ? <Notice tone="danger">{strings.profile.badgesFailed}</Notice> : null}
+        {/* Only students earn points: someone with no student ID has none to show. */}
+        {data?.student_id && !data.is_staff ? (
+          points.data !== undefined ? (
+            <ThemedText type="heading">{strings.profile.points(points.data)}</ThemedText>
+          ) : points.error ? (
+            <ThemedText type="small">{strings.profile.pointsFailed}</ThemedText>
+          ) : null
+        ) : null}
         {data ? (
           <>
             <ThemedText type="heading">{data.full_name ?? strings.tabs.profile}</ThemedText>
@@ -65,12 +84,39 @@ function MyPile({ wide }: { wide: boolean }) {
           </>
         ) : null}
         {profile.error ? <Notice tone="danger">{errorMessage(profile.error)}</Notice> : null}
-        {badges.isPending ? null : (
+        {badges.isPending || badges.error ? null : (
           <ThemedText type="smallBold" accessibilityLiveRegion="polite">
-            {(picked !== null && pile[picked]) || (pile.length ? strings.profile.pick : strings.profile.first)}
+            {(picked !== null && pile[picked]) ||
+              (pile.length
+                ? strings.profile.pick
+                : badges.titles.length
+                  ? strings.profile.noneThisMonth
+                  : strings.profile.first)}
           </ThemedText>
         )}
       </View>
+      {/* One row that slides, so the chips never climb over the badges. */}
+      {badges.titles.length ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.months}
+          contentContainerStyle={styles.monthsRow}>
+          <ChipGroup
+            label={strings.profile.months}
+            hideLabel
+            options={[
+              ...badges.months.map((m) => ({ value: m.key, label: formatMonth(m.key) })),
+              { value: ALL, label: strings.profile.allBadges },
+            ]}
+            value={month}
+            onChange={(next) => {
+              setPicked(null);
+              setChosen(next);
+            }}
+          />
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
@@ -143,6 +189,9 @@ const styles = StyleSheet.create({
   scrollWide: { flexGrow: 1, flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.four },
   pile: { height: 460 },
   pileWide: { flex: 1.5, minHeight: 620 },
+  // Only as wide as its chips, so touches beside it reach the badges.
+  months: { flexGrow: 0, alignSelf: 'flex-start', maxWidth: '100%' },
+  monthsRow: { paddingHorizontal: 20 },
   // Touches go through the words to the badges behind them.
   words: { padding: 20, paddingTop: Spacing.four, gap: Spacing.one, alignItems: 'flex-start', pointerEvents: 'none' },
   sheet: {
