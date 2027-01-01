@@ -333,6 +333,8 @@ export function useRemoveClubMember(clubId: string) {
       // Already gone is what was asked for.
       if (error?.message !== 'not_club_member') rpcError(error);
     },
+    // A refusal may mean somebody else changed the team.
+    onError: () => void membersChanged(queryClient, clubId),
     onSuccess: () => membersChanged(queryClient, clubId),
   });
 }

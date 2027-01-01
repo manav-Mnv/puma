@@ -87,8 +87,7 @@ function ClubPage({ club }: { club: Club }) {
   const { isAdmin } = usePortalAccess();
   // A department or institute admin runs the clubs under them without being on the team.
   const above = useIsScopeAdmin(club.institute_id, club.department_id);
-  const admin = isAdmin || above.data === true;
-  const runs = club.onTeam || admin;
+  const runs = club.onTeam || isAdmin || above.data === true;
   const offline = events.isPending && events.fetchStatus === 'paused';
 
   const place =
@@ -132,7 +131,8 @@ function ClubPage({ club }: { club: Club }) {
         </ThemedText>
       </View>
 
-      {runs ? <Team club={club} admin={admin} /> : null}
+      {/* Until the admin check answers, allow what an admin may do: the database still refuses others. */}
+      {runs ? <Team club={club} admin={isAdmin || above.data !== false} /> : null}
       {!runs && above.error ? (
         <>
           <Notice tone="danger">{errorMessage(above.error)}</Notice>
@@ -225,20 +225,17 @@ function Team({ club, admin }: { club: Club; admin: boolean }) {
 
   return (
     <>
-      <View style={styles.about}>
+      {/* Always there, so a screen reader hears the new size and the reason. */}
+      <View accessibilityLiveRegion="polite" style={styles.about}>
         <View style={styles.heading}>
           <ThemedText type="subtitle">{words.onTeam}</ThemedText>
           <ThemedText themeColor="textSecondary">{words.size(team.length)}</ThemedText>
         </View>
         <ThemedText themeColor="textSecondary">{words.rule}</ThemedText>
+        {/* With fewer than 2, the warning below already asks a team to add someone. */}
+        {limits.floor && (team.length >= 2 || (admin && team.length === 1)) ? <Notice>{limits.floor}</Notice> : null}
       </View>
       {team.length < 2 ? <Notice tone="warning">{words.needsMore}</Notice> : null}
-      {/* With fewer than 2, the warning above already asks a team to add someone. */}
-      {limits.floor && (team.length >= 2 || (admin && team.length === 1)) ? (
-        <View accessibilityLiveRegion="polite">
-          <Notice>{limits.floor}</Notice>
-        </View>
-      ) : null}
       {done?.at === 'team' ? (
         <View accessibilityLiveRegion="polite">
           <Notice tone="success">{done.text}</Notice>
@@ -390,6 +387,9 @@ function Row({ club, person, self, limits, onDone }: RowProps) {
   const said =
     (!!limits.full && problem === strings.errors.club_team_full) ||
     (!!limits.floor && problem === strings.errors.club_team_too_small);
+  // Cleared, not only hidden, or they would come back when the limit lifts.
+  if (blocked && asking === 'team') setAsking(null);
+  if (said) setProblem(null);
 
   const set = (onTeam: boolean) =>
     run(async () => {

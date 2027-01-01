@@ -346,6 +346,39 @@ describe('a team of 2 to 8', () => {
     expect(button(takeOff)).toBeDisabled();
   });
 
+  it.each([
+    ['full', 7, 8, 'club_team_full'],
+    ['too small', 3, 2, 'club_team_too_small'],
+  ] as const)('does not bring an old refusal back when the team is no longer %s', async (_, before, limit, message) => {
+    people = team(before);
+    await open();
+    answer = { data: null, error: { message } };
+    people = team(limit);
+    if (message === 'club_team_full') await press(addMira);
+    else {
+      await press(takeOff);
+      await press(strings.office.clubs.removeYes);
+    }
+    await screen.findByText(t.size(limit));
+    people = team(before);
+    await act(async () => client.invalidateQueries({ queryKey: ['club-people', 'c1'] }));
+    await screen.findByText(t.size(before));
+    expect(screen.queryAllByText(strings.errors[message]).length).toBe(0);
+    expect(screen.queryAllByText(strings.office.clubs.removeAsk('Team 1.')).length).toBe(0);
+  });
+
+  it('closes an open question for good when somebody else shrinks the team', async () => {
+    people = team(3);
+    await open();
+    await press(takeOff);
+    for (const size of [2, 3]) {
+      people = team(size);
+      await act(async () => client.invalidateQueries({ queryKey: ['club-people', 'c1'] }));
+      await screen.findByText(t.size(size));
+      expect(screen.queryAllByText(strings.office.clubs.removeAsk('Team 1.')).length).toBe(0);
+    }
+  });
+
   it('refreshes after any refusal', async () => {
     people = team(3);
     await open();

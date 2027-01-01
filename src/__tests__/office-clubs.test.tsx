@@ -260,6 +260,12 @@ describe('staff club page', () => {
     expect(screen.getByRole('button', { name: `${strings.team.remove}: Dev` })).toBeEnabled();
   });
 
+  it('does not hold an admin on the team to the limit of 2 while the admin check is open', async () => {
+    mockScopeAdmin = { data: undefined };
+    await open(<ClubRoute />);
+    expect(screen.getByRole('button', { name: `${strings.team.remove}: Dev` })).toBeEnabled();
+  });
+
   it('shows the team its people, and takes one off only after asking', async () => {
     mockPeople = three();
     await open(<ClubRoute />);

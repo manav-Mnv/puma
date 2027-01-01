@@ -110,7 +110,7 @@ Replaces the screen work of T50 and T51.
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T62a | Staff: a department directly under the university (Tinkering Hub), and one department’s clubs together on the Clubs page | Review (PR 140) | Admins only; saves and survives a reload; light and dark look right |
 | T62b | Staff: club members (add by student or staff number, search, remove) | Review (PR 141, on top of PR 140) | Only the club’s team and the admins above it; saves and survives a reload |
-| T62c | Staff: a club team of 2 to 8 (count, both limits explained) | Review (on top of PR 141) | The screen never offers what the database refuses |
+| T62c | Staff: a club team of 2 to 8 (count, both limits explained) | Review (PR 142, on top of PR 141) | The screen never offers what the database refuses |
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens not built |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |
