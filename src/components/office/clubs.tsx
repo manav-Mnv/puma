@@ -7,6 +7,7 @@ import { Empty, Line, NotAllowed, Page, Panel, ui, useSaving } from './ui';
 
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
+import { ChipGroup } from '@/components/chip-group';
 import { ClubPlaceFields, useClubPlace } from '@/components/club-place';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
@@ -34,6 +35,7 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
   const institutes = useInstitutes();
   const [adding, setAdding] = useState(startAdding);
   const [added, setAdded] = useState<string | null>(null);
+  const [chosen, setChosen] = useState('all');
 
   if (startAdding) {
     // While the profile loads nothing is known yet.
@@ -49,6 +51,20 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
 
   const offline = clubs.isPending && clubs.fetchStatus === 'paused';
   const failed = clubs.error ?? events.error;
+
+  // The key keeps department and institute numbers apart.
+  const placeOf = (club: Club) => {
+    const department = departments.data?.find((d) => d.id === club.department_id);
+    if (department) return { key: `d${department.id}`, label: department.label, chip: department.label };
+    const institute = institutes.data?.find((i) => i.id === club.institute_id);
+    return institute ? { key: `i${institute.id}`, label: institute.name, chip: t.wholeInstitute(institute.name) } : null;
+  };
+  const listed = (clubs.data ?? []).map((club) => ({ club, place: placeOf(club) }));
+  const places = [...new Map(listed.flatMap(({ place }) => (place ? [[place.key, place.chip] as const] : [])))]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const filter = places.length > 1 && places.some((p) => p.value === chosen) ? chosen : 'all';
+  const shown = listed.filter(({ place }) => filter === 'all' || place?.key === filter);
 
   return (
     <Page
@@ -76,6 +92,7 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
           onAdded={(name) => {
             setAdding(false);
             setAdded(name);
+            setChosen('all');
           }}
         />
       ) : null}
@@ -95,18 +112,18 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
       ) : null}
       {clubs.isPending && !offline ? <SkeletonList rows={4} /> : null}
       {clubs.data && !clubs.data.length ? <Empty title={strings.clubs.empty} body={t.emptyBody} /> : null}
+      {places.length > 1 ? (
+        <ChipGroup label={t.showOf} options={[{ value: 'all', label: t.all }, ...places]} value={filter} onChange={setChosen} />
+      ) : null}
       {clubs.data?.length ? (
         <View role="list">
-          {clubs.data.map((club) => {
+          {shown.map(({ club, place }) => {
             const next = events.data?.find((e) => e.club_id === club.id);
             return (
               <Row
                 key={club.id}
                 club={club}
-                place={
-                  departments.data?.find((d) => d.id === club.department_id)?.label ??
-                  institutes.data?.find((i) => i.id === club.institute_id)?.name
-                }
+                place={place?.label}
                 next={
                   !events.data
                     ? null

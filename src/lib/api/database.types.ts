@@ -91,17 +91,17 @@ export type Database = {
       departments: {
         Row: {
           id: number
-          institute_id: number
+          institute_id: number | null
           name: string
         }
         Insert: {
           id?: never
-          institute_id: number
+          institute_id?: number | null
           name: string
         }
         Update: {
           id?: never
-          institute_id?: number
+          institute_id?: number | null
           name?: string
         }
         Relationships: [
@@ -435,7 +435,7 @@ export type Database = {
       set_club_team: { Args: { p_club_id: string; p_user_id: string; p_on_team: boolean }; Returns: undefined }
       set_club_department: { Args: { p_club_id: string; p_department_id: number }; Returns: undefined }
       add_department: {
-        Args: { p_institute_id: number; p_name: string }
+        Args: { p_institute_id: number | null; p_name: string }
         Returns: Database["public"]["Tables"]["departments"]["Row"]
       }
       read_change_log: {

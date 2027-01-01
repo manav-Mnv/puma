@@ -459,3 +459,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Status:** with the owner's yes, PR 138 squash-merged into `main` as `12e25f4`. T60 is finished.
 - **Evidence:** all four checks passed on `c957d46` (run 53093171781). Production db-deploy dry run 53094989757 listed only `20270113000001`; applied in run 53095080444 (backup taken first). Deploy run 53094938750, second attempt, passed with its smoke test; `/sign-in` returned 200 and the live script has the download button's text.
 - **Not checked:** the Numbers page signed in on the live site; the file opened in real Excel.
+
+### [2027-01-01] Claude Code · T62a · University department (staff website)
+- **Did:** the "Add a department" form has the choice "Directly under the university" (sends no institute to `add_department`); the Clubs page can show one department’s or institute’s clubs. A new department is never chosen for the person, because on a club page a choice moves the club at once. No database change.
+- **Also changed:** the old phone screens that use the same form get the new choice too. Offline, adding a department fails at once and is never sent later.
+- **Opus review:** nothing blocking. Three small faults fixed: no place can be chosen while the institute list is missing, the institute chip says "whole institute", and the success text is also true for a name that existed.
+- **Evidence (local):** type check and lint clean; 437 unit tests in 50 suites passed. The browser test runs in CI only.
+- **Not done:** Tinkering Hub is not created in the live app.

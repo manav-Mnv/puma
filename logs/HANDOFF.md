@@ -10,7 +10,8 @@
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2, is finished: T60a to T60e are merged and live (details in `logs/AGENT_LOG.md`). Faculty and university admins are found by search only on the people page (a full list needs a new read function). Next: the T62 screens.
+- **T60** (T60a to T60e, PR 130, 132, 134, 136, 138) is finished and live. Faculty and university admins are found by search only (a full list needs a new read function).
+- **T62 screens**, one pull request each: **T62a** university department (branch `feat/T62a-university-department`, in review), then **T62b** club members (`add_club_member`, `remove_club_member`), then **T62c** team of 2 to 8. No database change is needed. Tinkering Hub is created in the live app only after these are live, and by the owner or with the owner's yes.
 - **T63** (database for speakers, agenda, FAQ, contact, "who is running this") is merged and live. No screens yet: `docs/19_API_CONTRACT.md` section T63 has the functions. When they are built, the change log needs words for `speakers`, `agenda`, `faqs`, `contact`, and the contact form needs a tick box "This person agreed to share this number" (the database records no consent for the typed contact).
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
