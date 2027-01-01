@@ -6,11 +6,11 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132), **T60c** (PR 134) and **T60d** (PR 136), all merged on 2027-01-01. The live and the staging database have every migration up to `20270112`. T63 (PR 135, `e8f6651`) is merged, on staging and live, and the website is published.
+- `main` has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132), **T60c** (PR 134), **T60d** (PR 136) and **T60e** (PR 138, `12e25f4`), all merged on 2027-01-01. The live and the staging database have every migration up to `20270113`. T63 (PR 135, `e8f6651`) is merged, on staging and live, and the website is published.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
-- **T60**, staff screens 2: **T60a** (approvals) is merged and published (deploy run 53040887264; the live script has the page). **T60b** (change log with search, and my profile, PR 132) is merged and live as `abb0a1f`; no database change. **T60c** (clubs, add a club, my club, PR 134) is merged and live as `103405d` (deploy run 53054855305); no database change. **T60d** (people, PR 136) is merged with the owner's yes; no database change. Faculty and university admins are found by search only (a full list needs a new read function). T60d was merged as `8e68dad`; its `ci` and `deploy` runs passed. **T60e** (numbers by department, PR 138) is the last step: reviewed, checks green, `20270113000001` is on staging but not live. With the owner's yes for each: merge, then `db-deploy` production (it runs from `main` only; dry run first), then re-run `deploy`.
+- **T60**, staff screens 2, is finished: T60a to T60e are merged and live (details in `logs/AGENT_LOG.md`). Faculty and university admins are found by search only on the people page (a full list needs a new read function). Next: the T62 screens.
 - **T63** (database for speakers, agenda, FAQ, contact, "who is running this") is merged and live. No screens yet: `docs/19_API_CONTRACT.md` section T63 has the functions. When they are built, the change log needs words for `speakers`, `agenda`, `faqs`, `contact`, and the contact form needs a tick box "This person agreed to share this number" (the database records no consent for the typed contact).
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
@@ -25,7 +25,7 @@
 - The change log search loads the whole log in the browser (100 a call). If the log grows large, move the search into `read_change_log` (needs a migration).
 - Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
 - Next free ADR: 027. Next free migration day: `20270114`, database test `030` (T60e takes `20270113` and `029`).
-- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, after T60).
+- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, next).
 - No Docker and little free memory here: use `npx jest --maxWorkers=2`. Database tests, browser tests and pictures run in GitHub CI.
 - Never merge `demo/web-redesign`. Never copy `demo.ts`, `demo-office.ts`, `sample-*.ts`, `views.tsx`, `phone.tsx`, `isDark`. Do not change what `badge.ts` draws.
 - Ask the owner before any merge to `main`, live database change or deploy.
