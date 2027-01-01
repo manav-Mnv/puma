@@ -367,6 +367,8 @@ test('staff who do not approve are refused the approvals page', async ({ browser
   await expect(page.getByText('This page is not for your role')).toBeVisible();
   await page.goto('/manage/add-club');
   await expect(page.getByText('This page is not for your role')).toBeVisible();
+  await page.goto('/admin/roles');
+  await expect(page.getByText('This page is not for your role')).toBeVisible();
   await page.goto('/clubs');
   await expect(page.getByRole('link').filter({ hasText: `Looks Club ${run}` })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add a club' })).toHaveCount(0);
@@ -456,8 +458,11 @@ async function logSearch(browser: Browser, state: State) {
   await context.close();
 }
 
+let owner: State;
+
 test('pictures: super admin', async ({ browser }) => {
   const { state } = await person(browser, 'super_admin', 4);
+  owner = state;
   await pictures(browser, 'super-admin', ['/', '/manage', '/clubs', '/manage/add-club', `/club/${club}`, '/super', '/admin/log', '/admin/roles', '/profile'], state);
   await menu(browser, state, [
     ['Events', '/'],
@@ -471,4 +476,59 @@ test('pictures: super admin', async ({ browser }) => {
     ['My profile', '/profile'],
   ]);
   await logSearch(browser, state);
+});
+
+test('the super admin gives and removes roles on the people page, and they stay after a reload', async ({ browser }) => {
+  // A student the team pictures signed up.
+  const email = `helper9.${run}@paruluniversity.ac.in`;
+  const id = sql(`update public.profiles set full_name = 'Looks Person' where parul_email = '${email}' returning id`);
+  const now = () =>
+    sql(`select p.role || ' ' || (select count(*) from public.admin_scopes s where s.user_id = p.id)
+         from public.profiles p where p.id = '${id}'`);
+  const find = async (page: Page) => {
+    await page.getByLabel('Search by name, email or student ID').fill(email);
+    await page.getByRole('button', { name: 'Change Looks Person' }).click();
+  };
+  await pictures(browser, 'staff-people', ['/admin/roles'], owner, async (page) => {
+    // Only the computer's staff page has the parts below.
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    await find(page);
+    await page.getByRole('radio', { name: 'Department admin' }).click();
+    await expect(page.getByRole('radio', { name: 'Looks CSE' })).toBeVisible();
+  });
+
+  const context = await open(browser, 'computer', owner);
+  const page = await context.newPage();
+  await page.goto('/admin/roles');
+  await settled(page);
+  await find(page);
+  await page.getByRole('radio', { name: 'Department admin' }).click();
+  await page.getByRole('radio', { name: 'Looks CSE' }).click();
+  await page.getByRole('button', { name: 'Give this role' }).click();
+  await expect(page.getByText('Looks Person has the role “Department admin” now.')).toBeVisible();
+  expect(now()).toBe('ad 1');
+
+  await page.reload();
+  await settled(page);
+  await page.getByRole('button', { name: 'Remove Looks Person from Looks CSE' }).click();
+  await page.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(page.getByText('Looks Person is no longer Department admin of Looks CSE.')).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await expect(page.getByRole('button', { name: 'Remove Looks Person from Looks CSE' })).toHaveCount(0);
+  expect(now()).toBe('student 0');
+
+  await find(page);
+  await page.getByRole('radio', { name: 'Faculty' }).click();
+  await page.getByRole('button', { name: 'Give this role' }).click();
+  await expect(page.getByText('Looks Person has the role “Faculty” now.')).toBeVisible();
+  await page.reload();
+  await settled(page);
+  expect(now()).toBe('faculty 0');
+  await find(page);
+  await page.getByRole('button', { name: 'Remove role' }).click();
+  await page.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(page.getByText('Looks Person no longer has the role.')).toBeVisible();
+  expect(now()).toBe('student 0');
+  await context.close();
 });

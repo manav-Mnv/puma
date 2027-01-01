@@ -103,8 +103,8 @@ Replaces the screen work of T50 and T51.
 | T60 | Staff: approvals, clubs, people, numbers, change log, profile (split into T60a to T60e) | In progress | Same |
 | T60a | Staff: approvals (list on the left, the request on the right; approve or send back with a note) | Done (PR 130, live 2027-01-01) | Saves and survives a reload; refused without the right role |
 | T60b | Staff: change log with search, and my profile | Done | Only the Super Admin reads the log; light and dark look right |
-| T60c | Staff: clubs list, add a club, my club and its team | In review (draft PR 134) | Same as T60a. Club members and the university department stay with the T62 screens |
-| T60d | Staff: people (who has which role, give and remove) | Backlog | Same; a role can never be raised above the giver |
+| T60c | Staff: clubs list, add a club, my club and its team | Done (PR 134, live) | Same as T60a. Club members and the university department stay with the T62 screens |
+| T60d | Staff: people (who has which role, give and remove) | Done (PR 136) | Same; a role can never be raised above the giver |
 | T60e | Staff: numbers by department, with a download | Backlog | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |

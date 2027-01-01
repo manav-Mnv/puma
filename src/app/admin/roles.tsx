@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { use, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { DepartmentPicker } from '@/components/department-picker';
+import { OfficePeople } from '@/components/office/people';
 import { Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { Tag } from '@/components/tag';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { OfficeLook, useTheme } from '@/hooks/use-theme';
 import {
   useAdminFindProfiles,
   useIsAdmin,
@@ -157,7 +158,11 @@ function PersonRow({ person }: { person: AdminProfile }) {
   );
 }
 
-export default function AdminRolesScreen() {
+export default function AdminRolesRoute() {
+  return use(OfficeLook) ? <OfficePeople /> : <AdminRolesScreen />;
+}
+
+function AdminRolesScreen() {
   const isAdmin = useIsAdmin();
   const [query, setQuery] = useState('');
   const results = useAdminFindProfiles(query);
