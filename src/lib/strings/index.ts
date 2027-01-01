@@ -194,7 +194,10 @@ export const strings = {
     needsMore: 'Add one more person. A club needs at least 2 on its team before it can host an event.',
     onTeam: 'On the team',
     members: 'Members',
-    noMembers: 'Nobody else is a member yet. Add them by their number, or ask them to open Clubs and tap Join.',
+    noMembers: 'Nobody else has joined yet. Ask them to open Clubs and tap Join. Then add them here.',
+    /** The staff website, where a member can be added by number. */
+    noMembersStaff: 'Nobody else is a member yet. Add them by their number, or ask them to open Clubs and tap Join.',
+    listLimit: 'This page lists 500 people at most. Someone you can’t find here may still be a member.',
     addOpen: 'Add',
     addSend: 'Add',
     number: 'Student or staff number',

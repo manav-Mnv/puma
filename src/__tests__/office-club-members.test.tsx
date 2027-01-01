@@ -166,6 +166,14 @@ describe('search the members', () => {
     expect(button(t.showMore)).toBeNull();
   });
 
+  it('says that the list stops at 500 people', async () => {
+    await open();
+    expect(screen.queryByText(t.listLimit)).toBeNull();
+    people = Array.from({ length: 500 }, (_, i) => person(`u${i}`, `Member ${i + 1}.`, String(1000 + i)));
+    await act(async () => client.invalidateQueries({ queryKey: ['club-people', 'c1'] }));
+    expect(await screen.findByText(t.listLimit)).toBeTruthy();
+  });
+
   it('finds by name or ID ending, and says when nothing matches', async () => {
     await open();
     await type(t.search, ' MEMBER 33. ');
@@ -190,8 +198,11 @@ describe('remove a member', () => {
     expect(screen.getByText(t.removeMemberAsk('Mira'))).toBeTruthy();
     expect(sent('remove_club_member')).toEqual([]);
     const refreshed = jest.spyOn(client, 'invalidateQueries');
+    // Gone from the list too: the message must outlive the row.
+    people = people.filter((p) => p.user_id !== 'u3');
     await press(t.removeMemberYes);
-    expect(await screen.findByText(t.memberRemoved('Mira'))).toBeTruthy();
+    await waitFor(() => expect(button(`${t.removeMember}: Mira`)).toBeNull());
+    expect(screen.getByText(t.memberRemoved('Mira'))).toBeTruthy();
     expect(sent('remove_club_member')).toEqual([{ p_club_id: 'c1', p_user_id: 'u3' }]);
     expect(refreshed.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([
       ['club-people', 'c1'],
@@ -199,6 +210,17 @@ describe('remove a member', () => {
       ['clubs'],
       ['change-log'],
     ]);
+  });
+
+  it('never shows an old add message beside the remove message', async () => {
+    await open();
+    await add('25UG000009');
+    await screen.findByText(t.added('Nia', '7788'));
+    answer = { data: null, error: null };
+    await remove();
+    expect(screen.queryByText(t.added('Nia', '7788'))).toBeNull();
+    await press(t.removeMemberYes);
+    expect(await screen.findByText(t.memberRemoved('Mira'))).toBeTruthy();
   });
 
   it('takes someone who has already gone as removed', async () => {

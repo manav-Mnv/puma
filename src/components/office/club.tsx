@@ -41,6 +41,12 @@ type Person = NonNullable<ReturnType<typeof useClubPeople>['data']>[number];
 /** Member rows on screen at first, and how many more each "Show more" gives. */
 const PAGE = 20;
 
+/** club_people gives no more than this. */
+const LIST_LIMIT = 500;
+
+/** What just worked, and the part of the page that says it. */
+type Done = { at: 'team' | 'members'; text: string } | null;
+
 const toClubs = { label: strings.clubs.title, onPress: () => router.navigate('/clubs') };
 
 export function OfficeClub() {
@@ -185,7 +191,7 @@ function EventLine({ id, title, detail }: { id: string; title: string; detail: s
 function Team({ club }: { club: Club }) {
   const me = useMyProfile().data?.id;
   const people = useClubPeople(club.id, true);
-  const [done, setDone] = useState<string | null>(null);
+  const [done, setDone] = useState<Done>(null);
   const words = strings.team;
 
   if (people.data === undefined) {
@@ -212,21 +218,35 @@ function Team({ club }: { club: Club }) {
         <ThemedText themeColor="textSecondary">{words.rule}</ThemedText>
       </View>
       {team.length < 2 ? <Notice tone="warning">{words.needsMore}</Notice> : null}
-      {done ? (
+      {done?.at === 'team' ? (
         <View accessibilityLiveRegion="polite">
-          <Notice tone="success">{done}</Notice>
+          <Notice tone="success">{done.text}</Notice>
         </View>
       ) : null}
       <View role="list">{team.map(row)}</View>
-      <Members club={club} others={others} row={row} onStart={() => setDone(null)} />
+      <Members
+        club={club}
+        others={others}
+        row={row}
+        done={done?.at === 'members' ? done.text : null}
+        onDone={setDone}
+        limited={people.data.length >= LIST_LIMIT}
+      />
     </>
   );
 }
 
-type MembersProps = { club: Club; others: Person[]; row: (person: Person) => ReactNode; onStart: () => void };
+type MembersProps = {
+  club: Club;
+  others: Person[];
+  row: (person: Person) => ReactNode;
+  done: string | null;
+  onDone: (done: Done) => void;
+  limited: boolean;
+};
 
 /** Everyone not on the team: add by number, search, and the list a page at a time. */
-function Members({ club, others, row, onStart }: MembersProps) {
+function Members({ club, others, row, done, onDone, limited }: MembersProps) {
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
   const [count, setCount] = useState(PAGE);
@@ -238,9 +258,13 @@ function Members({ club, others, row, onStart }: MembersProps) {
 
   return (
     <>
-      <ThemedText type="subtitle">{words.members}</ThemedText>
+      {/* Always there, so a screen reader hears what appears in it. */}
+      <View accessibilityLiveRegion="polite" style={styles.about}>
+        <ThemedText type="subtitle">{words.members}</ThemedText>
+        {done ? <Notice tone="success">{done}</Notice> : null}
+      </View>
       {adding ? (
-        <AddMember club={club} onStart={onStart} onClose={() => setAdding(false)} />
+        <AddMember club={club} onDone={onDone} onClose={() => setAdding(false)} />
       ) : (
         <Button
           label={words.addOpen}
@@ -248,7 +272,7 @@ function Members({ club, others, row, onStart }: MembersProps) {
           variant="secondary"
           style={styles.left}
           onPress={() => {
-            onStart();
+            onDone(null);
             setAdding(true);
           }}
         />
@@ -268,6 +292,7 @@ function Members({ club, others, row, onStart }: MembersProps) {
               }}
             />
           </View>
+          {limited ? <Notice>{words.listLimit}</Notice> : null}
           <View role="list">{found.slice(0, count).map(row)}</View>
           {found.length ? null : <ThemedText themeColor="textSecondary">{words.noMatch}</ThemedText>}
           {found.length > count ? (
@@ -275,27 +300,25 @@ function Members({ club, others, row, onStart }: MembersProps) {
           ) : null}
         </>
       ) : (
-        <ThemedText themeColor="textSecondary">{words.noMembers}</ThemedText>
+        <ThemedText themeColor="textSecondary">{words.noMembersStaff}</ThemedText>
       )}
     </>
   );
 }
 
-function AddMember({ club, onStart, onClose }: { club: Club; onStart: () => void; onClose: () => void }) {
+function AddMember({ club, onDone, onClose }: { club: Club; onDone: (done: Done) => void; onClose: () => void }) {
   const add = useAddClubMember(club.id);
   const { busy, problem, run } = useSaving();
   const [number, setNumber] = useState('');
-  const [said, setSaid] = useState<string | null>(null);
   const words = strings.team;
 
   const send = () => {
     if (!number.trim()) return;
-    onStart();
-    setSaid(null);
+    onDone(null);
     void run(async () => {
       const added = await add.mutateAsync(number.trim());
       const say = added.already ? words.already : words.added;
-      setSaid(say(added.full_name ?? words.noName, added.id_ending));
+      onDone({ at: 'members', text: say(added.full_name ?? words.noName, added.id_ending) });
       setNumber('');
     });
   };
@@ -309,12 +332,12 @@ function AddMember({ club, onStart, onClose }: { club: Club; onStart: () => void
           value={number}
           onChangeText={setNumber}
           onSubmitEditing={send}
+          // Enter keeps the cursor here for the next person.
+          blurOnSubmit={false}
           autoCapitalize="characters"
           autoCorrect={false}
           autoFocus
         />
-        {/* Always there, so a screen reader hears what appears in it. */}
-        <View accessibilityLiveRegion="polite">{said ? <Notice tone="success">{said}</Notice> : null}</View>
         {problem ? (
           // The shared text also speaks of an email, which this field does not take.
           <Notice tone="danger">{problem === strings.errors.person_not_found ? words.numberNotFound : problem}</Notice>
@@ -328,7 +351,7 @@ function AddMember({ club, onStart, onClose }: { club: Club; onStart: () => void
   );
 }
 
-type RowProps = { club: Club; person: Person; self: boolean; onDone: (text: string | null) => void };
+type RowProps = { club: Club; person: Person; self: boolean; onDone: (done: Done) => void };
 
 function Row({ club, person, self, onDone }: RowProps) {
   const change = useSetClubTeam(club.id);
@@ -343,14 +366,14 @@ function Row({ club, person, self, onDone }: RowProps) {
     run(async () => {
       await change.mutateAsync({ userId: person.user_id, onTeam });
       setAsking(null);
-      onDone(onTeam ? t.onTeam(name) : t.removed(name));
+      onDone({ at: 'team', text: onTeam ? t.onTeam(name) : t.removed(name) });
     });
 
   const takeOut = () =>
     run(async () => {
       await remove.mutateAsync(person.user_id);
       setAsking(null);
-      onDone(words.memberRemoved(name));
+      onDone({ at: 'members', text: words.memberRemoved(name) });
     });
 
   const close = () => {

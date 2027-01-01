@@ -465,5 +465,6 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T62b · Club members (staff website)
 - **Did:** on a club's page, its team and the admins above it can add a member by the whole student or staff number, search the members, see 20 at a time, and remove one after a question. New hooks `useAddClubMember` and `useRemoveClubMember`. No database change.
 - **Choices to know:** someone on the team must be taken off the team before they can be removed from the club; the club's lead has no remove button; removing someone who already left counts as done. Search covers the members list, not the team list.
-- **Evidence (local):** type check and lint clean; 451 unit tests in 51 suites passed. The browser test runs in CI only.
+- **Evidence (local):** type check and lint clean; 453 unit tests in 51 suites passed. All four GitHub checks passed on `2bd1a6a` (run 53100140649); the page looks right in light and dark on a computer.
+- **Opus review:** nothing blocking. Six small points fixed, among them: the phone team screen keeps its own text, an old "added" message no longer stays beside a "removed" one, and the page says when its list stops at 500 people (a search in the database would need a migration).
 - **Not done:** phone screens (T61).

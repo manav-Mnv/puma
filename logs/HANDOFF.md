@@ -11,7 +11,7 @@
 
 ## Next
 - **T60** (T60a to T60e, PR 130, 132, 134, 136, 138) is finished and live. Faculty and university admins are found by search only (a full list needs a new read function).
-- **T62 screens**, one pull request each: **T62a** university department (PR 140, reviewed, waiting for the owner), **T62b** club members (branch `feat/T62b-club-members`, built on top of T62a, in review), then **T62c** team of 2 to 8 (not started). No database change is needed. Tinkering Hub is created in the live app only after these are live, and by the owner or with the owner's yes.
+- **T62 screens**, one pull request each: **T62a** university department (PR 140, reviewed, waiting for the owner), **T62b** club members (PR 141, on top of PR 140, reviewed; merge 140 first), then **T62c** team of 2 to 8 (not started). No database change is needed. Tinkering Hub is created in the live app only after these are live, and by the owner or with the owner's yes.
 - **T63** (database for speakers, agenda, FAQ, contact, "who is running this") is merged and live. No screens yet: `docs/19_API_CONTRACT.md` section T63 has the functions. When they are built, the change log needs words for `speakers`, `agenda`, `faqs`, `contact`, and the contact form needs a tick box "This person agreed to share this number" (the database records no consent for the typed contact).
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.

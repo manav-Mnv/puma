@@ -482,7 +482,7 @@ test('a department admin adds a club member by number and removes them, and both
     // Only the computer's staff page has the form.
     if (page.viewportSize()!.width < SIZES.computer.width) return;
     await page.getByRole('button', { name: 'Add', exact: true }).click();
-    await page.getByLabel('Student or staff number').scrollIntoViewIfNeeded();
+    await page.getByRole('button', { name: 'Cancel' }).scrollIntoViewIfNeeded();
   });
 });
 
@@ -527,6 +527,7 @@ test('an admin adds a department under the university with a club, and the clubs
     } else {
       await page.getByRole('button', { name: 'Add a department' }).click();
       await page.getByRole('radio', { name: 'Directly under the university' }).click();
+      await page.getByRole('button', { name: 'Cancel' }).first().scrollIntoViewIfNeeded();
     }
   });
 });
