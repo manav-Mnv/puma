@@ -65,6 +65,17 @@ async function completeProfile(
   await page.getByLabel('Full name').fill(name);
   await page.getByLabel('Enrollment / student ID').fill(studentId);
   await page.getByRole('radio', { name: 'Parul Institute of Technology' }).click();
+  await page.getByRole('radio', { name: 'Prefer not to say' }).click();
+  await page.getByLabel('Course / program').fill('B.Tech CSE');
+  await page.getByRole('radio', { name: '4 years' }).click();
+  await page.getByRole('radio', { name: '3', exact: true }).click();
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await page.getByRole('radio', { name: 'Hosteller' }).click();
+  // Another test may have added a department here, and then sign-up asks for one.
+  if (sql(`select count(*) from public.departments d join public.institutes i on i.id = d.institute_id
+           where i.name = 'Parul Institute of Technology'`) !== '0') {
+    await page.getByRole('radiogroup', { name: 'Department' }).getByRole('radio').first().click();
+  }
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
@@ -211,13 +222,7 @@ test('golden path: register → check-in → certificate → verify', async ({ b
   await expect(student.getByRole('heading', { name: 'What’s on' })).toBeVisible();
   await student.getByText(title).click();
   await student.getByRole('button', { name: 'I’m going' }).click();
-  // First-time registration asks for the second part, then finishes automatically.
-  await student.getByLabel('Course / program').fill('B.Tech CSE');
-  await student.getByRole('radio', { name: '1', exact: true }).nth(0).click(); // year
-  await student.getByRole('radio', { name: '1', exact: true }).nth(1).click(); // semester
-  await student.getByRole('radio', { name: 'Hosteller' }).click();
-  await student.getByLabel('Mobile number').fill('9876543210');
-  await student.getByRole('button', { name: 'Save and register' }).click();
+  // Sign-up already asked for the study and contact details, so nothing else is asked here.
   await expect(student.getByText(/You’re going/)).toBeVisible();
 
   await student.goto('/tickets');
