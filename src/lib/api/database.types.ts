@@ -1,4 +1,4 @@
-import type { EventAgendaItem, EventContact, EventDay, EventFaq, EventQuestion, EventRole, EventSpeaker, Gender, PlatformFunctions, ScanResult, ScanStatus } from './platform.types';
+import type { EventAgendaItem, EventContact, EventDay, EventFaq, EventMessage, EventQuestion, EventRole, EventSpeaker, Gender, PlatformFunctions, ScanResult, ScanStatus } from './platform.types';
 
 export type Json =
   | string
@@ -45,6 +45,7 @@ export type Database = {
       event_contacts: { Row: EventContact; Insert: never; Update: never; Relationships: [] }
       event_days: { Row: EventDay; Insert: never; Update: never; Relationships: [] }
       event_faqs: { Row: EventFaq; Insert: never; Update: never; Relationships: [] }
+      event_messages: { Row: EventMessage; Insert: never; Update: never; Relationships: [] }
       event_speakers: { Row: EventSpeaker; Insert: never; Update: never; Relationships: [] }
       event_questions: { Row: EventQuestion; Insert: never; Update: never; Relationships: [] }
       attendance_days: {

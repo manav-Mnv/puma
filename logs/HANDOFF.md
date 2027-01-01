@@ -1,36 +1,37 @@
 # HANDOFF: resume point (overwrite at every stop)
 
-**Updated:** 2027-01-01 · **By:** Claude Code (Manager) · **Phase:** Final app with the new design (ADR-024, ADR-025)
+**Updated:** 2027-01-02 · **By:** Antigravity (taking over from Claude Code) · **Phase:** T64 database PR (ADR-024, ADR-025)
 
 ## Read first
-`docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
+`docs/20_FINAL_APP_PLAN.md`, ADR-024 to ADR-026 in `logs/DECISIONS.md`, `docs/19_API_CONTRACT.md` (T64 section).
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132), **T60c** (PR 134), **T60d** (PR 136) and **T60e** (PR 138, `12e25f4`), all merged on 2027-01-01. The live and the staging database have every migration up to `20270113`. T63 (PR 135, `e8f6651`) is merged, on staging and live, and the website is published.
-- A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
+- `main` (`67d75d7`): T58–T62 (incl. T62a–c), T63 (DB PR #135, T63a PR #149, T63b PR #150, T63c PR #151 `e5ab7bc`, docs PR #152 `67d75d7`), T60a–e, T61a–f.
+- Live and staging databases have every migration up to `20270113` (`20270113000001_department_numbers.sql`).
+- Live website: `https://edge.atparul.workers.dev` (deploy run `53174609792`, HTTP 200).
+- A merge to `main` publishes the website. It stops if the live database is behind: run `db-deploy` (staging dry run -> staging -> production dry run -> production; set `dry_run` explicitly since it defaults to `false`), then re-run `deploy`.
 
-## Next
-- **T60** (T60a to T60e, PR 130, 132, 134, 136, 138) is finished and live. Faculty and university admins are found by search only (a full list needs a new read function).
-- **T62 screens** are finished and live: **T62a** (PR 140), **T62b** (PR 141) and **T62c** (PR 142, `27564c7`). No database change was needed. Tinkering Hub and its 5 clubs are not in the live app yet; only the owner creates them, or Claude with the owner’s yes.
-- **T61** (student and phone screens, PR 143 to 148) is finished and live. T61f: PR 148, `15f9a8b`, deploy run 53152641815; not tried on a real phone.
-- **T63** is finished and live (2027-01-01): database PR 135; event page PR 149; editors for speakers, FAQ and contact PR 150; agenda editing and each team member's yes or no PR 151 (`e5ab7bc`, deploy run 53171074810). Not tried on a real phone.
-- **Next: T64** message to everyone registered, then T65 photos, T66 real-phone check, T67 full trial and 10 students (owner's order). Short of time: drop T64 first, then photos of people. No new features after 2027-01-17.
-- Known small gap (T63): two organisers saving the same list in the same second can overwrite each other; a version check would need a migration.
-- Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
-- Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
-- **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. PR 131 (column order and table design, `d1a0222`) is merged and live too; the owner checked a new sheet and it looks good. Nothing left for T59e.
+## Open right now
+- Branch `feat/T64-event-messages-db` in worktree `M:\ry\puma\.worktrees\T64-db`: T64 PR 1 (database only). Migration `20270114000001_event_messages.sql`, test `030_event_messages.test.sql` (71 assertions), API types, and `docs/19_API_CONTRACT.md`.
+- Next free ADR: `027`. Next free migration day after T64: `20270115`, database test `031`.
 
-## Facts to know
-- Sign-up requires a department once an institute has any. Add an institute’s full department list at once: with only one added, every student of that institute has to pick it.
-- The React Compiler runs only in the real build. Do not use `data!.x` in functions that run later. Only the browser tests catch this.
-- The database answers with 1,000 rows at most. Use `allRows` in `src/lib/api/private-query.ts` for lists that can be longer.
-- In `create.tsx` use the screen's own `navigation.setParams`; `router.setParams` changes whichever screen is in front.
-- Stacked pull requests: after a squash merge, use `git merge -s ours origin/main` in the next branch, but only when it already contains the merged branch and `main` has exactly that branch's files.
-- `Fact` in `office/ui.tsx` must stand in a row (`ui.wrap`), or it leaves an empty gap.
-- The change log search loads the whole log in the browser (100 a call). If the log grows large, move the search into `read_change_log` (needs a migration).
-- Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
-- Next free ADR: 027. Next free migration day: `20270114`, database test `030` (T60e takes `20270113` and `029`).
-- Tinkering Hub is a department without an institute. Its staff screens are live (T62); it is still created only by the owner or with the owner’s yes.
-- No Docker and little free memory here: use `npx jest --maxWorkers=2`. Database tests, browser tests and pictures run in GitHub CI.
-- Never merge `demo/web-redesign`. Never copy `demo.ts`, `demo-office.ts`, `sample-*.ts`, `views.tsx`, `phone.tsx`, `isDark`. Do not change what `badge.ts` draws.
-- The owner said yes to merging and publishing the T61 steps without asking, once all four checks are green, the Opus review is fixed and the pictures are looked at. Live database changes still need a yes.
+## Exact next step
+1. Check all 4 CI checks on the T64 DB PR (especially `db` pgTAP running `030_event_messages.test.sql`).
+2. Do a fresh-chat strongest-model security review of the diff before asking the owner to merge.
+3. Ask the owner before merging, and before running `db-deploy` on staging and production (dry run first!).
+4. After T64 DB is merged and deployed to staging and production, start T64 PR 2 (screens: `OfficeEventPage` Messages section, phone `/event/[id]/messages`, `organizer_message` icon in `inbox.tsx`, `event_message_sent` label in `strings.log.actions`, privacy text update if desired, unit tests, browser test + light/dark pictures).
+5. Then T65 (images / Storage — remember to update Privacy Policy for photos), T66 (real checks: share, waiting list, QR check-in with two browsers + real phone), T67 (full trial on staging + 10-student steps). No new features after 2027-01-17.
+
+## Facts to know / open gaps carried from Claude
+- Main checkout `M:\ry\puma` is on old branch `feat/T42-edge-promo` with uncommitted files — do not touch it or other worktrees, never use `git stash`.
+- Tinkering Hub and its 5 clubs are NOT created in the live app yet (owner approval required).
+- Sign-up requires a department once an institute has any — add an institute's full department list at once.
+- React Compiler runs only in the real build: never use `data!.x` in functions that run later.
+- DB returns at most 1,000 rows: use `allRows` in `src/lib/api/private-query.ts`.
+- Known gaps: T63 list saves have no version check (same-second overwrite); `decide_request` has no version check; `change_log` search loads whole log in browser (100/call); removed question labels show "Removed question 1"; export >1,000 rows logs once per page; edit warning can be wrong on own-area events (`event_feed` has no `decided_at`); `src/app/privacy.tsx` does not yet mention photos (add in T65) or team consent / contact / organiser messages.
+- Local machine has no Docker and low memory: use `npx jest --maxWorkers=2`. DB, browser tests, and `looks` pictures run in GitHub CI.
+- Never merge `demo/web-redesign` or copy its sample data files. Never change what `badge.ts` draws.
+
+## Not tested
+- `030_event_messages.test.sql` has not been executed locally (no Docker/Postgres here; CI runs it).
+- Real phone checks (door camera, push delivery, campus Wi-Fi) and signed-in checks on the live staff pages have not been done yet.
