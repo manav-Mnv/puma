@@ -122,6 +122,55 @@ export type RegistrationRow = {
   total: number;
 };
 
+// T63: the event page. Agenda times are India clock time, 'HH:MM:SS' when read.
+export type EventSpeaker = {
+  id: string;
+  event_id: string;
+  position: number;
+  name: string;
+  designation: string | null;
+  topic: string | null;
+};
+export type EventAgendaItem = {
+  id: string;
+  event_id: string;
+  event_day_id: number;
+  position: number;
+  start_time: string;
+  end_time: string | null;
+  title: string;
+  room: string | null;
+};
+export type EventFaq = {
+  id: string;
+  event_id: string;
+  position: number;
+  question: string;
+  answer: string;
+};
+// The phone is not a selectable column: read it with event_contact_phone.
+export type EventContact = { event_id: string; name: string; email: string | null };
+export type PublicTeamMember = {
+  full_name: string | null;
+  role: EventRole;
+  is_team_lead: boolean;
+  phone: string | null;
+  is_me: boolean;
+};
+
+// Each save sends the whole list. Keep the id to change a row; leave a row out to remove it.
+export type SpeakerInput = { id?: string; name: string; designation?: string | null; topic?: string | null };
+export type AgendaInput = {
+  id?: string;
+  day_no: number;
+  start_time: string;
+  end_time?: string | null;
+  title: string;
+  room?: string | null;
+};
+export type FaqInput = { id?: string; question: string; answer: string };
+export type ContactInput = { name: string; email?: string | null; phone?: string | null };
+
 type EventArgs = { p_event_id: string };
 type Rpc<Args, Returns> = { Args: Args; Returns: Returns };
 export type CertificateDecision = 'give' | 'withhold' | 'clear';
@@ -178,4 +227,12 @@ export type PlatformFunctions = {
   })[]>;
   event_registrations: Rpc<EventArgs & { p_search?: string; p_limit?: number; p_offset?: number }, RegistrationRow[]>;
   export_event_registrations: Rpc<EventArgs, RegistrationRow[]>;
+
+  set_event_speakers: Rpc<EventArgs & { p_speakers: SpeakerInput[] }, EventSpeaker[]>;
+  set_event_agenda: Rpc<EventArgs & { p_items: AgendaInput[] }, EventAgendaItem[]>;
+  set_event_faqs: Rpc<EventArgs & { p_faqs: FaqInput[] }, EventFaq[]>;
+  set_event_contact: Rpc<EventArgs & { p_contact: ContactInput | null }, undefined>;
+  event_contact_phone: Rpc<EventArgs, string | null>;
+  set_my_event_visibility: Rpc<EventArgs & { p_show_me: boolean; p_show_phone: boolean }, undefined>;
+  event_public_team: Rpc<EventArgs, PublicTeamMember[]>;
 };

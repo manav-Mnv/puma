@@ -1,4 +1,4 @@
-import type { EventDay, EventQuestion, EventRole, Gender, PlatformFunctions, ScanResult, ScanStatus } from './platform.types';
+import type { EventAgendaItem, EventContact, EventDay, EventFaq, EventQuestion, EventRole, EventSpeaker, Gender, PlatformFunctions, ScanResult, ScanStatus } from './platform.types';
 
 export type Json =
   | string
@@ -41,7 +41,11 @@ export type Database = {
   }
   public: {
     Tables: {
+      event_agenda: { Row: EventAgendaItem; Insert: never; Update: never; Relationships: [] }
+      event_contacts: { Row: EventContact; Insert: never; Update: never; Relationships: [] }
       event_days: { Row: EventDay; Insert: never; Update: never; Relationships: [] }
+      event_faqs: { Row: EventFaq; Insert: never; Update: never; Relationships: [] }
+      event_speakers: { Row: EventSpeaker; Insert: never; Update: never; Relationships: [] }
       event_questions: { Row: EventQuestion; Insert: never; Update: never; Relationships: [] }
       attendance_days: {
         Row: {
@@ -271,6 +275,8 @@ export type Database = {
         Row: {
           role: EventRole
           is_team_lead: boolean
+          show_me: boolean
+          show_phone: boolean
           added_by: string | null
           created_at: string
           event_id: string

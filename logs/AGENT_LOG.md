@@ -430,3 +430,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** type check clean, lint clean, 417 unit tests passed.
 - **Not checked:** the review fixes were not reviewed a second time. Browser tests and pictures run only in GitHub CI.
 - **CI:** all four checks passed on `dcb7771` (run 53057004103); the people pictures look right in light and dark on a computer.
+
+### [2027-01-01] Claude Code · T63 · Event page database (draft PR)
+- **Did:** migration `20270112000001_event_page.sql`: tables for speakers, agenda, FAQ and contact; two consent flags on `event_helpers`; save functions, `event_contact_phone`, `event_public_team`. Test `028`, API contract and types. No screens.
+- **Choices to know:** the contact phone is read only by registered people and the people who run the event; team and contact phones are not given to registered people after an event is completed or cancelled; page changes on a published event need no second approval.
+- **Evidence (local):** type check shows no error in the changed files (the only errors are `@sentry/react-native` missing from the local install). Database tests cannot run here (no Docker).
+- **Opus review:** nothing serious. Fixed: the contact phone stayed readable after the event and could not be removed; tests for taking over agenda and FAQ rows, consent staying on one event, and helpers reading a draft.
+- **Owner decision open:** the contact phone is typed by the organiser, with no consent from the named person.
