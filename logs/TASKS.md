@@ -111,8 +111,8 @@ Replaces the screen work of T50 and T51.
 | T61b | First sign-up with the full details (`complete_signup`: department, programme, gender, consent) | Done (PR 144, live 2027-01-01) | A new student has a department; saves and survives a reload |
 | T61c | Events with several days: the days on the event page, day-by-day attendance on the ticket | Done (PR 145, live 2027-01-01) | Matches the database; leaves room for T63's content |
 | T61d | Events list: choose institute, department or club; say how many days | Done (PR 146, live 2027-01-01) | Only real events and real names |
-| T61e | Profile: badges one month at a time with “All badges”, and the person's own points | Review | Badge drawing unchanged; points match the database |
-| T61f | Clubs tab and club page as in the demo, on real data | Backlog | Join and leave still follow the database's rules |
+| T61e | Profile: badges one month at a time with “All badges”, and the person's own points | Done (PR 147, live 2027-01-01) | Badge drawing unchanged; points match the database |
+| T61f | Clubs tab and club page as in the demo, on real data | Review | Join and leave still follow the database's rules |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T62a | Staff: a department directly under the university (Tinkering Hub), and one department’s clubs together on the Clubs page | Done (PR 140, live 2027-01-01) | Admins only; saves and survives a reload; light and dark look right |
 | T62b | Staff: club members (add by student or staff number, search, remove) | Done (PR 141, live 2027-01-01) | Only the club’s team and the admins above it; saves and survives a reload |

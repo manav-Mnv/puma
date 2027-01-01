@@ -7,14 +7,14 @@ import { Button } from '@/components/button';
 import { EventCard } from '@/components/event-card';
 import { ListRow } from '@/components/list-row';
 import { OfficeClub } from '@/components/office/club';
-import { Notice, SectionTitle } from '@/components/screen';
+import { Card, Notice, SectionTitle } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { StagePage, StageTitle } from '@/components/stage-page';
 import { ThemedText } from '@/components/themed-text';
 import { ReadingWidth, Spacing } from '@/constants/theme';
 import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import { useDepartments } from '@/lib/api/admin';
+import { usePlaces } from '@/lib/api/explore';
 import {
   useClubEvents,
   useClubMemberCount,
@@ -23,6 +23,7 @@ import {
   usePortalAccess,
   useToggleMembership,
 } from '@/lib/api/portal';
+import { levelOf, placeNames } from '@/lib/club-places';
 import { formatEventDate } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
@@ -39,7 +40,7 @@ function ClubScreen() {
   const wide = useWide();
   const clubs = useClubs();
   const club = clubs.data?.find((c) => c.id === id && c.status === 'approved');
-  const departments = useDepartments();
+  const places = usePlaces();
   const members = useClubMemberCount(id);
   const events = useClubEvents();
   const past = useClubPastEvents(id);
@@ -54,7 +55,9 @@ function ClubScreen() {
     );
   }
 
-  const department = departments.data?.find((d) => d.id === club.department_id)?.label;
+  const names = placeNames(club, places.data);
+  // A club of a place must not read as university-wide while the names load.
+  const sits = levelOf(club) === 'university' || names.length ? [strings.university, ...names].join(' · ') : null;
   const next = events.data?.filter((e) => e.club_id === club.id);
   const action = (
     <View style={styles.actionInner}>
@@ -85,15 +88,23 @@ function ClubScreen() {
   return (
     <StagePage title={club.name} backTo="/clubs" action={action}>
       <StageTitle>{club.name}</StageTitle>
+      {sits ? (
+        <ThemedText type="small" style={styles.medium}>
+          {sits}
+        </ThemedText>
+      ) : null}
       {club.description ? <ThemedText>{club.description}</ThemedText> : null}
-      {department ? <ThemedText style={styles.medium}>{t.inDepartment(department)}</ThemedText> : null}
       {wide ? action : null}
       {club.onTeam || isAdmin ? (
-        <ListRow
-          icon="users"
-          label={t.manageTeam}
-          href={{ pathname: '/club/[id]/team', params: { id: club.id } }}
-        />
+        <Card>
+          <ThemedText type="heading">{t.organiserTools}</ThemedText>
+          <ThemedText type="small">{t.organiserHint}</ThemedText>
+          <ListRow
+            icon="users"
+            label={t.manageTeam}
+            href={{ pathname: '/club/[id]/team', params: { id: club.id } }}
+          />
+        </Card>
       ) : null}
 
       <SectionTitle>{t.nextTitle}</SectionTitle>
