@@ -711,3 +711,30 @@ test('a club team of 8 takes no more, and one taken off stays off after a reload
   expect(size()).toBe('7');
   await context.close();
 });
+
+test('a question added after registering is answered on the event page, and stays answered', async ({ browser }) => {
+  const { id, state } = await person(browser, 'student', 14, 'latequestion');
+  // Its own event, so the shared one stays as the other pictures expect it.
+  const late = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                    values ('Looks Questions ${run}', 'An evening of small robots.', 'Seminar Hall 2', now() + interval '2 days',
+                            now() + interval '2 days 2 hours', '${facultyId}', 'faculty', 'Looks Club ${run}', 'published', true) returning id`);
+  const registration = sql(`insert into public.registrations (event_id, user_id) values ('${late}', '${id}') returning id`);
+  sql(`insert into public.event_questions (event_id, position, kind, label, options, required)
+       values ('${late}', 1, 'short_text', 'Team name', null, true),
+              ('${late}', 2, 'single_choice', 'T-shirt size', '["S", "M", "L"]', true)`);
+  await pictures(browser, 'late-questions', [`/event/${late}`], state);
+
+  const context = await open(browser, 'phone', state);
+  const page = await context.newPage();
+  await page.goto(`/event/${late}`);
+  await page.getByLabel('Team name (required)').fill('Owls');
+  await page.getByRole('radio', { name: 'M', exact: true }).click();
+  await page.getByRole('button', { name: 'Send answers' }).click();
+  await expect(page.getByText('Your answers are saved.')).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await expect(page.getByText('✓ You’re going')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send answers' })).toHaveCount(0);
+  expect(sql(`select count(*) from public.event_answers where registration_id = '${registration}'`)).toBe('2');
+  await context.close();
+});

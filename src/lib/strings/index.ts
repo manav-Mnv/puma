@@ -301,6 +301,18 @@ export const strings = {
       needed: (label: string) => `Answer this to register: ${label}`,
       link: (label: string) => `Give a web address starting with http:// or https://: ${label}`,
       failed: 'The host’s questions did not load, so you cannot register yet.',
+      // Questions added after the person registered.
+      late: {
+        asked: (n: number) =>
+          n === 1 ? 'The host added a question. Please answer it.' : 'The host added questions. Please answer them.',
+        title: (n: number) => (n === 1 ? 'A question from the host' : 'Questions from the host'),
+        optional: (n: number) => (n === 1 ? 'Answer an optional question' : 'Answer optional questions'),
+        needed: (label: string) => `Answer this: ${label}`,
+        empty: 'Write an answer first.',
+        send: 'Send answers',
+        saved: 'Your answers are saved.',
+        failed: 'The host’s questions did not load.',
+      },
     },
     whenLabel: 'When',
     whereLabel: 'Where',
@@ -605,7 +617,7 @@ export const strings = {
     invalid_club: 'Give the club a name of 3–80 characters.',
     club_not_open: 'This club isn’t open to join.',
     club_department_required: 'Choose the club’s department.',
-    answers_required: 'Please answer all required questions before registering.',
+    answers_required: 'Please answer all the host’s required questions.',
     invalid_answer: 'Check your answers and try again.',
     registration_closed: 'Registration is closed for this event.',
     event_started: 'This event has already started, so only its approver can change those days.',
