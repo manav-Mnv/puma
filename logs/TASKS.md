@@ -106,18 +106,21 @@ Replaces the screen work of T50 and T51.
 | T60c | Staff: clubs list, add a club, my club and its team | Done (PR 134, live) | Same as T60a. Club members and the university department stay with the T62 screens |
 | T60d | Staff: people (who has which role, give and remove) | Done (PR 136) | Same; a role can never be raised above the giver |
 | T60e | Staff: numbers by department, with a download | Done (PR 138, live 2027-01-01) | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
-| T61 | Student and phone screens in the new design (split into T61a to T61f, one pull request each) | In progress | No sample data or demo switch in `src/` (already true on `main` on 2027-01-01; keep it so) |
+| T61 | Student and phone screens in the new design (split into T61a to T61f, one pull request each) | Done (PR 143 to 148, live 2027-01-01) | No sample data or demo switch in `src/` (already true on `main` on 2027-01-01; keep it so) |
 | T61a | Questions after registering: someone registered or waiting can answer a question the organiser added later (asking at registration is already live, PR 124) | Done (PR 143, live 2027-01-01) | Saves and survives a reload; only the person's own answers; light and dark, phone and computer |
 | T61b | First sign-up with the full details (`complete_signup`: department, programme, gender, consent) | Done (PR 144, live 2027-01-01) | A new student has a department; saves and survives a reload |
 | T61c | Events with several days: the days on the event page, day-by-day attendance on the ticket | Done (PR 145, live 2027-01-01) | Matches the database; leaves room for T63's content |
 | T61d | Events list: choose institute, department or club; say how many days | Done (PR 146, live 2027-01-01) | Only real events and real names |
 | T61e | Profile: badges one month at a time with “All badges”, and the person's own points | Done (PR 147, live 2027-01-01) | Badge drawing unchanged; points match the database |
-| T61f | Clubs tab and club page as in the demo, on real data | Review | Join and leave still follow the database's rules |
+| T61f | Clubs tab and club page as in the demo, on real data | Done (PR 148, live 2027-01-01) | Join and leave still follow the database's rules |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T62a | Staff: a department directly under the university (Tinkering Hub), and one department’s clubs together on the Clubs page | Done (PR 140, live 2027-01-01) | Admins only; saves and survives a reload; light and dark look right |
 | T62b | Staff: club members (add by student or staff number, search, remove) | Done (PR 141, live 2027-01-01) | Only the club’s team and the admins above it; saves and survives a reload |
 | T62c | Staff: a club team of 2 to 8 (count, both limits explained) | Done (PR 142, live 2027-01-01) | The screen never offers what the database refuses |
-| T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens not built |
+| T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens split below |
+| T63a | Event page shows speakers, agenda, FAQ, contact, who is running this | Review | Empty parts hidden; phone only for registered people |
+| T63b | People who run the event edit speakers, FAQ and contact; change log words | Backlog | Saves, survives a reload, refused without the role |
+| T63c | Agenda editing; each team member's yes or no for name and phone | Backlog | Same |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |
 | T66 | Check share, waiting list, QR check-in | Backlog | Two browsers + one real phone |

@@ -4,6 +4,9 @@ import EventScreen from '@/app/event/[id]/index';
 import { OfficeLook } from '@/hooks/use-theme';
 
 const mockNavigate = jest.fn();
+// The page's own sections have their own tests (event-page-content.test.tsx).
+jest.mock('@/components/event-page-content', () => ({ EventPageContent: () => null }));
+
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: (href: unknown) => mockNavigate(href), back: jest.fn() },
   useFocusEffect: () => {},
