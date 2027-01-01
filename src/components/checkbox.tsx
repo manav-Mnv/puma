@@ -15,6 +15,8 @@ export function Checkbox({ label, checked, onChange }: CheckboxProps) {
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
+      // The web does not read accessibilityState.
+      aria-checked={checked}
       accessibilityLabel={label}
       onPress={() => onChange(!checked)}
       style={styles.row}>

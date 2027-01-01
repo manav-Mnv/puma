@@ -3,6 +3,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import EventScreen from '@/app/event/[id]/index';
 import { OfficeLook } from '@/hooks/use-theme';
 
+jest.mock('@/components/team-consent', () => ({ TeamConsent: () => null }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn() },
   useFocusEffect: () => {},

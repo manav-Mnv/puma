@@ -542,3 +542,10 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2027-01-01] Claude Code · T63b · editors for speakers, questions and contact
 - **Did:** the people who run an event write its speakers, questions and contact: a "Page details" section on the computer staff page and a `/event/[id]/page` screen on a phone. Lists are saved whole and only from a copy just read. A mobile number needs the tick "This person agreed to share this number". A completed or cancelled event offers only removing the contact. Change log words added for speakers, agenda, questions and contact. No database change.
+
+### [2027-01-01] Claude Code · T63b · merged and live
+- Opus review (read-only) found five things, all fixed with tests: the new page had no sign-in guard; a failed refresh could open a form on an old copy; a second organiser's rows could be saved over; a new contact name kept the old tick; typing during a save was lost. A small race stays: two saves in the same second, no version check in the database.
+- PR 150 squash-merged as `696f93a` at tested commit `8f4a9e4` (CI run 53163437700, all four checks); deploy run 53166631652 passed; the live script has the new text. Pictures looked at. Not tried on a real phone.
+
+### [2027-01-01] Claude Code · T63c · agenda editing and team consent
+- **Did:** the "Page details" forms now edit the agenda (day, start, end, what, room). A team member sees "You are on this event's team" with two ticks: name, then phone. It is on the event page and on the staff event page on a computer, and only for team members. The shared checkbox now tells the web whether it is ticked. No database change.
