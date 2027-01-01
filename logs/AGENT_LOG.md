@@ -458,5 +458,6 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T62a · University department (staff website)
 - **Did:** the "Add a department" form has the choice "Directly under the university" (sends no institute to `add_department`); the Clubs page can show one department’s or institute’s clubs. A new department is never chosen for the person, because on a club page a choice moves the club at once. No database change.
 - **Also changed:** the old phone screens that use the same form get the new choice too. Offline, adding a department fails at once and is never sent later.
-- **Evidence (local):** type check and lint clean; 436 unit tests in 50 suites passed. The browser test runs in CI only.
+- **Opus review:** nothing blocking. Three small faults fixed: no place can be chosen while the institute list is missing, the institute chip says "whole institute", and the success text is also true for a name that existed.
+- **Evidence (local):** type check and lint clean; 437 unit tests in 50 suites passed. The browser test runs in CI only.
 - **Not done:** Tinkering Hub is not created in the live app.

@@ -50,15 +50,23 @@ export function DepartmentPicker({ label, value, onChange }: DepartmentPickerPro
       ) : null}
       {adding ? (
         <>
-          <ChipGroup<number | 'university'>
-            label={t.where}
-            options={[
-              { value: 'university', label: t.underUniversity },
-              ...(institutes.data ?? []).map((i) => ({ value: i.id, label: i.name })),
-            ]}
-            value={place}
-            onChange={setPlace}
-          />
+          {/* Only with the whole list: a department put in the wrong place cannot be moved. */}
+          {institutes.data ? (
+            <ChipGroup<number | 'university'>
+              label={t.where}
+              options={[
+                { value: 'university', label: t.underUniversity },
+                ...institutes.data.map((i) => ({ value: i.id, label: i.name })),
+              ]}
+              value={place}
+              onChange={setPlace}
+            />
+          ) : institutes.error ? (
+            <>
+              <Notice tone="danger">{errorMessage(institutes.error)}</Notice>
+              <Button label={strings.common.retry} variant="secondary" onPress={() => void institutes.refetch()} />
+            </>
+          ) : null}
           <TextField label={t.departmentName} value={name} onChangeText={setName} maxLength={80} />
           {add.error ? <Notice tone="danger">{errorMessage(add.error)}</Notice> : null}
           <Button

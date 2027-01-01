@@ -188,13 +188,13 @@ describe('staff clubs list, by place', () => {
     mockClubs = [club, other, central, lost];
     await open(<ClubsRoute />);
     expect(screen.getByLabelText(t.showOf)).toBeTruthy();
-    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([t.all, 'AI', 'CSE', 'PIET']);
+    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([t.all, 'AI', 'CSE', t.wholeInstitute('PIET')]);
     await pick('CSE');
     expect(screen.getByText('Robotics Club')).toBeTruthy();
     expect(screen.queryByText('AI Club')).toBeNull();
     expect(screen.queryByText('Music Club')).toBeNull();
     expect(screen.queryByText('Lost Club')).toBeNull();
-    await pick('PIET');
+    await pick(t.wholeInstitute('PIET'));
     expect(screen.getByText('Music Club')).toBeTruthy();
     expect(screen.queryByText('Robotics Club')).toBeNull();
     await pick(t.all);

@@ -416,7 +416,7 @@ export const strings = {
     departmentName: 'Department name',
     where: 'Where does it belong?',
     underUniversity: 'Directly under the university',
-    added: (name: string) => `${name} is added. You can choose it now.`,
+    added: (name: string) => `${name} is in the list. You can choose it now.`,
     save: 'Add department',
     editId: 'Fix or free student ID',
     studentIdLabel: 'Student or enrollment ID',

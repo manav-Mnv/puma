@@ -55,12 +55,12 @@ export function OfficeClubs({ startAdding = false }: { startAdding?: boolean }) 
   // The key keeps department and institute numbers apart.
   const placeOf = (club: Club) => {
     const department = departments.data?.find((d) => d.id === club.department_id);
-    if (department) return { key: `d${department.id}`, label: department.label };
+    if (department) return { key: `d${department.id}`, label: department.label, chip: department.label };
     const institute = institutes.data?.find((i) => i.id === club.institute_id);
-    return institute ? { key: `i${institute.id}`, label: institute.name } : null;
+    return institute ? { key: `i${institute.id}`, label: institute.name, chip: t.wholeInstitute(institute.name) } : null;
   };
   const listed = (clubs.data ?? []).map((club) => ({ club, place: placeOf(club) }));
-  const places = [...new Map(listed.flatMap(({ place }) => (place ? [[place.key, place.label] as const] : [])))]
+  const places = [...new Map(listed.flatMap(({ place }) => (place ? [[place.key, place.chip] as const] : [])))]
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const filter = places.length > 1 && places.some((p) => p.value === chosen) ? chosen : 'all';

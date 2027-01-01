@@ -8,6 +8,7 @@ import { strings } from '@/lib/strings';
 
 const mockRpc = jest.fn();
 let mockRows: object[] = [];
+let mockInstitutes: object = {};
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...args: unknown[]) => mockRpc(...args),
@@ -16,7 +17,7 @@ jest.mock('@/lib/supabase', () => ({
 }));
 jest.mock('@/lib/api/session', () => ({ useSession: () => ({ session: { user: { id: 'me' } } }) }));
 jest.mock('@/lib/api/profile', () => ({
-  useInstitutes: () => ({ data: [{ id: 1, name: 'PIET' }] }),
+  useInstitutes: () => mockInstitutes,
   useMyProfile: () => ({ data: { id: 'me' } }),
 }));
 
@@ -41,6 +42,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   // The usual five minute clean-up timer would keep Jest from closing.
   client = new QueryClient({ defaultOptions: { mutations: { gcTime: Infinity } } });
+  mockInstitutes = { data: [{ id: 1, name: 'PIET' }] };
   mockRows = [{ id: 7, name: 'CSE', institute_id: 1, institutes: { name: 'PIET' } }];
   mockRpc.mockResolvedValue({ data: { id: 8, name: 'Tinkering Hub', institute_id: null }, error: null });
 });
@@ -72,6 +74,15 @@ describe('add a department', () => {
     expect(disabled()).toBe(true);
     await type('AI');
     expect(disabled()).toBeFalsy();
+  });
+
+  it('offers no place, but a retry, when the institutes cannot be loaded', async () => {
+    const refetch = jest.fn();
+    mockInstitutes = { data: undefined, error: new Error('boom'), refetch };
+    await openForm();
+    expect(screen.queryByRole('radio', { name: t.underUniversity })).toBeNull();
+    await press(strings.common.retry);
+    expect(refetch).toHaveBeenCalled();
   });
 
   it('says the returned name was added, without choosing it, until the form opens again', async () => {

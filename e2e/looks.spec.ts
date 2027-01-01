@@ -451,7 +451,7 @@ test('an admin adds a department under the university with a club, and the clubs
   await page.getByRole('radio', { name: 'Directly under the university' }).click();
   await page.getByLabel('Department name').fill(hub);
   await page.getByRole('button', { name: 'Add department', exact: true }).click();
-  await expect(page.getByText(`${hub} is added. You can choose it now.`)).toBeVisible();
+  await expect(page.getByText(`${hub} is in the list. You can choose it now.`)).toBeVisible();
   await page.getByRole('radio', { name: hub }).click();
   await page.getByLabel('Club name').fill(name);
   await page.getByLabel('What is it about?').fill('We make things.');

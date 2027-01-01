@@ -41,6 +41,8 @@ export const office = {
     need: 'Write the club name (3 letters or more) and the first person on the team.',
     needPlace: 'Choose where the club goes.',
     showOf: 'Show clubs of',
+    /** Clubs of its departments are under those departments. */
+    wholeInstitute: (name: string) => `${name}, whole institute`,
     all: 'All',
   },
   /** Who has which role. */
