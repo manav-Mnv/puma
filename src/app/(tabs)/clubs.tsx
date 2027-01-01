@@ -41,10 +41,12 @@ function ClubsScreen() {
   const [level, setLevel] = useState<Level | 'all'>('all');
 
   const levels = LEVELS.filter((l) => clubs.data?.some((club) => levelOf(club) === l));
+  // A level can empty on a refetch, and its chip goes with it.
+  const chosen = levels.length > 1 && level !== 'all' && levels.includes(level) ? level : 'all';
   const words = search.trim().toLowerCase();
   const shown = clubs.data?.filter(
     (club) =>
-      (level === 'all' || levelOf(club) === level) &&
+      (chosen === 'all' || levelOf(club) === chosen) &&
       [club.name, club.description ?? '', ...placeNames(club, places.data)].join(' ').toLowerCase().includes(words),
   );
 
@@ -74,7 +76,7 @@ function ClubsScreen() {
               label={t.level}
               hideLabel
               options={(['all', ...levels] as const).map((value) => ({ value, label: t.levels[value] }))}
-              value={level}
+              value={chosen}
               onChange={setLevel}
             />
           ) : null}
@@ -82,9 +84,10 @@ function ClubsScreen() {
       ) : null}
       {clubs.isPending ? <SkeletonList cover /> : null}
       {clubs.error ? <Notice tone="danger">{errorMessage(clubs.error)}</Notice> : null}
+      {places.error && !places.data ? <Notice tone="danger">{errorMessage(places.error)}</Notice> : null}
       {toggle.error ? <Notice tone="danger">{errorMessage(toggle.error)}</Notice> : null}
       {clubs.data && !clubs.data.length ? <Notice>{t.empty}</Notice> : null}
-      {clubs.data?.length && shown && !shown.length ? <Notice>{t.noMatch}</Notice> : null}
+      {clubs.data?.length && shown && !shown.length && !places.isPending ? <Notice>{t.noMatch}</Notice> : null}
       <View style={wide ? styles.grid : styles.list}>
         {shown?.map((club) => {
           const open = club.status === 'approved';

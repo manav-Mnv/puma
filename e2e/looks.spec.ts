@@ -956,11 +956,23 @@ test('pictures: finding a club, joining and leaving', async ({ browser }) => {
   await expect(other.getByText(drone)).toHaveCount(0);
   await stranger.close();
 
-  // On a club's team: the organiser tools show.
-  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${choirId}', '${me.id}', true)`);
-  await pictures(browser, 'clubfind', ['/clubs', `/club/${droneId}`, `/club/${choirId}`], me.state, async (p) => {
+  // Pictured as a plain student, with an institute's club: institute names are the longest.
+  sql(`insert into public.clubs (name, description, lead_id, status, institute_id)
+       select 'Film Club ${run}', 'We make short films.', '${facultyId}', 'approved', id
+       from public.institutes order by length(name) desc limit 1`);
+  await pictures(browser, 'clubfind', ['/clubs', `/club/${droneId}`], me.state, async (p) => {
     if (new URL(p.url()).pathname !== '/clubs') return;
     await p.getByLabel('Search clubs').fill(run);
     await expect(p.getByText(drone)).toBeVisible();
   });
+
+  // On a club's team the organiser tools show on a phone. A team member counts as staff,
+  // so a computer shows the staff page from here on.
+  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${choirId}', '${me.id}', true)`);
+  const team = await open(browser, 'phone', me.state);
+  const teamPage = await team.newPage();
+  await teamPage.goto(`/club/${choirId}`);
+  await expect(teamPage.getByText('Organiser tools')).toBeVisible();
+  await team.close();
+  await pictures(browser, 'clubfind-team', [`/club/${choirId}`], me.state);
 });

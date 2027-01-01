@@ -528,3 +528,5 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2027-01-01] Claude Code · T61f · Clubs tab and club page
 - **Did:** the student Clubs tab has a search box (name, description, institute, department), a level choice (only levels that have a club) and each club says where it sits. A club page shows university, institute and department in one line, and the team or an Admin sees an "Organiser tools" card. Join and leave use the same database functions as before. Staff computer pages unchanged. No database change. The demo's sample clubs and drafts list were not copied.
+
+- T61f Opus review (read-only): one blocker in the new browser test (joining a club team turns a student into staff, so a computer shows the staff page); app code had no blocker. Fixed, with tests that failed first: a chosen level cannot get stuck after a refetch; a club of a place is not shown as university-wide while names load; a failed places load says so and search does not claim nothing matches. The browser test now pictures the student screens before joining the team.

@@ -12,6 +12,15 @@ let mockClub: Record<string, unknown> = {};
 let mockEvents: Record<string, unknown>[] = [];
 let mockPast: Record<string, unknown>[] = [];
 let mockMore: Record<string, unknown>[] = [];
+let mockPlaces: Record<string, unknown> = {};
+const placesData = {
+  institutes: [{ id: 1, name: 'PIET' }],
+  departments: [
+    { id: 7, name: 'CSE', institute_id: 1 },
+    { id: 8, name: 'Tinkering Hub', institute_id: null },
+  ],
+  clubs: [],
+};
 
 jest.mock('expo-router', () => ({
   Link: ({ children }: { children: React.ReactNode }) => children,
@@ -26,13 +35,7 @@ jest.mock('@/lib/api/admin', () => ({
   useAddDepartment: () => ({ mutate: jest.fn() }),
 }));
 jest.mock('@/lib/api/explore', () => ({
-  usePlaces: () => ({
-    data: {
-      institutes: [{ id: 1, name: 'PIET' }],
-      departments: [{ id: 7, name: 'CSE', institute_id: 1 }],
-      clubs: [],
-    },
-  }),
+  usePlaces: () => mockPlaces,
 }));
 jest.mock('@/lib/api/roles', () => ({
   useCreateClub: () => ({ mutate: mockCreate, isPending: false, error: null }),
@@ -55,6 +58,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockAccess = {};
   mockMore = [];
+  mockPlaces = { data: placesData, isPending: false, error: null };
   mockClub = { id: 'c1', name: 'Robotics Club', description: 'Robots', status: 'approved', department_id: 7, joined: false, onTeam: false };
   mockEvents = [event, { ...event, id: 'e2', club_id: 'other', title: 'Not ours' }];
   mockPast = [{ id: 'p1', title: 'Demo Day', starts_at: '2026-11-28T05:30:00Z', came: 142 }];
@@ -113,6 +117,33 @@ describe('Finding a club', () => {
     expect(screen.getByText('Chess Club')).toBeTruthy();
   });
 
+  it('names an institute club and a club of a department under the university', async () => {
+    mockClub = { ...mockClub, department_id: 8 };
+    mockMore = [{ ...chess, department_id: null, institute_id: 1 }];
+    await render(<ClubsScreen />);
+    expect(screen.getByText('Tinkering Hub')).toBeTruthy();
+    expect(screen.getByText('PIET')).toBeTruthy();
+  });
+
+  it('drops a chosen level once its last club is gone', async () => {
+    mockMore = [chess];
+    const view = await render(<ClubsScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'University' }));
+    mockMore = [];
+    await view.rerender(<ClubsScreen />);
+    expect(screen.getByText('Robotics Club')).toBeTruthy();
+  });
+
+  it('says so when the places could not be loaded, not that nothing matches', async () => {
+    mockPlaces = { isPending: false, error: new Error('network') };
+    await render(<ClubsScreen />);
+    expect(screen.getByText(/something went wrong|try again/i)).toBeTruthy();
+    mockPlaces = { isPending: true };
+    await render(<ClubsScreen />);
+    await fireEvent.changeText(screen.getByLabelText('Search clubs'), 'piet');
+    expect(screen.queryByText('No clubs match that.')).toBeNull();
+  });
+
   it('has no level choice when every club is at one level', async () => {
     await render(<ClubsScreen />);
     expect(screen.queryByRole('radio', { name: 'Department' })).toBeNull();
@@ -131,6 +162,18 @@ describe('Club page', () => {
     expect(screen.queryByText('Create event')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Join Robotics Club' }));
     expect(mockToggle).toHaveBeenCalledWith({ clubId: 'c1', join: true });
+  });
+
+  it('does not call a club university-wide while its places are unknown', async () => {
+    mockPlaces = { isPending: true };
+    await render(<ClubScreen />);
+    expect(screen.queryByText('Parul University')).toBeNull();
+  });
+
+  it('shows the organiser tools to an Admin who is not on the team', async () => {
+    mockAccess = { isAdmin: true };
+    await render(<ClubScreen />);
+    expect(screen.getByText('Organiser tools')).toBeTruthy();
   });
 
   it('says so when nothing is planned', async () => {

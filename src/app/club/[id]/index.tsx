@@ -23,7 +23,7 @@ import {
   usePortalAccess,
   useToggleMembership,
 } from '@/lib/api/portal';
-import { placeNames } from '@/lib/club-places';
+import { levelOf, placeNames } from '@/lib/club-places';
 import { formatEventDate } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { errorMessage, strings } from '@/lib/strings';
@@ -55,7 +55,9 @@ function ClubScreen() {
     );
   }
 
-  const sits = [strings.university, ...placeNames(club, places.data)].join(' · ');
+  const names = placeNames(club, places.data);
+  // A club of a place must not read as university-wide while the names load.
+  const sits = levelOf(club) === 'university' || names.length ? [strings.university, ...names].join(' · ') : null;
   const next = events.data?.filter((e) => e.club_id === club.id);
   const action = (
     <View style={styles.actionInner}>
@@ -86,9 +88,11 @@ function ClubScreen() {
   return (
     <StagePage title={club.name} backTo="/clubs" action={action}>
       <StageTitle>{club.name}</StageTitle>
-      <ThemedText type="small" style={styles.medium}>
-        {sits}
-      </ThemedText>
+      {sits ? (
+        <ThemedText type="small" style={styles.medium}>
+          {sits}
+        </ThemedText>
+      ) : null}
       {club.description ? <ThemedText>{club.description}</ThemedText> : null}
       {wide ? action : null}
       {club.onTeam || isAdmin ? (
