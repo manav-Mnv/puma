@@ -443,3 +443,13 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence:** all four checks passed on `c728e21` (run 53055510275), 028 included; staging db-deploy run 53057477111; production dry run 53057818710, then 53057903906 (backup taken first); deploy run 53057775500, second attempt, passed and `/sign-in` returned 200.
 - **Owner choice:** released with the contact phone typed by the organiser, no consent recorded; add a tick box with the form.
 - **Not checked:** the new functions were not called on the live database; no screen uses them yet.
+
+### [2027-01-01] Claude Code · T60d · Merged
+- **Status:** PR 136 (T60d) was merged by the owner as `8e68dad` and its `ci` (run 53081244167) and `deploy` (run 53081244189) runs passed.
+
+### [2027-01-01] Claude Code · T60e · Numbers by department (staff website)
+- **Did:** on a computer `/super` is the Numbers page (finished events, registered, came) with a CSV download; phones keep the old console. Migration `20270113000001_department_numbers.sql` adds `department_numbers()`; database test `029`; API contract section. PR 138.
+- **Choices to know:** the Super Admin and university Admins see every row, institute admins their own institute, department admins nothing. Finished means marked complete by the organiser. The download is not logged (counts only).
+- **Evidence (local):** 422 unit tests passed; one suite (`sentry.test.ts`) cannot start here because `@sentry/react-native` is not installed locally. Type check and lint show only that same missing module.
+- **Opus review:** no blocking fault in access or numbers. Two small fixes: the file name now uses the India date, and one database test can no longer pass on a missing row.
+- **CI:** all four checks passed on `c5b7e8d` (run 53089529155), test 029 and the browser test included; the Numbers page looks right in light and dark on a computer.

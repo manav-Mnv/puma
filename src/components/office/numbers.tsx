@@ -10,6 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useDepartmentNumbers } from '@/lib/api/portal';
 import type { DepartmentNumbers } from '@/lib/api/platform.types';
 import { shareCsv, toCsv } from '@/lib/csv';
+import { istToday } from '@/lib/datetime';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.office.numbers;
@@ -39,7 +40,7 @@ export function OfficeNumbers() {
         [t.came]: row.came,
       })),
     );
-    void saving.run(() => shareCsv(`edge-numbers-${new Date().toISOString().slice(0, 10)}.csv`, file));
+    void saving.run(() => shareCsv(`edge-numbers-${istToday()}.csv`, file));
   }
 
   const sum = (key: 'events' | 'registered' | 'came') => (rows ?? []).reduce((total, row) => total + row[key], 0);

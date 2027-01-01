@@ -72,7 +72,7 @@ select is(pg_temp.numbers(),
   'the super admin sees every finished event, and only finished ones');
 select pg_temp.act_as('a1');
 select is(array_length(pg_temp.numbers(), 1), 6, 'a university admin sees every row');
-select is((select institute_name from public.department_numbers() where department_id = pg_temp.dept('T60 Hub')), null,
+select ok((select institute_name is null from public.department_numbers() where department_id = pg_temp.dept('T60 Hub')),
   'a university department has no institute');
 
 select pg_temp.act_as('c2');

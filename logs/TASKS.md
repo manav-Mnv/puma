@@ -105,7 +105,7 @@ Replaces the screen work of T50 and T51.
 | T60b | Staff: change log with search, and my profile | Done | Only the Super Admin reads the log; light and dark look right |
 | T60c | Staff: clubs list, add a club, my club and its team | Done (PR 134, live) | Same as T60a. Club members and the university department stay with the T62 screens |
 | T60d | Staff: people (who has which role, give and remove) | Done (PR 136) | Same; a role can never be raised above the giver |
-| T60e | Staff: numbers by department, with a download | Backlog | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
+| T60e | Staff: numbers by department, with a download | Review (PR 138) | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
 | T61 | Student and phone screens, questions at registration | Backlog | No sample data in `src/` |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens not built |
