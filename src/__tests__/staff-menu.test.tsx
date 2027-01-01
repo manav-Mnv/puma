@@ -55,7 +55,13 @@ describe('which pages each role gets', () => {
       'university admin',
       'admin',
       [row('admin')],
-      ['/', '/manage', '/create', '/clubs', '/admin/roles', '/tickets', '/profile'],
+      ['/', '/manage', '/create', '/clubs', '/admin/roles', '/super', '/tickets', '/profile'],
+    ],
+    [
+      'institute admin',
+      'ad',
+      [{ ...row('admin', '1'), scope_type: 'institute' }],
+      ['/', '/ad', '/create', '/clubs', '/super', '/tickets', '/profile'],
     ],
     [
       'super admin',

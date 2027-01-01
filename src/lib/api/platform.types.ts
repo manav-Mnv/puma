@@ -180,7 +180,19 @@ export type ReviewEvent = Omit<Tables<'events'>, 'checkin_code' | 'reminded_at'>
   days: EventDay[];
 };
 
+/** Finished events of one department, one institute or the whole university. Counts only. */
+export type DepartmentNumbers = {
+  institute_id: number | null;
+  institute_name: string | null;
+  department_id: number | null;
+  department_name: string | null;
+  events: number;
+  registered: number;
+  came: number;
+};
+
 export type PlatformFunctions = {
+  department_numbers: Rpc<never, DepartmentNumbers[]>;
   my_roles: Rpc<never, ScopedRole[]>;
   my_admin_departments: Rpc<never, number[]>;
   my_admin_institutes: Rpc<never, number[]>;
