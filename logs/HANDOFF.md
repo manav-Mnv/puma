@@ -6,7 +6,7 @@
 `docs/20_FINAL_APP_PLAN.md`, ADR-025 in `logs/DECISIONS.md`, the T59 rows in `logs/TASKS.md`.
 
 ## Live now
-- `main` has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132), **T60c** (PR 134), **T60d** (PR 136) and **T60e** (PR 138), all merged on 2027-01-01. The live and the staging database have every migration up to `20270113`. T63 (PR 135, `e8f6651`) is merged, on staging and live, and the website is published.
+- `main` has T68, T58, T62 (database), the plan, **T59a to T59e** (PR 124, 126, 127, 128, 129), **T60a** (PR 130), **T60b** (PR 132), **T60c** (PR 134), **T60d** (PR 136) and **T60e** (PR 138, `12e25f4`), all merged on 2027-01-01. The live and the staging database have every migration up to `20270113`. T63 (PR 135, `e8f6651`) is merged, on staging and live, and the website is published.
 - A merge to `main` publishes the website. It stops when the live database is behind: run `db-deploy` (production, dry run first), then re-run `deploy`.
 
 ## Next
@@ -26,7 +26,7 @@
 - The change log search loads the whole log in the browser (100 a call). If the log grows large, move the search into `read_change_log` (needs a migration).
 - Known limits: labels of removed questions cannot be read ("Removed question 1"); an export over 1,000 people is logged once per page; the edit warning can be wrong for an own-area event that was reviewed before (`event_feed` has no `decided_at`).
 - Next free ADR: 027. Next free migration day: `20270114`, database test `030` (T60e takes `20270113` and `029`).
-- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, after T60).
+- Do not create a department without an institute (Tinkering Hub) in the live app before its screens are built (T62 screens, next).
 - No Docker and little free memory here: use `npx jest --maxWorkers=2`. Database tests, browser tests and pictures run in GitHub CI.
 - Never merge `demo/web-redesign`. Never copy `demo.ts`, `demo-office.ts`, `sample-*.ts`, `views.tsx`, `phone.tsx`, `isDark`. Do not change what `badge.ts` draws.
 - Ask the owner before any merge to `main`, live database change or deploy.
