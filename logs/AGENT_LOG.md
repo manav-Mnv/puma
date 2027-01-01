@@ -506,3 +506,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Room for T63:** the day list is its own part (`event-days.tsx`); speakers, agenda, FAQ and contact are not built.
 - **Evidence (local):** type check and lint show only the missing `@sentry/react-native`; the event page and ticket tests passed. Full checks, browser test and pictures run in CI.
 
+- T61c Opus review (read-only): one blocker (the new browser test expected a signed-out visitor to see the event page, which needs sign-in) and four smaller points. All fixed: the test now expects sign-in; the event page says when days could not load, and offers a retry; a failed day list no longer hides the ticket's QR code; attendance is read for upcoming events only; `fetchTickets` has unit tests. Local: 202 + 291 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed).

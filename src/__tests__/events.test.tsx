@@ -67,8 +67,12 @@ jest.mock('@/lib/api/events', () => ({
   useDownloadRoster: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
 
-let mockDays: { id: number; day_no: number; label: string | null; starts_at: string; ends_at: string }[] = [];
-jest.mock('@/lib/api/days', () => ({ useEventDays: () => ({ data: mockDays }) }));
+let mockDays: { id: number; day_no: number; label: string | null; starts_at: string; ends_at: string }[] | undefined = [];
+let mockDaysError: Error | null = null;
+const mockRefetchDays = jest.fn();
+jest.mock('@/lib/api/days', () => ({
+  useEventDays: () => ({ data: mockDays, error: mockDaysError, refetch: mockRefetchDays }),
+}));
 
 let mockIsOrganizer = false;
 let mockCanCheckIn = false;
@@ -126,6 +130,7 @@ jest.mock('@/lib/api/certificates', () => ({
 beforeEach(() => {
   jest.restoreAllMocks();
   mockDays = [];
+  mockDaysError = null;
   mockComplete.mockClear();
   mockIsOrganizer = false;
   mockCanCheckIn = false;
@@ -442,5 +447,14 @@ describe('an event with several days', () => {
     await render(<EventDetailScreen />);
     expect(screen.queryByText('Day 1')).toBeNull();
     expect(screen.queryByText(/days/)).toBeNull();
+  });
+
+  it('says when the days could not load, and tries again', async () => {
+    mockDays = undefined;
+    mockDaysError = new Error('offline');
+    await render(<EventDetailScreen />);
+    expect(screen.getByText('Could not load the days.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefetchDays).toHaveBeenCalled();
   });
 });

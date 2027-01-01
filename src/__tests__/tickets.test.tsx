@@ -111,6 +111,31 @@ describe('a ticket for several days', () => {
   });
 });
 
+describe('a ticket whose days could not load', () => {
+  it('still shows the QR code, and claims no attendance', async () => {
+    mockTickets = {
+      offline: false,
+      tickets: [
+        {
+          registrationId: 'r4',
+          ticketCode: CODE,
+          status: 'registered',
+          checkedInAt: '2026-11-05T11:40:00Z',
+          days: [],
+          daysFailed: true,
+          event: { id: ID, title: 'Robot Camp', venue: 'Lab 1', starts_at: '2026-11-05T04:30:00Z', ends_at: '2026-11-06T06:30:00Z' },
+        },
+      ],
+    };
+    await render(<TicketsScreen />);
+    expect(screen.getByLabelText(/QR.*Robot Camp|Robot Camp.*QR/i)).toBeTruthy();
+    expect(screen.getByText('Thu, 5 Nov – Fri, 6 Nov')).toBeTruthy();
+    expect(screen.getByText('Could not load your days. Reload to try again.')).toBeTruthy();
+    expect(screen.queryByText(/You came on/)).toBeNull();
+    expect(screen.queryByText('✓ Checked in')).toBeNull();
+  });
+});
+
 describe('StudentScanScreen', () => {
   it('goes from the projector QR to check-in without leaving the app, once', async () => {
     await render(<StudentScanScreen />);

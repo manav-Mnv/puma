@@ -12,7 +12,9 @@ export type Ticket = {
   status: 'registered' | 'waiting';
   checkedInAt: string | null;
   /** The event's days, and whether this person was checked in on each. */
-  days: (Pick<EventDay, 'id' | 'day_no' | 'label' | 'starts_at' | 'ends_at'> & { came: boolean })[];
+  days: (Pick<EventDay, 'id' | 'day_no' | 'label' | 'starts_at' | 'ends_at'> & { came?: boolean })[];
+  /** The day list or the marks could not be read, so the card claims neither. */
+  daysFailed: boolean;
   event: FeedEvent;
 };
 
@@ -23,7 +25,7 @@ export function ticketQrValue(ticketCode: string) {
   return `edge:ticket:${ticketCode}`;
 }
 
-async function fetchTickets(userId: string): Promise<Ticket[]> {
+export async function fetchTickets(userId: string): Promise<Ticket[]> {
   const { data: registrations, error } = await supabase
     .from('registrations')
     .select('id, event_id, ticket_code, status')
@@ -43,7 +45,8 @@ async function fetchTickets(userId: string): Promise<Ticket[]> {
 
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
   const upcoming = events.data.filter((e) => e.ends_at && new Date(e.ends_at).getTime() > cutoff).map((e) => e.id!);
-  const attendanceIds = attendance.data.map((a) => a.id);
+  const shown = new Set(registrations.filter((r) => upcoming.includes(r.event_id)).map((r) => r.id));
+  const attendanceIds = attendance.data.filter((a) => shown.has(a.registration_id)).map((a) => a.id);
   const [days, came] = await Promise.all([
     upcoming.length
       ? supabase.from('event_days').select('id, event_id, day_no, label, starts_at, ends_at').in('event_id', upcoming).order('day_no')
@@ -52,8 +55,8 @@ async function fetchTickets(userId: string): Promise<Ticket[]> {
       ? supabase.from('attendance_days').select('attendance_id, event_day_id').in('attendance_id', attendanceIds)
       : { data: [], error: null },
   ]);
-  if (days.error) throw days.error;
-  if (came.error) throw came.error;
+  // The door needs the QR code more than the day list, so these two never fail the ticket.
+  const daysFailed = !!(days.error || came.error);
 
   return registrations
     .map((r) => ({
@@ -61,11 +64,13 @@ async function fetchTickets(userId: string): Promise<Ticket[]> {
       ticketCode: r.ticket_code,
       status: r.status === 'waiting' ? ('waiting' as const) : ('registered' as const),
       checkedInAt: attendance.data.find((a) => a.registration_id === r.id)?.checked_in_at ?? null,
-      days: days.data
+      daysFailed,
+      days: (days.data ?? [])
         .filter((d) => d.event_id === r.event_id)
         .map((d) => ({
           ...d,
-          came: came.data.some(
+          // Unknown, not "no", when the marks could not be read.
+          came: came.data?.some(
             (c) => c.event_day_id === d.id && attendance.data.some((a) => a.id === c.attendance_id && a.registration_id === r.id),
           ),
         })),

@@ -799,14 +799,14 @@ test('pictures: an event with several days', async ({ browser }) => {
   }
   await context.close();
 
-  // The event page is public, the ticket is not.
+  // Signed out, neither the event page nor the ticket opens.
   const stranger = await open(browser, 'phone');
   const other = await stranger.newPage();
-  await other.goto(`/event/${camp}`);
-  await expect(other.getByText(/· 3 days/)).toBeVisible();
-  await other.goto('/tickets');
-  await expect(other.getByRole('button', { name: 'New here? Create an account' })).toBeVisible();
-  await expect(other.getByText(/You came on/)).toHaveCount(0);
+  for (const path of [`/event/${camp}`, '/tickets']) {
+    await other.goto(path);
+    await expect(other.getByRole('button', { name: 'New here? Create an account' })).toBeVisible();
+    await expect(other.getByText(/You came on|· 3 days/)).toHaveCount(0);
+  }
   await stranger.close();
 
   // The ticket is long on a phone, so the picture scrolls to its days.

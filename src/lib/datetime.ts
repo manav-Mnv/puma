@@ -31,6 +31,11 @@ export function formatDayRange(firstIso: string, lastIso: string): string {
   return `${formatEventDate(firstIso)} – ${formatEventDate(lastIso)}`;
 }
 
+/** Longer than a day. An event that only runs past midnight is still one evening. */
+export function lastsDays(firstIso: string, lastIso: string): boolean {
+  return Date.parse(lastIso) - Date.parse(firstIso) > 24 * 3600_000;
+}
+
 /** "5 Nov, 5:00 pm" in IST. */
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('en-IN', {
