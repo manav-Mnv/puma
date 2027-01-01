@@ -120,7 +120,7 @@ Replaces the screen work of T50 and T51.
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens split below |
 | T63a | Event page shows speakers, agenda, FAQ, contact, who is running this | Done (PR 149, live 2027-01-01) | Empty parts hidden; phone only for registered people |
 | T63b | People who run the event edit speakers, FAQ and contact; change log words | Done (PR 150, live 2027-01-01) | Saves, survives a reload, refused without the role |
-| T63c | Agenda editing; each team member's yes or no for name and phone | Review | Same |
+| T63c | Agenda editing; each team member's yes or no for name and phone | Done (PR 151, live 2027-01-01) | Same |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |
 | T66 | Check share, waiting list, QR check-in | Backlog | Two browsers + one real phone |

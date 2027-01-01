@@ -13,8 +13,9 @@
 - **T60** (T60a to T60e, PR 130, 132, 134, 136, 138) is finished and live. Faculty and university admins are found by search only (a full list needs a new read function).
 - **T62 screens** are finished and live: **T62a** (PR 140), **T62b** (PR 141) and **T62c** (PR 142, `27564c7`). No database change was needed. Tinkering Hub and its 5 clubs are not in the live app yet; only the owner creates them, or Claude with the owner’s yes.
 - **T61** (student and phone screens, PR 143 to 148) is finished and live. T61f: PR 148, `15f9a8b`, deploy run 53152641815; not tried on a real phone.
-- **T63 screens** (database PR 135 is live; functions in `docs/19_API_CONTRACT.md` T63). One pull request each, live before the next: **T63a** is live (PR 149, `a8a7c65`, deploy run 53160281884; not tried on a real phone). **T63b** editors for speakers, FAQ, contact: live (PR 150, `696f93a`, deploy run 53166631652; not tried on a real phone). **T63c** agenda editing and each team member's yes or no: branch `feat/T63c-agenda-and-consent`, in review. Then T63 is finished.
-- Owner order after T63: T64 message to everyone registered, T65 photos, T66 real-phone check, T67 full trial then 10 students. Short of time: drop T64 first, then photos of people.
+- **T63** is finished and live (2027-01-01): database PR 135; event page PR 149; editors for speakers, FAQ and contact PR 150; agenda editing and each team member's yes or no PR 151 (`e5ab7bc`, deploy run 53171074810). Not tried on a real phone.
+- **Next: T64** message to everyone registered, then T65 photos, T66 real-phone check, T67 full trial and 10 students (owner's order). Short of time: drop T64 first, then photos of people. No new features after 2027-01-17.
+- Known small gap (T63): two organisers saving the same list in the same second can overwrite each other; a version check would need a migration.
 - Follow-up with no task yet: `decide_request` has no version check, so an event edited while it is being read can be approved unread (needs a migration).
 - Not tried yet: the door camera on a real phone, and the new staff pages signed in on the live site.
 - **T59e** ("Open in Google Sheets", PR 129) is merged and live; the owner made a sheet with it. PR 131 (column order and table design, `d1a0222`) is merged and live too; the owner checked a new sheet and it looks good. Nothing left for T59e.
