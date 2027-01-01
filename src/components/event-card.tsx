@@ -8,7 +8,8 @@ import { VerifiedBadge } from './verified-badge';
 
 import { Paint, Radius, Spacing } from '@/constants/theme';
 import type { FeedEvent } from '@/lib/api/events';
-import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import type { DayCounts } from '@/lib/api/explore';
+import { formatDayRange, formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor, panelFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
@@ -19,11 +20,19 @@ export const inkOnPanel = (panel: string) => (LIGHT_PANELS.includes(panel) ? Pai
 
 // `asChild` drops function styles on web, so the rows have no pressed style.
 /** An event in the feed. `featured` is the poster for whatever is next. */
-export function EventCard({ event, featured, tall }: { event: FeedEvent; featured?: boolean; tall?: boolean }) {
+export function EventCard({ event, featured, tall, days }: {
+  event: FeedEvent;
+  featured?: boolean;
+  tall?: boolean;
+  /** Only for an event with more than one day. */
+  days?: DayCounts[string];
+}) {
   if (!event.id || !event.starts_at || !event.ends_at) return null;
   const title = event.title ?? '';
   const badge = badgeFor(title);
-  const when = `${formatEventDate(event.starts_at)}, ${formatEventTimeRange(event.starts_at, event.ends_at)}`;
+  const when = days
+    ? `${formatDayRange(event.starts_at, days.lastStartsAt)} · ${strings.events.days.count(days.count)}`
+    : `${formatEventDate(event.starts_at)}, ${formatEventTimeRange(event.starts_at, event.ends_at)}`;
   const going = strings.events.going(event.registered_count ?? 0);
 
   if (featured) {

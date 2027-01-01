@@ -24,10 +24,10 @@ export type CreateEventInput = {
 const EVENT_CREATOR_ROLES = ['faculty', 'ad', 'admin', 'super_admin'] as const;
 
 /** Upcoming and ongoing published events, soonest first, optionally filtered by text. */
-export function useEvents(search: string) {
+export function useEvents(search: string, limit = 50) {
   const term = search.trim();
   return useQuery({
-    queryKey: ['events', term],
+    queryKey: ['events', term, limit],
     queryFn: async () => {
       let query = supabase
         .from('event_feed')
@@ -35,7 +35,7 @@ export function useEvents(search: string) {
         .eq('status', 'published')
         .gte('ends_at', new Date().toISOString())
         .order('starts_at')
-        .limit(50);
+        .limit(limit);
       if (term) {
         const like = `%${term.replace(/[%_,()]/g, ' ')}%`;
         query = query.or(`title.ilike.${like},venue.ilike.${like},organizer_name.ilike.${like}`);
