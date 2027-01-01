@@ -814,3 +814,50 @@ test('pictures: an event with several days', async ({ browser }) => {
     await page.getByText('Day 3', { exact: true }).scrollIntoViewIfNeeded();
   });
 });
+
+test('pictures: the events list narrowed to one department', async ({ browser }) => {
+  const { state } = await person(browser, 'student', 16, 'filters');
+  // Our own department and club, so events other tests add never change what is counted.
+  const department = `Looks Events ${run}`;
+  const departmentId = sql(`insert into public.departments (institute_id, name)
+                            select id, '${department}' from public.institutes where name = 'Parul Institute of Technology' returning id`);
+  const drones = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
+                      values ('Looks Drones ${run}', 'We fly things.', '${facultyId}', 'approved', ${departmentId}) returning id`);
+  sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, club_id)
+       values ('Drone race ${run}', 'One evening.', 'Ground', now() + interval '3 days', now() + interval '3 days 2 hours',
+               '${facultyId}', 'faculty', 'Looks Drones ${run}', 'published', '${drones}')`);
+  const fest = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, department_id)
+                    values ('Tech fest ${run}', 'Two days.', 'Main hall', now() + interval '4 days', now() + interval '5 days 2 hours',
+                            '${facultyId}', 'faculty', 'Looks Faculty', 'published', ${departmentId}) returning id`);
+  sql(`delete from public.event_days where event_id = '${fest}'`);
+  sql(`insert into public.event_days (event_id, day_no, starts_at, ends_at)
+       select '${fest}', n, now() + (n + 3) * interval '1 day', now() + (n + 3) * interval '1 day' + interval '2 hours'
+       from generate_series(1, 2) n`);
+
+  const narrow = async (page: Page) => {
+    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    await page.getByRole('radio', { name: department }).click();
+    await expect(page.getByRole('link', { name: /Drone race/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Tech fest.*· 2 days/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Looks Camp/ })).toHaveCount(0);
+  };
+  const context = await open(browser, 'phone', state);
+  const page = await context.newPage();
+  await page.goto('/');
+  await narrow(page);
+  await page.getByRole('radio', { name: `Looks Drones ${run}` }).click();
+  await expect(page.getByRole('link', { name: /Tech fest/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeVisible();
+  await context.close();
+
+  // Signed out, there is no list at all.
+  const stranger = await open(browser, 'phone');
+  const other = await stranger.newPage();
+  await other.goto('/');
+  await expect(other.getByRole('button', { name: 'New here? Create an account' })).toBeVisible();
+  await expect(other.getByRole('button', { name: /^Filter/ })).toHaveCount(0);
+  await stranger.close();
+
+  await pictures(browser, 'filters', ['/'], state, narrow);
+});

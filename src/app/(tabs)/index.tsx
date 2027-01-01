@@ -6,6 +6,7 @@ import { ChipGroup } from '@/components/chip-group';
 import { EmptyState } from '@/components/empty-state';
 import { EventCard } from '@/components/event-card';
 import { OfficeEvents } from '@/components/office/events';
+import { PlaceFilters } from '@/components/place-filters';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { TabScreen } from '@/components/tab-screen';
@@ -14,7 +15,9 @@ import { MaxContentWidth, ReadingWidth, Spacing } from '@/constants/theme';
 import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useEvents } from '@/lib/api/events';
+import { useDayCounts, usePlaces } from '@/lib/api/explore';
 import { addDays, istToday, toIstParts } from '@/lib/datetime';
+import { inPlace, NOWHERE, placeChoices } from '@/lib/event-places';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.events;
@@ -35,18 +38,36 @@ function ExploreScreen() {
   const [when, setWhen] = useState<When>('all');
   const [today] = useState(istToday);
   const wide = useWide();
-  const events = useEvents(search);
+  const [chosen, setChosen] = useState(NOWHERE);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // The filters look through the 200 soonest events, far more than one campus has coming.
+  const events = useEvents(search, 200);
+  const placeList = usePlaces();
+  const places = placeList.data;
+  const ids = (events.data ?? []).map((e) => e.id!);
+  const dayCounts = useDayCounts(ids);
+  const days = dayCounts.data;
+  const reload = () => {
+    void events.refetch();
+    void placeList.refetch();
+    // refetch() ignores `enabled`, and there is nothing to ask about without events.
+    if (ids.length) void dayCounts.refetch();
+  };
 
   const last = when === 'today' ? today : addDays(today, 6);
-  const shown = (events.data ?? []).filter((e) => when === 'all' || toIstParts(e.starts_at!).date <= last);
+  const inTime = (events.data ?? []).filter((e) => when === 'all' || toIstParts(e.starts_at!).date <= last);
+  const shown = places ? inTime.filter((e) => inPlace(e, places, chosen)) : inTime;
   const [first, ...rest] = shown;
-  const filtered = !!search.trim() || when !== 'all';
+  const picked = Object.values(chosen).filter(Boolean).length;
+  const filtered = !!search.trim() || when !== 'all' || !!picked;
+  const canNarrow =
+    !!places && (!!picked || Object.values(placeChoices(events.data ?? [], places, NOWHERE)).some((list) => list.length));
 
   return (
     <TabScreen
       title={t.title}
       width={wide ? MaxContentWidth : ReadingWidth}
-      refreshControl={<RefreshControl refreshing={events.isRefetching} onRefresh={() => events.refetch()} />}>
+      refreshControl={<RefreshControl refreshing={events.isRefetching} onRefresh={reload} />}>
       <View style={[styles.filters, wide && styles.filtersWide]}>
         <View style={wide ? styles.searchWide : null}>
           <TextField
@@ -61,7 +82,18 @@ function ExploreScreen() {
           />
         </View>
         <ChipGroup label={t.when} hideLabel options={WHEN} value={when} onChange={setWhen} />
+        {canNarrow ? (
+          <Button
+            label={t.filters.button(picked)}
+            variant="secondary"
+            accessibilityState={{ expanded: filtersOpen }}
+            onPress={() => setFiltersOpen(!filtersOpen)}
+          />
+        ) : null}
       </View>
+      {filtersOpen && places ? (
+        <PlaceFilters events={events.data ?? []} places={places} chosen={chosen} onChange={setChosen} />
+      ) : null}
 
       {events.isPending ? <SkeletonList cover rows={4} /> : null}
       {events.error ? (
@@ -76,11 +108,11 @@ function ExploreScreen() {
       {first ? (
         <View style={[styles.list, wide && styles.listWide]}>
           <View style={wide ? styles.poster : null}>
-            <EventCard event={first} featured tall={wide} />
+            <EventCard event={first} days={days?.[first.id!]} featured tall={wide} />
           </View>
           <View style={[styles.rest, wide && styles.restWide]}>
             {rest.map((e) => (
-              <EventCard key={e.id} event={e} />
+              <EventCard key={e.id} event={e} days={days?.[e.id!]} />
             ))}
           </View>
         </View>
