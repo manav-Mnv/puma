@@ -507,3 +507,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** type check and lint show only the missing `@sentry/react-native`; the event page and ticket tests passed. Full checks, browser test and pictures run in CI.
 
 - T61c Opus review (read-only): one blocker (the new browser test expected a signed-out visitor to see the event page, which needs sign-in) and four smaller points. All fixed: the test now expects sign-in; the event page says when days could not load, and offers a retry; a failed day list no longer hides the ticket's QR code; attendance is read for upcoming events only; `fetchTickets` has unit tests. Local: 202 + 291 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed).
+
+- **T61c merged and live:** PR 145 squash-merged as `9b02a5c` at tested commit `3840c41`; all four checks passed (run 53130309294, 34 browser tests) and the light and dark pictures were looked at. Deploy run 53132524040 passed, `/sign-in` answered 200 and the live script has the new text. Not tried on a real phone.
+
+### [2027-01-01] Claude Code · T61d · Narrow the events list
+- **Did:** a "Filter" button on the student events list opens institute, department and club choices, built only from places that have a coming event. A several-day event says its first and last day and the number of days. The staff events page is unchanged; the student list now reads up to 200 coming events. No database change.
+- **Evidence (local):** 202 + 298 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.

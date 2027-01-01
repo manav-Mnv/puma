@@ -22,6 +22,8 @@ jest.mock('@/hooks/use-staff-menu', () => ({ useStaffMenu: () => mockMenu }));
 jest.mock('@/lib/api/events', () => ({
   useEvents: () => ({ data: mockCampus, isPending: false, error: null, refetch: jest.fn() }),
 }));
+// The everyone-else list, and its filters, have their own tests (explore.test.tsx).
+jest.mock('@/lib/api/explore', () => ({ usePlaces: () => ({}), useDayCounts: () => ({}) }));
 jest.mock('@/lib/api/portal', () => ({
   useStaffEvents: () => ({
     data: mockPending || mockError ? undefined : mockEvents,
