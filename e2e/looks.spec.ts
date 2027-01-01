@@ -659,6 +659,59 @@ test('the super admin gives and removes roles on the people page, and they stay 
   await context.close();
 });
 
+test('a club team of 8 takes no more, and one taken off stays off after a reload', async ({ browser }) => {
+  const full = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
+                    select 'Full Club ${run}', 'We are many.', '${facultyId}', 'approved', id
+                    from public.departments where name = 'Looks CSE' limit 1 returning id`);
+  // People the tests above signed up: 7 join the host on the team, and an 8th is only a member.
+  sql(`insert into public.club_members (club_id, user_id, is_team)
+       select '${full}', id, n <= 7 from (
+         select id, row_number() over (order by parul_email) as n from public.profiles
+         where parul_email like '%.${run}@%' and id <> '${facultyId}') people
+       where n <= 8
+       on conflict (club_id, user_id) do update set is_team = excluded.is_team`);
+  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${full}', '${facultyId}', true)
+       on conflict (club_id, user_id) do update set is_team = true`);
+  // The names repeat, so the two the test presses get their own.
+  for (const [name, onTeam] of [['Looks Eighth', true], ['Looks Ninth', false]] as const) {
+    sql(`update public.profiles set full_name = '${name}' where id =
+         (select user_id from public.club_members
+          where club_id = '${full}' and is_team = ${onTeam} and user_id <> '${facultyId}' limit 1)`);
+  }
+  const size = () => sql(`select count(*) from public.club_members where club_id = '${full}' and is_team`);
+  expect(size()).toBe('8');
+
+  const context = await open(browser, 'computer', faculty);
+  const page = await context.newPage();
+  const add = page.getByRole('button', { name: 'Add to team: Looks Ninth' });
+  const notice = page.getByText('The team is full. Take someone off it before you add another person.');
+  await page.goto(`/club/${full}`);
+  await page.reload();
+  await settled(page);
+  await expect(page.getByText('8 of 8', { exact: true })).toBeVisible();
+  await expect(notice).toBeVisible();
+  await expect(add).toBeDisabled();
+
+  await pictures(browser, 'staff-team-full', [`/club/${full}`], faculty, async (shown) => {
+    // Only the computer's staff page has the count and the notice. Tall enough to show both.
+    if (shown.viewportSize()!.width < SIZES.computer.width) return;
+    await shown.setViewportSize({ width: SIZES.computer.width, height: 1500 });
+    await expect(shown.getByText('8 of 8', { exact: true })).toBeVisible();
+    await shown.getByText('The team is full.', { exact: false }).scrollIntoViewIfNeeded();
+  });
+
+  await page.getByRole('button', { name: 'Remove from team: Looks Eighth' }).click();
+  await page.getByRole('button', { name: 'Yes, take off' }).click();
+  await expect(page.getByText('Looks Eighth is off the team.')).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await expect(page.getByText('7 of 8', { exact: true })).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  await expect(add).toBeEnabled();
+  expect(size()).toBe('7');
+  await context.close();
+});
+
 test('a question added after registering is answered on the event page, and stays answered', async ({ browser }) => {
   const { id, state } = await person(browser, 'student', 14, 'latequestion');
   // Its own event, so the shared one stays as the other pictures expect it.

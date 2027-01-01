@@ -193,6 +193,10 @@ export const strings = {
     rule: 'A team has 2 to 8 people. Everyone on it can create, edit and run the club’s events.',
     needsMore: 'Add one more person. A club needs at least 2 on its team before it can host an event.',
     onTeam: 'On the team',
+    size: (count: number) => `${count} of 8`,
+    full: 'The team is full. Take someone off it before you add another person.',
+    atTwo: 'Nobody can be taken off a team of 2. Add someone else to the team first.',
+    lastOne: 'A team cannot be empty. Add someone else before you take this person off.',
     members: 'Members',
     noMembers: 'Nobody else has joined yet. Ask them to open Clubs and tap Join. Then add them here.',
     /** The staff website, where a member can be added by number. */

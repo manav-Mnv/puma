@@ -107,7 +107,7 @@ Replaces the screen work of T50 and T51.
 | T60d | Staff: people (who has which role, give and remove) | Done (PR 136) | Same; a role can never be raised above the giver |
 | T60e | Staff: numbers by department, with a download | Done (PR 138, live 2027-01-01) | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
 | T61 | Student and phone screens in the new design (split into T61a to T61f, one pull request each) | In progress | No sample data or demo switch in `src/` (already true on `main` on 2027-01-01; keep it so) |
-| T61a | Questions after registering: someone registered or waiting can answer a question the organiser added later (asking at registration is already live, PR 124) | In progress | Saves and survives a reload; only the person's own answers; light and dark, phone and computer |
+| T61a | Questions after registering: someone registered or waiting can answer a question the organiser added later (asking at registration is already live, PR 124) | Review (PR 143) | Saves and survives a reload; only the person's own answers; light and dark, phone and computer |
 | T61b | First sign-up with the full details (`complete_signup`: department, programme, gender, consent) | Backlog | A new student has a department; saves and survives a reload |
 | T61c | Events with several days: the days on the event page, day-by-day attendance on the ticket | Backlog | Matches the database; leaves room for T63's content |
 | T61d | Events list: choose institute, department or club; say how many days | Backlog | Only real events and real names |
@@ -115,8 +115,8 @@ Replaces the screen work of T50 and T51.
 | T61f | Clubs tab and club page as in the demo, on real data | Backlog | Join and leave still follow the database's rules |
 | T62 | University department, club members, team 2 to 8 (database) | Done, live 31 Dec (#119); screens after T60 | Tinkering Hub + 5 clubs can be made; refusals tested |
 | T62a | Staff: a department directly under the university (Tinkering Hub), and one department’s clubs together on the Clubs page | Done (PR 140, live 2027-01-01) | Admins only; saves and survives a reload; light and dark look right |
-| T62b | Staff: club members (add by student or staff number, search, remove) | Review (PR 141) | Only the club’s team and the admins above it; saves and survives a reload |
-| T62c | Staff: a club team of 2 to 8 (count, both limits explained, lead stays) | Backlog | The screen never offers what the database refuses |
+| T62b | Staff: club members (add by student or staff number, search, remove) | Done (PR 141, live 2027-01-01) | Only the club’s team and the admins above it; saves and survives a reload |
+| T62c | Staff: a club team of 2 to 8 (count, both limits explained) | Review (PR 142) | The screen never offers what the database refuses |
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens not built |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |

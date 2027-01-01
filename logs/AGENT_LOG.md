@@ -471,6 +471,21 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T62b · Club members (staff website)
 - **Did:** on a club's page, its team and the admins above it can add a member by the whole student or staff number, search the members, see 20 at a time, and remove one after a question. New hooks `useAddClubMember` and `useRemoveClubMember`. No database change.
 - **Choices to know:** someone on the team must be taken off the team before they can be removed from the club; the club's lead has no remove button; removing someone who already left counts as done. Search covers the members list, not the team list.
-- **Evidence (local):** type check and lint clean; 453 unit tests in 51 suites passed. All four GitHub checks passed on `2bd1a6a` (run 53100140649); the page looks right in light and dark on a computer.
+- **Evidence (local):** type check and lint clean; 453 unit tests in 51 suites passed. All four GitHub checks passed on `2bd1a6a` (run 53100140649) and, with the review fixes, on `104b516` (run 53103279412); the page looks right in light and dark on a computer.
 - **Opus review:** nothing blocking. Six small points fixed, among them: the phone team screen keeps its own text, an old "added" message no longer stays beside a "removed" one, and the page says when its list stops at 500 people (a search in the database would need a migration).
 - **Not done:** phone screens (T61).
+- **Merged and live:** with the owner's yes, PR 141 squash-merged as `c49dd1a`; all four checks passed on `d962774` (run 53116000598). Deploy run 53117856821 passed; `/sign-in` returned 200 and the live script has the new text. Not checked: the page signed in on the live site.
+
+### [2027-01-01] Claude Code · T62c · Team of 2 to 8 (staff website)
+- **Did:** the club page shows the team's size ("3 of 8"). At 8 nobody can be added, and at the lower limit nobody can be taken off; the page says why once. A refused change reloads the list. Choices that are not selected have a thin outline on the staff website, so they no longer look like plain text inside a panel. No database change.
+- **Choices to know:** the lower limit is 2 for the team and 1 for an admin above the club, as in the database. The lead can be taken off the team, but not out of the club. The page offers no Leave button to anyone on the team.
+- **Evidence (local):** type check and lint clean; 472 unit tests in 51 suites passed. All four GitHub checks passed on `90bd035` (run 53107200492), the new browser test included; the page looks right in light and dark on a computer.
+- **Opus review:** one fault to fix before merge: a hidden question or refusal came back when the limit lifted. Fixed, with tests that fail without the fix. Three small points fixed too (an admin on the team while the admin check is open, reload after a refused removal, screen reader text).
+- **Not done:** secondary buttons inside a panel have no visible edge either (not changed).
+
+### [2027-01-01] Claude Code · T61a · Questions added after registering (student and phone screens)
+- **Did:** someone going or waiting can now answer a host's later question on the event page (PR 143). Required ones show at once; optional ones sit behind a button. Asking at registration was already live. No database change. T61 is split into T61a to T61f on the task board.
+- **Also changed:** on phones, one tap on a button inside an event page now works while the keyboard is open, and iOS keeps the typed field above it.
+- **Opus review:** nothing blocking. Three faults fixed: a refused send could vanish without a message, a removed choice kept blocking Send, and the keyboard one above.
+- **Evidence (local):** 42 tests of the changed screens passed; before the review fixes 458 passed. `sentry.test.ts` cannot load here (`@sentry/react-native` not installed locally). Browser test, pictures and full checks: read on PR 143 in CI.
+- **Not done:** not tried on a real phone. T61b to T61f.
