@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { EventDays } from '@/components/event-days';
 import { LateQuestions } from '@/components/late-questions';
 import { ListRow } from '@/components/list-row';
 import { OfficeEventPage } from '@/components/office/event';
@@ -20,6 +21,7 @@ import { ReadingWidth, Spacing } from '@/constants/theme';
 import { OfficeLook } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
 import { useCompleteEvent } from '@/lib/api/certificates';
+import { useEventDays } from '@/lib/api/days';
 import {
   useCancelEvent,
   useCancelRegistration,
@@ -44,7 +46,7 @@ import {
   useIsEventOrganizer,
   useRemoveEventHelper,
 } from '@/lib/api/tickets';
-import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { formatDayRange, formatEventDate, formatEventTimeRange, lastsDays } from '@/lib/datetime';
 import { shareEvent } from '@/lib/share-event';
 import { errorMessage, strings } from '@/lib/strings';
 import { isValidPhone } from '@/lib/validation/student-id';
@@ -321,6 +323,9 @@ function StudentEvent({ id }: { id: string }) {
   const [asking, setAsking] = useState(false);
   const [answers, setAnswers] = useState<Answers>({});
   const [unanswered, setUnanswered] = useState<string[]>([]);
+  const dayList = useEventDays(id);
+  const manyDays = dayList.data ?? [];
+  const days = manyDays.length > 1 ? manyDays : null;
 
   const data = event.data;
   const title = data?.title ?? '';
@@ -434,13 +439,33 @@ function StudentEvent({ id }: { id: string }) {
           <View style={styles.facts}>
             <Fact
               label={t.whenLabel}
-              value={`${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`}
+              value={
+                days
+                  ? `${formatDayRange(days[0].starts_at, days[days.length - 1].starts_at)} · ${t.days.count(days.length)}`
+                  : !dayList.data && lastsDays(data.starts_at, data.ends_at)
+                    ? formatDayRange(data.starts_at, data.ends_at)
+                    : `${formatEventDate(data.starts_at)}, ${t.istTime(formatEventTimeRange(data.starts_at, data.ends_at))}`
+              }
             />
             <Fact label={t.whereLabel} value={data.venue ?? ''} />
             {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} clubId={data.club_id} /> : null}
           </View>
 
           {(isRegistered || isWaiting) && !closed ? <LateQuestions key={id} eventId={id} /> : null}
+
+          {dayList.error && !dayList.data ? (
+            <>
+              <Notice tone="danger">{t.days.failed}</Notice>
+              <Button label={strings.common.retry} variant="secondary" onPress={() => void dayList.refetch()} />
+            </>
+          ) : null}
+
+          {days ? (
+            <>
+              <SectionTitle>{t.days.title}</SectionTitle>
+              <EventDays days={days} />
+            </>
+          ) : null}
 
           {data.description ? <ThemedText>{data.description}</ThemedText> : null}
           <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>

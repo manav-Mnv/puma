@@ -51,6 +51,7 @@ describe('TicketsScreen', () => {
           ticketCode: CODE,
           status: 'registered',
           checkedInAt: '2026-11-05T11:40:00Z',
+          days: [],
           event: { id: ID, title: 'Swift Workshop', venue: 'Seminar Hall 2', starts_at: '2026-11-05T11:30:00Z', ends_at: '2026-11-05T13:30:00Z' },
         },
       ],
@@ -71,6 +72,7 @@ describe('TicketsScreen', () => {
           ticketCode: CODE,
           status: 'waiting',
           checkedInAt: null,
+          days: [],
           event: { id: ID, title: 'Full Lab', venue: 'Lab 1', starts_at: '2026-11-05T11:30:00Z', ends_at: '2026-11-05T13:30:00Z' },
         },
       ],
@@ -79,6 +81,58 @@ describe('TicketsScreen', () => {
     expect(screen.getByText('Waiting list')).toBeTruthy();
     expect(screen.queryByLabelText('Ticket QR code for Full Lab')).toBeNull();
     expect(screen.queryByTestId('ticket-code')).toBeNull();
+  });
+});
+
+describe('a ticket for several days', () => {
+  it('marks the days the person came, and only those', async () => {
+    mockTickets = {
+      offline: false,
+      tickets: [
+        {
+          registrationId: 'r3',
+          ticketCode: CODE,
+          status: 'registered',
+          checkedInAt: '2026-11-05T11:40:00Z',
+          days: [
+            { id: 1, day_no: 1, label: null, starts_at: '2026-11-05T04:30:00Z', ends_at: '2026-11-05T06:30:00Z', came: true },
+            { id: 2, day_no: 2, label: 'Demos', starts_at: '2026-11-06T04:30:00Z', ends_at: '2026-11-06T06:30:00Z', came: false },
+          ],
+          event: { id: ID, title: 'Robot Camp', venue: 'Lab 1', starts_at: '2026-11-05T04:30:00Z', ends_at: '2026-11-06T06:30:00Z' },
+        },
+      ],
+    };
+    await render(<TicketsScreen />);
+    expect(screen.getByText('Thu, 5 Nov – Fri, 6 Nov')).toBeTruthy();
+    expect(screen.getByText('You came on 1 of 2 days')).toBeTruthy();
+    expect(screen.getByLabelText(/Day 1.*Came/)).toBeTruthy();
+    expect(screen.getByLabelText(/Day 2 · Demos.*Not checked in/)).toBeTruthy();
+    expect(screen.queryByText('✓ Checked in')).toBeNull();
+  });
+});
+
+describe('a ticket whose days could not load', () => {
+  it('still shows the QR code, and claims no attendance', async () => {
+    mockTickets = {
+      offline: false,
+      tickets: [
+        {
+          registrationId: 'r4',
+          ticketCode: CODE,
+          status: 'registered',
+          checkedInAt: '2026-11-05T11:40:00Z',
+          days: [],
+          daysFailed: true,
+          event: { id: ID, title: 'Robot Camp', venue: 'Lab 1', starts_at: '2026-11-05T04:30:00Z', ends_at: '2026-11-06T06:30:00Z' },
+        },
+      ],
+    };
+    await render(<TicketsScreen />);
+    expect(screen.getByLabelText(/QR.*Robot Camp|Robot Camp.*QR/i)).toBeTruthy();
+    expect(screen.getByText('Thu, 5 Nov – Fri, 6 Nov')).toBeTruthy();
+    expect(screen.getByText('Could not load your days. Reload to try again.')).toBeTruthy();
+    expect(screen.queryByText(/You came on/)).toBeNull();
+    expect(screen.queryByText('✓ Checked in')).toBeNull();
   });
 });
 

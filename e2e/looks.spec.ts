@@ -773,3 +773,44 @@ test('the first sign-up asks for every detail, on a phone and a computer', async
     await form.getByRole('button', { name: 'Finish' }).scrollIntoViewIfNeeded();
   });
 });
+
+test('pictures: an event with several days', async ({ browser }) => {
+  const { id, state } = await person(browser, 'student', 15, 'multiday');
+  const camp = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                    values ('Looks Camp ${run}', 'Three days of robots.', 'Robotics Lab', now() - interval '10 minutes',
+                            now() + interval '2 days 2 hours', '${facultyId}', 'faculty', 'Looks Club ${run}', 'published', true) returning id`);
+  sql(`delete from public.event_days where event_id = '${camp}'`);
+  sql(`insert into public.event_days (event_id, day_no, label, starts_at, ends_at)
+       select '${camp}', n, case when n = 2 then 'Build day' end,
+              now() - interval '10 minutes' + (n - 1) * interval '1 day', now() + interval '2 hours' + (n - 1) * interval '1 day'
+       from generate_series(1, 3) n`);
+  sql(`insert into public.registrations (event_id, user_id) values ('${camp}', '${id}')`);
+  sql(`insert into public.attendance (registration_id, mode, scanned_by)
+       select id, 'scan', '${facultyId}' from public.registrations where event_id = '${camp}' and user_id = '${id}'`);
+
+  const context = await open(browser, 'phone', state);
+  const page = await context.newPage();
+  await page.goto('/tickets');
+  for (let i = 0; i < 2; i++) {
+    await expect(page.getByText('You came on 1 of 3 days')).toBeVisible();
+    await expect(page.getByLabel(/^Day 1, .*Came$/)).toBeVisible();
+    await expect(page.getByLabel(/^Day 2 · Build day, .*Not checked in$/)).toBeVisible();
+    await page.reload();
+  }
+  await context.close();
+
+  // Signed out, neither the event page nor the ticket opens.
+  const stranger = await open(browser, 'phone');
+  const other = await stranger.newPage();
+  for (const path of [`/event/${camp}`, '/tickets']) {
+    await other.goto(path);
+    await expect(other.getByRole('button', { name: 'New here? Create an account' })).toBeVisible();
+    await expect(other.getByText(/You came on|· 3 days/)).toHaveCount(0);
+  }
+  await stranger.close();
+
+  // The ticket is long on a phone, so the picture scrolls to its days.
+  await pictures(browser, 'several-days', [`/event/${camp}`, '/tickets'], state, async (page) => {
+    await page.getByText('Day 3', { exact: true }).scrollIntoViewIfNeeded();
+  });
+});
