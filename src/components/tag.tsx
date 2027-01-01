@@ -2,7 +2,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from './themed-text';
 
-import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** A short state word, such as "Pending approval". */
@@ -24,5 +23,6 @@ export function Tag({ label, tone = 'info' }: { label: string; tone?: 'info' | '
 }
 
 const styles = StyleSheet.create({
-  tag: { alignSelf: 'flex-start', borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
+  // Half the height of one line, so a long name that wraps stays a box and not a blob.
+  tag: { alignSelf: 'flex-start', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 4 },
 });
