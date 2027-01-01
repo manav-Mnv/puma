@@ -15,6 +15,8 @@ const empty = {
 let mockPage: Record<string, unknown> = empty;
 jest.mock('@/lib/api/event-page', () => ({ useEventPageContent: () => mockPage }));
 
+jest.mock('@/components/team-consent', () => ({ TeamConsent: () => null }));
+
 const days = [
   { id: 10, day_no: 1 },
   { id: 11, day_no: 2 },

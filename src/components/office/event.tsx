@@ -17,6 +17,7 @@ import { ChipGroup } from '@/components/chip-group';
 import { EventPageEditor } from '@/components/event-page-editor';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
+import { TeamConsent } from '@/components/team-consent';
 import { ThemedText } from '@/components/themed-text';
 import { useStaffMenu } from '@/hooks/use-staff-menu';
 import { useEventDays } from '@/lib/api/days';
@@ -134,6 +135,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         <Fact label={t.host}>{e.organizer_name}</Fact>
         <Fact label={t.seats}>{strings.office.seats(going, e.seat_limit)}</Fact>
       </View>
+      <TeamConsent eventId={id} />
       <Button
         label={change ? t.runEvent : t.student}
         variant="secondary"

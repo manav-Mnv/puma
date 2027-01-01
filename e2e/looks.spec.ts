@@ -1074,3 +1074,56 @@ test('pictures: the people who run an event write its page, and it survives a re
     await expect(p.getByLabel('Contact name')).toHaveValue('Ravi Patel');
   });
 });
+
+test('pictures: the agenda and a team member’s own yes or no', async ({ browser }) => {
+  const owner = await person(browser, 'faculty', 23, 'agendaowner');
+  const member = await person(browser, 'student', 24, 'agendamember');
+  const event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                     select 'Looks Agenda Day ${run}', 'Talks and a workshop.', 'Seminar Hall 2', now() + interval '8 days',
+                            now() + interval '8 days 3 hours', '${owner.id}', 'faculty', 'Looks Club ${run}', 'published', true returning id`);
+  sql(`insert into public.event_helpers (event_id, user_id, added_by, role) values ('${event}', '${member.id}', '${owner.id}', 'volunteer')`);
+
+  const context = await open(browser, 'phone', owner.state);
+  const page = await context.newPage();
+  await page.goto(`/event/${event}/page`);
+  await page.getByRole('button', { name: 'Add to the agenda' }).click();
+  await page.getByRole('button', { name: 'Starts: Choose a time' }).click();
+  await page.getByRole('radiogroup', { name: 'Starts: hour' }).getByRole('radio', { name: '10', exact: true }).click();
+  await page.getByRole('radiogroup', { name: 'Starts: am or pm' }).getByRole('radio', { name: 'am' }).click();
+  await page.getByLabel('What happens').fill('Opening talk');
+  await page.getByRole('button', { name: 'Save agenda' }).click();
+  await expect(page.getByText('Saved.')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('What happens')).toHaveValue('Opening talk');
+  await expect(page.getByRole('button', { name: /^Starts: 10:00/ })).toBeVisible();
+  // The person who made the event is not on the team, so has nothing to answer.
+  await page.goto(`/event/${event}?view=student`);
+  await expect(page.getByText('Opening talk')).toBeVisible();
+  await settled(page);
+  await expect(page.getByRole('checkbox', { name: 'Show my name on the event page' })).toHaveCount(0);
+  await context.close();
+
+  const theirs = await open(browser, 'phone', member.state);
+  const mine = await theirs.newPage();
+  await mine.goto(`/event/${event}`);
+  const name = mine.getByRole('checkbox', { name: 'Show my name on the event page' });
+  const number = mine.getByRole('checkbox', { name: 'Show my mobile number to people who registered' });
+  await expect(name).not.toBeChecked();
+  await expect(number).toHaveCount(0);
+  await name.click();
+  await expect(name).toBeChecked();
+  await expect(number).toBeEnabled();
+  await number.click();
+  await expect(number).toBeChecked();
+  await expect(number).toBeEnabled();
+  await mine.reload();
+  await expect(name).toBeChecked();
+  await expect(number).toBeChecked();
+  await expect(mine.getByText('Asha student (you)')).toBeVisible();
+  await theirs.close();
+
+  await pictures(browser, 'agenda-edit', [`/event/${event}/page`], owner.state);
+  await pictures(browser, 'team-yes', [`/event/${event}`], member.state, async (p) => {
+    await p.getByRole('checkbox', { name: 'Show my name on the event page' }).scrollIntoViewIfNeeded();
+  });
+});

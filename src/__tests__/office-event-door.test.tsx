@@ -4,6 +4,7 @@ import EventScreen from '@/app/event/[id]/index';
 import { OfficeLook } from '@/hooks/use-theme';
 
 const mockPush = jest.fn();
+jest.mock('@/components/team-consent', () => ({ TeamConsent: () => null }));
 jest.mock('expo-router', () => ({
   router: { push: (href: unknown) => mockPush(href), navigate: jest.fn(), back: jest.fn() },
   useFocusEffect: () => {},

@@ -1,9 +1,11 @@
-// Where the people who run an event write its speakers, questions and contact.
+// Where the people who run an event write its agenda, speakers, questions and contact.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from './button';
 import { Checkbox } from './checkbox';
+import { ChipGroup } from './chip-group';
+import { TimeField } from './date-time-field';
 import { Ask, useSaving } from './office/ui';
 import { Notice, SectionTitle } from './screen';
 import { SkeletonList } from './skeleton';
@@ -12,14 +14,18 @@ import { ThemedText } from './themed-text';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useEventDays } from '@/lib/api/days';
 import {
+  useAgenda,
   useContact,
   useContactPhone,
   useFaqs,
+  useSetAgenda,
   useSetContact,
   useSetFaqs,
   useSetSpeakers,
   useSpeakers,
+  type EventAgendaItem,
 } from '@/lib/api/event-page';
 import { strings } from '@/lib/strings';
 import { isValidPhone, normalizePhone } from '@/lib/validation/student-id';
@@ -56,7 +62,18 @@ function useStart<T>(loaded: boolean, value: () => T) {
   return start;
 }
 
-type Field = { name: string; label: string; max: number; min?: number; multiline?: boolean };
+type Field = {
+  name: string;
+  label: string;
+  max?: number;
+  min?: number;
+  multiline?: boolean;
+  time?: boolean;
+  /** A choice instead of typing; with one option there is nothing to ask. */
+  options?: { value: string; label: string }[];
+  /** What a new row starts with. */
+  preset?: string;
+};
 type Row = { key: string; id?: string; values: Record<string, string> };
 
 type Saved = { id: string } & Record<string, unknown>;
@@ -83,6 +100,7 @@ function ListForm({
   initial,
   latest,
   save,
+  check,
 }: {
   title: string;
   hint: string;
@@ -94,6 +112,8 @@ function ListForm({
   initial: Saved[];
   /** The list as it is in the database now: someone else may have changed it. */
   latest: () => Promise<Saved[]>;
+  /** Why a row can't be saved, if it can't. */
+  check?: (values: Record<string, string>) => string | null;
   save: (items: ({ id?: string } & Record<string, string | undefined | null>)[]) => Promise<Saved[]>;
 }) {
   const theme = useTheme();
@@ -104,8 +124,8 @@ function ListForm({
   const added = useRef(0);
   const saving = useSaving();
   const changed = written(rows) !== saved;
-  const complete = rows.every((row) =>
-    fields.every((field) => row.values[field.name].trim().length >= (field.min ?? 0)),
+  const complete = rows.every(
+    (row) => !check?.(row.values) && fields.every((field) => row.values[field.name].trim().length >= (field.min ?? 0)),
   );
 
   function change(next: Row[]) {
@@ -123,20 +143,41 @@ function ListForm({
       {rows.map((row, index) => (
         <View key={row.key} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">{itemName(index + 1)}</ThemedText>
-          {fields.map((field) => (
-            <TextField
-              key={field.name}
-              label={field.label}
-              value={row.values[field.name]}
-              maxLength={field.max}
-              editable={!saving.busy}
-              multiline={field.multiline}
-              style={field.multiline ? styles.multiline : undefined}
-              onChangeText={(text) =>
-                change(rows.map((r) => (r.key === row.key ? { ...r, values: { ...r.values, [field.name]: text } } : r)))
-              }
-            />
-          ))}
+          {fields.map((field) => {
+            const value = row.values[field.name];
+            const write = (text: string) => {
+              if (saving.busy) return;
+              change(rows.map((r) => (r.key === row.key ? { ...r, values: { ...r.values, [field.name]: text } } : r)));
+            };
+            if (field.options) {
+              return field.options.length > 1 ? (
+                <ChipGroup key={field.name} label={field.label} options={field.options} value={value} onChange={write} />
+              ) : null;
+            }
+            if (field.time) {
+              return (
+                <View key={field.name} style={styles.section}>
+                  <TimeField label={field.label} value={value} onChange={write} />
+                  {!field.min && value ? (
+                    <Button label={t.clearEnd} variant="plain" disabled={saving.busy} onPress={() => write('')} />
+                  ) : null}
+                </View>
+              );
+            }
+            return (
+              <TextField
+                key={field.name}
+                label={field.label}
+                value={value}
+                maxLength={field.max}
+                editable={!saving.busy}
+                multiline={field.multiline}
+                style={field.multiline ? styles.multiline : undefined}
+                onChangeText={write}
+              />
+            );
+          })}
+          {check?.(row.values) ? <Notice tone="danger">{check(row.values)}</Notice> : null}
           <Button
             label={t.removeNamed(itemName(index + 1))}
             variant="plain"
@@ -152,7 +193,7 @@ function ListForm({
         disabled={rows.length >= limit || saving.busy}
         onPress={() => {
           added.current += 1;
-          const values = Object.fromEntries(fields.map((field) => [field.name, '']));
+          const values = Object.fromEntries(fields.map((field) => [field.name, field.preset ?? '']));
           change([...rows, { key: `new-${added.current}`, values }]);
         }}
       />
@@ -210,6 +251,89 @@ const FAQ_FIELDS: Field[] = [
 ];
 
 const inOrder = <T extends { position: number }>(items: T[]) => [...items].sort((a, b) => a.position - b.position);
+
+type Days = { id: number; day_no: number }[];
+
+/** Agenda rows as the form holds them, in the order the database gives them back. */
+function asRows(items: EventAgendaItem[], days: Days) {
+  const dayNo = new Map(days.map((day) => [day.id, day.day_no]));
+  return items
+    .map((item) => ({
+      id: item.id,
+      position: item.position,
+      day_no: dayNo.get(item.event_day_id) ?? 1,
+      start_time: item.start_time.slice(0, 5),
+      end_time: item.end_time?.slice(0, 5) ?? '',
+      title: item.title,
+      room: item.room ?? '',
+    }))
+    .sort((a, b) => a.day_no - b.day_no || a.start_time.localeCompare(b.start_time) || a.position - b.position);
+}
+
+const endTooSoon = (values: Record<string, string>) =>
+  values.end_time && values.end_time <= values.start_time ? t.endBeforeStart : null;
+
+function Agenda({ eventId }: { eventId: string }) {
+  const agenda = useAgenda(eventId);
+  const days = useEventDays(eventId);
+  const set = useSetAgenda(eventId);
+  // The days as last read for a save: one may have been added since the form opened.
+  const readDays = useRef<Days | null>(null);
+  const start = useStart(ready(agenda) && ready(days), () => ({
+    items: asRows(agenda.data ?? [], days.data ?? []),
+    days: days.data ?? [],
+  }));
+  if (!start) return <Waiting queries={[agenda, days]} />;
+  const current = days.data ?? start.value.days;
+  const fields: Field[] = [
+    {
+      name: 'day_no',
+      label: t.day,
+      options: current.map((day) => ({ value: String(day.day_no), label: strings.events.days.day(day.day_no, null) })),
+      preset: String(current[0]?.day_no ?? 1),
+    },
+    { name: 'start_time', label: t.start, time: true, min: 5 },
+    { name: 'end_time', label: t.end, time: true },
+    { name: 'title', label: t.what, max: 200, min: 2 },
+    { name: 'room', label: t.room, max: 120 },
+  ];
+  return (
+    <ListForm
+      title={t.agenda}
+      hint={t.agendaHint}
+      fields={fields}
+      limit={100}
+      itemName={t.agendaItem}
+      addLabel={t.addAgenda}
+      saveLabel={t.saveAgenda}
+      initial={start.value.items}
+      check={endTooSoon}
+      latest={async () => {
+        const [items, now] = await Promise.all([
+          agenda.refetch({ throwOnError: true }),
+          days.refetch({ throwOnError: true }),
+        ]);
+        readDays.current = now.data ?? [];
+        return asRows(items.data ?? [], readDays.current);
+      }}
+      save={async (items) =>
+        asRows(
+          await set.mutateAsync(
+            items.map((item) => ({
+              id: item.id,
+              day_no: Number(item.day_no),
+              start_time: item.start_time ?? '',
+              end_time: item.end_time,
+              title: item.title ?? '',
+              room: item.room,
+            })),
+          ),
+          readDays.current ?? current,
+        )
+      }
+    />
+  );
+}
 
 function Speakers({ eventId }: { eventId: string }) {
   const speakers = useSpeakers(eventId);
@@ -362,13 +486,7 @@ function ContactForm({
             inputMode="tel"
             hint={badPhone ? t.badPhone : undefined}
           />
-          {phone.trim() ? <Checkbox
-              label={t.agreed}
-              checked={agreed}
-              onChange={(next) => {
-                if (!saving.busy) setAgreed(next);
-              }}
-            /> : null}
+          {phone.trim() ? <Checkbox label={t.agreed} checked={agreed} disabled={saving.busy} onChange={setAgreed} /> : null}
         </>
       )}
       {saving.problem ? <Notice tone="danger">{saving.problem}</Notice> : null}
@@ -450,6 +568,7 @@ export function EventPageEditor({ eventId, closed }: { eventId: string; closed: 
   return (
     <View style={styles.page}>
       {closed ? <Notice>{t.closed}</Notice> : null}
+      {closed ? null : <Agenda eventId={eventId} />}
       {closed ? null : <Speakers eventId={eventId} />}
       {closed ? null : <Faqs eventId={eventId} />}
       <Contact eventId={eventId} closed={closed} />

@@ -2,13 +2,14 @@
 // and answers, the contact and who is running it. The database decides who may see each part.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ContactInput, EventContact, FaqInput, SpeakerInput } from './platform.types';
+import type { AgendaInput, ContactInput, EventContact, FaqInput, SpeakerInput } from './platform.types';
 import { invalidate, unwrap, usePrivateQuery } from './private-query';
 import { useSession } from './session';
 
 import { supabase } from '@/lib/supabase';
 
 export type {
+  AgendaInput,
   ContactInput,
   EventAgendaItem,
   EventContact,
@@ -89,11 +90,9 @@ export function useSetContact(eventId: string) {
   });
 }
 
-export function useEventPageContent(eventId: string) {
-  const { session } = useSession();
-  const user = session?.user.id;
-  const speakers = useSpeakers(eventId);
-  const agenda = useQuery({
+export function useAgenda(eventId: string) {
+  const user = useSession().session?.user.id;
+  return useQuery({
     queryKey: ['event-agenda', eventId, user],
     enabled: !!eventId,
     queryFn: () =>
@@ -101,6 +100,52 @@ export function useEventPageContent(eventId: string) {
         supabase.from('event_agenda').select('*').eq('event_id', eventId).order('start_time').order('position'),
       ),
   });
+}
+
+export function useSetAgenda(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (items: AgendaInput[]) =>
+      unwrap(supabase.rpc('set_event_agenda', { p_event_id: eventId, p_items: items })),
+    onSuccess: () => invalidate(client, ['event-agenda', eventId], ['change-log']),
+  });
+}
+
+/** This person's own place on the team, or null for someone who is not on it. */
+export function useMyTeamPlace(eventId: string) {
+  const user = useSession().session?.user.id;
+  return usePrivateQuery(
+    ['my-team-place', eventId],
+    () =>
+      unwrap<{ show_me: boolean; show_phone: boolean } | null>(
+        supabase
+          .from('event_helpers')
+          .select('show_me, show_phone')
+          .eq('event_id', eventId)
+          .eq('user_id', user ?? '')
+          .maybeSingle(),
+      ),
+    !!eventId,
+  );
+}
+
+export function useSetMyVisibility(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ showMe, showPhone }: { showMe: boolean; showPhone: boolean }) => {
+      await unwrap(
+        supabase.rpc('set_my_event_visibility', { p_event_id: eventId, p_show_me: showMe, p_show_phone: showPhone }),
+      );
+    },
+    onSuccess: () => invalidate(client, ['my-team-place', eventId], ['event-public-team', eventId]),
+  });
+}
+
+export function useEventPageContent(eventId: string) {
+  const { session } = useSession();
+  const user = session?.user.id;
+  const speakers = useSpeakers(eventId);
+  const agenda = useAgenda(eventId);
   const faqs = useFaqs(eventId);
   const contact = useContact(eventId);
   // Phone numbers depend on who asks, so they are never kept for another account.

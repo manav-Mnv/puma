@@ -9,6 +9,7 @@ import { askGoogle, createSheet, openInNewTab, SheetError } from '@/lib/google-s
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 let mockView: string | undefined;
+jest.mock('@/components/team-consent', () => ({ TeamConsent: () => null }));
 jest.mock('@/components/event-page-editor', () => ({ EventPageEditor: () => null }));
 jest.mock('@/components/event-page-content', () => ({ EventPageContent: () => null }));
 jest.mock('expo-router', () => ({

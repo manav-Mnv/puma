@@ -7,6 +7,7 @@ import { ChipGroup } from './chip-group';
 import { Icon } from './icon';
 import { Notice, SectionTitle } from './screen';
 import { Tag } from './tag';
+import { TeamConsent } from './team-consent';
 import { ThemedText } from './themed-text';
 
 import { Radius, Spacing } from '@/constants/theme';
@@ -152,6 +153,8 @@ export function EventPageContent({ eventId, days }: { eventId: string; days: { i
           })}
         </View>
       ) : null}
+
+      <TeamConsent eventId={eventId} />
 
       {page.faqs.length ? (
         <View style={styles.section}>

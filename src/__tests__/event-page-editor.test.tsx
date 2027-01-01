@@ -14,7 +14,13 @@ let mockContact = query(null);
 let mockPhone = query(null);
 const mockSaveSpeakers = jest.fn();
 const mockSaveContact = jest.fn();
+const mockSaveAgenda = jest.fn();
+let mockAgenda = query([]);
+let mockDays = query([{ id: 10, day_no: 1 }]);
+jest.mock('@/lib/api/days', () => ({ useEventDays: () => mockDays }));
 jest.mock('@/lib/api/event-page', () => ({
+  useAgenda: () => mockAgenda,
+  useSetAgenda: () => ({ mutateAsync: mockSaveAgenda }),
   useSpeakers: () => mockSpeakers,
   useFaqs: () => ({
     data: [],
@@ -33,6 +39,8 @@ const save = (name: string) => screen.getByRole('button', { name });
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockAgenda = query([]);
+  mockDays = query([{ id: 10, day_no: 1 }]);
   mockSpeakers = query([]);
   mockContact = query(null);
   mockPhone = query(null);
@@ -107,4 +115,49 @@ it('asks for the tick again when the name changes', async () => {
   expect(save('Save contact')).not.toBeDisabled();
   await fireEvent.changeText(screen.getByLabelText('Contact name'), 'Ravi');
   expect(save('Save contact')).toBeDisabled();
+});
+
+const opening = {
+  id: 'a1',
+  event_day_id: 10,
+  position: 1,
+  start_time: '10:00:00',
+  end_time: '11:00:00',
+  title: 'Opening',
+  room: null,
+};
+
+it('saves the agenda with day numbers, and an end time can be taken away', async () => {
+  mockAgenda = query([opening]);
+  mockSaveAgenda.mockResolvedValue([{ ...opening, end_time: null }]);
+  await render(<EventPageEditor eventId="e1" closed={false} />);
+  await fireEvent.press(save('Remove end time'));
+  await fireEvent.press(save('Save agenda'));
+  expect(mockSaveAgenda).toHaveBeenCalledWith([
+    { id: 'a1', day_no: 1, start_time: '10:00', end_time: null, title: 'Opening', room: null },
+  ]);
+  expect(screen.getByText('Saved.')).toBeTruthy();
+});
+
+it('does not save an item that ends before it starts', async () => {
+  mockAgenda = query([{ ...opening, end_time: '09:00:00' }]);
+  await render(<EventPageEditor eventId="e1" closed={false} />);
+  await fireEvent.changeText(screen.getByLabelText('What happens'), 'Welcome');
+  expect(screen.getByText('The end must be after the start.')).toBeTruthy();
+  expect(save('Save agenda')).toBeDisabled();
+});
+
+it('keeps each item on its day when the event has two', async () => {
+  const later = { ...opening, id: 'a2', event_day_id: 11 };
+  mockDays = query([
+    { id: 10, day_no: 1 },
+    { id: 11, day_no: 2 },
+  ]);
+  mockAgenda = query([later]);
+  mockSaveAgenda.mockResolvedValue([later]);
+  await render(<EventPageEditor eventId="e1" closed={false} />);
+  expect(screen.getByRole('radio', { name: 'Day 2' })).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('What happens'), 'Workshop');
+  await fireEvent.press(save('Save agenda'));
+  expect(mockSaveAgenda).toHaveBeenCalledWith([expect.objectContaining({ id: 'a2', day_no: 2, title: 'Workshop' })]);
 });
