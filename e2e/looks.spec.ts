@@ -1050,6 +1050,13 @@ test('pictures: the people who run an event write its page, and it survives a re
   await expect(page.getByLabel('Mobile number (optional)')).toHaveValue('9812345678');
   await context.close();
 
+  // Signed out: the sign-in page, not a form that never loads.
+  const nobody = await open(browser, 'phone');
+  const outside = await nobody.newPage();
+  await outside.goto(`/event/${event}/page`);
+  await expect(outside.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await nobody.close();
+
   // Someone who does not run the event gets no form.
   const other = await person(browser, 'student', 22, 'pageoutsider');
   const theirs = await open(browser, 'phone', other.state);

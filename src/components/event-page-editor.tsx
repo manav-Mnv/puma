@@ -46,7 +46,15 @@ function Waiting({ queries }: { queries: Loading[] }) {
   );
 }
 
-const ready = (query: Loading) => query.data !== undefined && query.isFetchedAfterMount;
+// A failed read still counts as "fetched", with the old copy still there: that one is not good enough.
+const ready = (query: Loading) => query.data !== undefined && query.isFetchedAfterMount && !query.isError;
+
+/** What a form starts from, taken once: later reads, failed or not, never swap the form away. */
+function useStart<T>(loaded: boolean, value: () => T) {
+  const [start, setStart] = useState<{ value: T }>();
+  if (!start && loaded) setStart({ value: value() });
+  return start;
+}
 
 type Field = { name: string; label: string; max: number; min?: number; multiline?: boolean };
 type Row = { key: string; id?: string; values: Record<string, string> };
@@ -73,6 +81,7 @@ function ListForm({
   addLabel,
   saveLabel,
   initial,
+  latest,
   save,
 }: {
   title: string;
@@ -83,12 +92,15 @@ function ListForm({
   addLabel: string;
   saveLabel: string;
   initial: Saved[];
+  /** The list as it is in the database now: someone else may have changed it. */
+  latest: () => Promise<Saved[]>;
   save: (items: ({ id?: string } & Record<string, string | undefined | null>)[]) => Promise<Saved[]>;
 }) {
   const theme = useTheme();
   const [rows, setRows] = useState(() => toRows(initial, fields));
   const [saved, setSaved] = useState(() => written(rows));
   const [done, setDone] = useState(false);
+  const [newer, setNewer] = useState<Row[] | null>(null);
   const added = useRef(0);
   const saving = useSaving();
   const changed = written(rows) !== saved;
@@ -117,6 +129,7 @@ function ListForm({
               label={field.label}
               value={row.values[field.name]}
               maxLength={field.max}
+              editable={!saving.busy}
               multiline={field.multiline}
               style={field.multiline ? styles.multiline : undefined}
               onChangeText={(text) =>
@@ -145,12 +158,32 @@ function ListForm({
       />
       {saving.problem ? <Notice tone="danger">{saving.problem}</Notice> : null}
       {done ? <Notice tone="success">{t.saved}</Notice> : null}
+      {newer ? (
+        <>
+          <Notice tone="danger">{t.changedElsewhere}</Notice>
+          <Button
+            label={t.loadLatest}
+            variant="secondary"
+            onPress={() => {
+              change(newer);
+              setSaved(written(newer));
+              setNewer(null);
+            }}
+          />
+        </>
+      ) : null}
       <Button
         label={saveLabel}
         loading={saving.busy}
         disabled={!changed || !complete}
         onPress={() =>
           void saving.run(async () => {
+            const now = toRows(await latest(), fields);
+            if (written(now) !== saved) {
+              setNewer(now);
+              return;
+            }
+            setNewer(null);
             const items = rows.map((row) => ({
               id: row.id,
               ...Object.fromEntries(fields.map((field) => [field.name, row.values[field.name].trim() || null])),
@@ -181,7 +214,8 @@ const inOrder = <T extends { position: number }>(items: T[]) => [...items].sort(
 function Speakers({ eventId }: { eventId: string }) {
   const speakers = useSpeakers(eventId);
   const set = useSetSpeakers(eventId);
-  if (!ready(speakers)) return <Waiting queries={[speakers]} />;
+  const start = useStart(ready(speakers), () => speakers.data ?? []);
+  if (!start) return <Waiting queries={[speakers]} />;
   return (
     <ListForm
       title={t.speakers}
@@ -191,7 +225,8 @@ function Speakers({ eventId }: { eventId: string }) {
       itemName={t.speaker}
       addLabel={t.addSpeaker}
       saveLabel={t.saveSpeakers}
-      initial={speakers.data ?? []}
+      initial={start.value}
+      latest={async () => (await speakers.refetch({ throwOnError: true })).data ?? []}
       save={async (items) =>
         inOrder(await set.mutateAsync(items.map((item) => ({ ...item, name: item.name ?? '' }))))
       }
@@ -202,7 +237,8 @@ function Speakers({ eventId }: { eventId: string }) {
 function Faqs({ eventId }: { eventId: string }) {
   const faqs = useFaqs(eventId);
   const set = useSetFaqs(eventId);
-  if (!ready(faqs)) return <Waiting queries={[faqs]} />;
+  const start = useStart(ready(faqs), () => faqs.data ?? []);
+  if (!start) return <Waiting queries={[faqs]} />;
   return (
     <ListForm
       title={t.faqs}
@@ -212,7 +248,8 @@ function Faqs({ eventId }: { eventId: string }) {
       itemName={t.faq}
       addLabel={t.addFaq}
       saveLabel={t.saveFaqs}
-      initial={faqs.data ?? []}
+      initial={start.value}
+      latest={async () => (await faqs.refetch({ throwOnError: true })).data ?? []}
       save={async (items) =>
         inOrder(
           await set.mutateAsync(
@@ -224,14 +261,18 @@ function Faqs({ eventId }: { eventId: string }) {
   );
 }
 
+type Details = { name: string; email: string; phone: string };
+
 function ContactForm({
   eventId,
   closed,
   initial,
+  latest,
 }: {
   eventId: string;
   closed: boolean;
-  initial: { name: string; email: string; phone: string } | null;
+  initial: Details | null;
+  latest: () => Promise<Details | null>;
 }) {
   const set = useSetContact(eventId);
   const saving = useSaving();
@@ -240,7 +281,8 @@ function ContactForm({
   const [phone, setPhone] = useState(initial?.phone ?? '');
   // A number already saved was agreed to when it was saved. A new one needs the tick again.
   const [agreed, setAgreed] = useState(!!initial?.phone);
-  const [exists, setExists] = useState(!!initial);
+  const [saved, setSaved] = useState(initial);
+  const [newer, setNewer] = useState<{ value: Details | null } | null>(null);
   const [done, setDone] = useState(false);
   const [asking, setAsking] = useState(false);
 
@@ -259,14 +301,19 @@ function ContactForm({
     saving.setProblem(null);
   };
 
+  function show(details: Details | null) {
+    setName(details?.name ?? '');
+    setEmail(details?.email ?? '');
+    setPhone(details?.phone ?? '');
+    setAgreed(!!details?.phone);
+    setSaved(details);
+  }
+
   const remove = () =>
     void saving.run(async () => {
       await set.mutateAsync(null);
-      setName('');
-      setEmail('');
-      setPhone('');
-      setAgreed(false);
-      setExists(false);
+      show(null);
+      setNewer(null);
       setAsking(false);
       setDone(true);
     });
@@ -274,18 +321,29 @@ function ContactForm({
   return (
     <View style={styles.section}>
       <SectionTitle>{t.contact}</SectionTitle>
-      {closed && exists ? <ThemedText>{name}</ThemedText> : null}
+      {closed && saved ? <ThemedText>{saved.name}</ThemedText> : null}
       {closed ? null : (
         <>
           <ThemedText type="small" themeColor="textSecondary">
             {t.contactHint}
           </ThemedText>
-          <TextField label={t.contactName} value={name} onChangeText={typed(setName)} maxLength={120} />
+          <TextField
+            label={t.contactName}
+            value={name}
+            // Another name may be another person: their number needs their own yes.
+            onChangeText={typed((text) => {
+              setName(text);
+              setAgreed(false);
+            })}
+            maxLength={120}
+            editable={!saving.busy}
+          />
           <TextField
             label={t.email}
             value={email}
             onChangeText={typed(setEmail)}
             maxLength={254}
+            editable={!saving.busy}
             keyboardType="email-address"
             inputMode="email"
             autoCapitalize="none"
@@ -299,15 +357,35 @@ function ContactForm({
               setPhone(text);
               setAgreed(false);
             })}
+            editable={!saving.busy}
             keyboardType="phone-pad"
             inputMode="tel"
             hint={badPhone ? t.badPhone : undefined}
           />
-          {phone.trim() ? <Checkbox label={t.agreed} checked={agreed} onChange={setAgreed} /> : null}
+          {phone.trim() ? <Checkbox
+              label={t.agreed}
+              checked={agreed}
+              onChange={(next) => {
+                if (!saving.busy) setAgreed(next);
+              }}
+            /> : null}
         </>
       )}
       {saving.problem ? <Notice tone="danger">{saving.problem}</Notice> : null}
       {done ? <Notice tone="success">{t.saved}</Notice> : null}
+      {newer ? (
+        <>
+          <Notice tone="danger">{t.changedElsewhere}</Notice>
+          <Button
+            label={t.loadLatest}
+            variant="secondary"
+            onPress={() => {
+              show(newer.value);
+              setNewer(null);
+            }}
+          />
+        </>
+      ) : null}
       {closed ? null : (
         <Button
           label={t.saveContact}
@@ -315,18 +393,26 @@ function ContactForm({
           disabled={!valid}
           onPress={() =>
             void saving.run(async () => {
-              await set.mutateAsync({
+              const now = await latest();
+              if (JSON.stringify(now) !== JSON.stringify(saved)) {
+                setNewer({ value: now });
+                return;
+              }
+              setNewer(null);
+              // As the database will keep it, so that the next save compares like with like.
+              const next = {
                 name: name.trim(),
-                email: email.trim() || null,
-                phone: phone.trim() ? normalizePhone(phone) : null,
-              });
-              setExists(true);
+                email: email.trim().toLowerCase(),
+                phone: phone.trim() ? normalizePhone(phone) : '',
+              };
+              await set.mutateAsync({ name: next.name, email: next.email || null, phone: next.phone || null });
+              show(next);
               setDone(true);
             })
           }
         />
       )}
-      {exists && !asking ? (
+      {saved && !asking ? (
         <Button label={t.removeContact} variant="plain" onPress={() => setAsking(true)} />
       ) : null}
       {asking ? (
@@ -339,19 +425,24 @@ function ContactForm({
 function Contact({ eventId, closed }: { eventId: string; closed: boolean }) {
   const contact = useContact(eventId);
   const phone = useContactPhone(eventId, !!contact.data);
-  // What the form starts from is taken once: a first save turns the number query on, and that
-  // must not swap the form for a skeleton and lose what is on it.
-  const [initial, setInitial] = useState<{ name: string; email: string; phone: string } | null>();
-  if (initial === undefined) {
-    if (!ready(contact) || (contact.data && !ready(phone))) return <Waiting queries={[contact, phone]} />;
-    setInitial(
-      contact.data ? { name: contact.data.name, email: contact.data.email ?? '', phone: phone.data ?? '' } : null,
-    );
-    return null;
-  }
+  const details = (row: { name: string; email: string | null }, number: string | null | undefined): Details => ({
+    name: row.name,
+    email: row.email ?? '',
+    phone: number ?? '',
+  });
+  // Once only also keeps the form when a first save turns the number query on.
+  const start = useStart(ready(contact) && (!contact.data || ready(phone)), () =>
+    contact.data ? details(contact.data, phone.data) : null,
+  );
+  if (!start) return <Waiting queries={[contact, phone]} />;
   // A finished event with no contact has nothing left to remove.
-  if (closed && !initial) return null;
-  return <ContactForm eventId={eventId} closed={closed} initial={initial} />;
+  if (closed && !start.value) return null;
+
+  const latest = async () => {
+    const row = (await contact.refetch({ throwOnError: true })).data;
+    return row ? details(row, (await phone.refetch({ throwOnError: true })).data) : null;
+  };
+  return <ContactForm eventId={eventId} closed={closed} initial={start.value} latest={latest} />;
 }
 
 /** `closed`: completed or cancelled, when only removing the contact is still allowed. */

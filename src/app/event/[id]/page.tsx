@@ -1,5 +1,6 @@
 import { useLocalSearchParams, type Href } from 'expo-router';
 
+import { Button } from '@/components/button';
 import { EventPageEditor } from '@/components/event-page-editor';
 import { Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
@@ -22,7 +23,17 @@ export default function EventPageDetailsScreen() {
       {runs.data === true && event.data ? (
         <EventPageEditor eventId={id} closed={status === 'completed' || status === 'cancelled'} />
       ) : error ? (
-        <Notice tone="danger">{errorMessage(error)}</Notice>
+        <>
+          <Notice tone="danger">{errorMessage(error)}</Notice>
+          <Button
+            label={strings.common.retry}
+            variant="secondary"
+            onPress={() => {
+              void event.refetch();
+              void runs.refetch();
+            }}
+          />
+        </>
       ) : runs.data === false || event.data === null ? (
         <Notice>{t.notAllowed}</Notice>
       ) : (

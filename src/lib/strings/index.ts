@@ -586,8 +586,10 @@ export const strings = {
     notAllowed: 'Only the people who run this event can change its page.',
     closed: 'This event is over, so its page can’t be changed. The contact can still be removed.',
     failed: 'This did not load.',
-    save: 'Save',
     saved: 'Saved.',
+    changedElsewhere:
+      'Someone else changed this after you opened it. Copy what you want to keep, then load the new version.',
+    loadLatest: 'Load the new version',
     remove: 'Remove',
     removeNamed: (what: string) => `Remove ${what}`,
     speakers: 'Speakers',
