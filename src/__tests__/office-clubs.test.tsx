@@ -45,6 +45,8 @@ jest.mock('@/lib/api/portal', () => ({
     return mockPeople;
   },
   useSetClubTeam: () => ({ mutateAsync: mockSetTeam }),
+  useAddClubMember: () => ({ mutateAsync: jest.fn() }),
+  useRemoveClubMember: () => ({ mutateAsync: jest.fn() }),
   useSetClubDepartment: () => ({ mutate: jest.fn(), error: null }),
 }));
 jest.mock('@/lib/api/roles', () => ({

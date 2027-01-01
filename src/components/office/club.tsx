@@ -1,7 +1,7 @@
 // One club: what it does, its events, and for its team the people who run it.
 // The database decides who may change the team.
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Ask, Line, Page, Panel, ui, useSaving } from './ui';
@@ -11,15 +11,18 @@ import { Button } from '@/components/button';
 import { DepartmentPicker } from '@/components/department-picker';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { useDepartments } from '@/lib/api/admin';
 import {
+  useAddClubMember,
   useClubEvents,
   useClubMemberCount,
   useClubPastEvents,
   useClubPeople,
   useClubs,
   usePortalAccess,
+  useRemoveClubMember,
   useSetClubDepartment,
   useSetClubTeam,
   useToggleMembership,
@@ -34,6 +37,9 @@ const t = strings.office.clubs;
 
 type Club = NonNullable<ReturnType<typeof useClubs>['data']>[number];
 type Person = NonNullable<ReturnType<typeof useClubPeople>['data']>[number];
+
+/** Member rows on screen at first, and how many more each "Show more" gives. */
+const PAGE = 20;
 
 const toClubs = { label: strings.clubs.title, onPress: () => router.navigate('/clubs') };
 
@@ -212,9 +218,62 @@ function Team({ club }: { club: Club }) {
         </View>
       ) : null}
       <View role="list">{team.map(row)}</View>
+      <Members club={club} others={others} row={row} onStart={() => setDone(null)} />
+    </>
+  );
+}
+
+type MembersProps = { club: Club; others: Person[]; row: (person: Person) => ReactNode; onStart: () => void };
+
+/** Everyone not on the team: add by number, search, and the list a page at a time. */
+function Members({ club, others, row, onStart }: MembersProps) {
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState('');
+  const [count, setCount] = useState(PAGE);
+  const words = strings.team;
+  const term = search.trim().toLowerCase();
+  const found = others.filter(
+    (p) => (p.full_name ?? words.noName).toLowerCase().includes(term) || !!p.id_ending?.toLowerCase().includes(term),
+  );
+
+  return (
+    <>
       <ThemedText type="subtitle">{words.members}</ThemedText>
+      {adding ? (
+        <AddMember club={club} onStart={onStart} onClose={() => setAdding(false)} />
+      ) : (
+        <Button
+          label={words.addOpen}
+          icon="plus"
+          variant="secondary"
+          style={styles.left}
+          onPress={() => {
+            onStart();
+            setAdding(true);
+          }}
+        />
+      )}
       {others.length ? (
-        <View role="list">{others.map(row)}</View>
+        <>
+          <View style={styles.search}>
+            <TextField
+              label={words.search}
+              hideLabel
+              icon="search"
+              placeholder={words.search}
+              value={search}
+              onChangeText={(text) => {
+                setSearch(text);
+                setCount(PAGE);
+              }}
+            />
+          </View>
+          <View role="list">{found.slice(0, count).map(row)}</View>
+          {found.length ? null : <ThemedText themeColor="textSecondary">{words.noMatch}</ThemedText>}
+          {found.length > count ? (
+            <Button label={words.showMore} variant="secondary" style={styles.left} onPress={() => setCount(count + PAGE)} />
+          ) : null}
+        </>
       ) : (
         <ThemedText themeColor="textSecondary">{words.noMembers}</ThemedText>
       )}
@@ -222,12 +281,60 @@ function Team({ club }: { club: Club }) {
   );
 }
 
+function AddMember({ club, onStart, onClose }: { club: Club; onStart: () => void; onClose: () => void }) {
+  const add = useAddClubMember(club.id);
+  const { busy, problem, run } = useSaving();
+  const [number, setNumber] = useState('');
+  const [said, setSaid] = useState<string | null>(null);
+  const words = strings.team;
+
+  const send = () => {
+    if (!number.trim()) return;
+    onStart();
+    setSaid(null);
+    void run(async () => {
+      const added = await add.mutateAsync(number.trim());
+      const say = added.already ? words.already : words.added;
+      setSaid(say(added.full_name ?? words.noName, added.id_ending));
+      setNumber('');
+    });
+  };
+
+  return (
+    <Panel>
+      <View style={ui.form}>
+        <TextField
+          label={words.number}
+          hint={words.numberHint}
+          value={number}
+          onChangeText={setNumber}
+          onSubmitEditing={send}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoFocus
+        />
+        {/* Always there, so a screen reader hears what appears in it. */}
+        <View accessibilityLiveRegion="polite">{said ? <Notice tone="success">{said}</Notice> : null}</View>
+        {problem ? (
+          // The shared text also speaks of an email, which this field does not take.
+          <Notice tone="danger">{problem === strings.errors.person_not_found ? words.numberNotFound : problem}</Notice>
+        ) : null}
+        <View style={ui.wrap}>
+          <Button label={words.addSend} loading={busy} disabled={!number.trim()} onPress={send} />
+          <Button label={strings.office.team.cancel} variant="plain" disabled={busy} onPress={onClose} />
+        </View>
+      </View>
+    </Panel>
+  );
+}
+
 type RowProps = { club: Club; person: Person; self: boolean; onDone: (text: string | null) => void };
 
 function Row({ club, person, self, onDone }: RowProps) {
   const change = useSetClubTeam(club.id);
+  const remove = useRemoveClubMember(club.id);
   const { busy, problem, setProblem, run } = useSaving();
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<'team' | 'club' | null>(null);
   const words = strings.team;
   const name = person.full_name ?? words.noName;
   const label = person.on_team ? words.remove : words.add;
@@ -235,9 +342,21 @@ function Row({ club, person, self, onDone }: RowProps) {
   const set = (onTeam: boolean) =>
     run(async () => {
       await change.mutateAsync({ userId: person.user_id, onTeam });
-      setAsking(false);
+      setAsking(null);
       onDone(onTeam ? t.onTeam(name) : t.removed(name));
     });
+
+  const takeOut = () =>
+    run(async () => {
+      await remove.mutateAsync(person.user_id);
+      setAsking(null);
+      onDone(words.memberRemoved(name));
+    });
+
+  const close = () => {
+    setAsking(null);
+    setProblem(null);
+  };
 
   return (
     <View role="listitem">
@@ -256,26 +375,46 @@ function Row({ club, person, self, onDone }: RowProps) {
           accessibilityLabel={`${label}: ${name}`}
           variant={person.on_team ? 'secondary' : 'primary'}
           loading={busy && !asking}
-          disabled={asking}
+          disabled={!!asking}
           onPress={() => {
             onDone(null);
             setProblem(null);
-            if (person.on_team) setAsking(true);
+            if (person.on_team) setAsking('team');
             else void set(true);
           }}
         />
+        {/* The team is taken off the team first; the lead stays in the club. */}
+        {person.on_team || person.user_id === club.lead_id ? null : (
+          <Button
+            label={words.removeMember}
+            accessibilityLabel={`${words.removeMember}: ${name}`}
+            variant="plain"
+            disabled={busy || !!asking}
+            onPress={() => {
+              onDone(null);
+              setProblem(null);
+              setAsking('club');
+            }}
+          />
+        )}
       </Line>
       {/* Taking yourself off cannot be undone by you, so every removal asks first. */}
-      {asking ? (
+      {asking === 'team' ? (
         <Ask
           text={self ? t.leaveAsk : t.removeAsk(name)}
           yes={t.removeYes}
           busy={busy}
           onYes={() => void set(false)}
-          onNo={() => {
-            setAsking(false);
-            setProblem(null);
-          }}
+          onNo={close}
+        />
+      ) : null}
+      {asking === 'club' ? (
+        <Ask
+          text={words.removeMemberAsk(name)}
+          yes={words.removeMemberYes}
+          busy={busy}
+          onYes={() => void takeOut()}
+          onNo={close}
         />
       ) : null}
       {problem ? <Notice tone="danger">{problem}</Notice> : null}
@@ -301,5 +440,6 @@ function Department({ club }: { club: Club }) {
 const styles = StyleSheet.create({
   about: { gap: 4 },
   left: { alignSelf: 'flex-start' },
+  search: { maxWidth: 460 },
   event: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
 });

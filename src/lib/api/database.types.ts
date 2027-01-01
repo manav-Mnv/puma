@@ -432,6 +432,11 @@ export type Database = {
         Args: { p_club_id: string }
         Returns: { user_id: string; full_name: string | null; id_ending: string | null; on_team: boolean; joined_at: string }[]
       }
+      add_club_member: {
+        Args: { p_club_id: string; p_number: string }
+        Returns: { user_id: string; full_name: string | null; id_ending: string; already: boolean }
+      }
+      remove_club_member: { Args: { p_club_id: string; p_user_id: string }; Returns: undefined }
       set_club_team: { Args: { p_club_id: string; p_user_id: string; p_on_team: boolean }; Returns: undefined }
       set_club_department: { Args: { p_club_id: string; p_department_id: number }; Returns: undefined }
       add_department: {

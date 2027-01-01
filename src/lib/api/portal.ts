@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
 import type { FeedEvent } from '@/lib/api/events';
@@ -300,6 +300,37 @@ export function useSetClubTeam(clubId: string) {
         ['review-queue'],
         ['change-log'],
       ),
+  });
+}
+
+/** Adding or removing changes who is in the club, its count and the change log. */
+const membersChanged = (client: QueryClient, clubId: string) =>
+  invalidate(client, ['club-people', clubId], ['club-members', clubId], ['clubs'], ['change-log']);
+
+export function useAddClubMember(clubId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
+    mutationFn: async (number: string) => {
+      const { data, error } = await supabase.rpc('add_club_member', { p_club_id: clubId, p_number: number });
+      rpcError(error);
+      return data!;
+    },
+    onSuccess: () => membersChanged(queryClient, clubId),
+  });
+}
+
+export function useRemoveClubMember(clubId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (userId: string) => {
+      const { error } = await supabase.rpc('remove_club_member', { p_club_id: clubId, p_user_id: userId });
+      // Already gone is what was asked for.
+      if (error?.message !== 'not_club_member') rpcError(error);
+    },
+    onSuccess: () => membersChanged(queryClient, clubId),
   });
 }
 

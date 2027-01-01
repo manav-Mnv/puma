@@ -438,6 +438,54 @@ test('a department admin adds a club and changes its team, and both stay after a
   await context.close();
 });
 
+test('a department admin adds a club member by number and removes them, and both stay after a reload', async ({ browser }) => {
+  const { state } = await person(browser, 'ad', 11, 'memberadmin');
+  sql(`update public.profiles set department_id = (select id from public.departments where name = 'Looks CSE' limit 1)
+       where parul_email = 'memberadmin.${run}@paruluniversity.ac.in'`);
+  const added = await person(browser, 'student', 12, 'bynumber');
+  sql(`update public.profiles set full_name = 'Looks Numbered' where id = '${added.id}'`);
+  const number = sql(`select student_id from public.profiles where id = '${added.id}'`);
+  const inClub = () => sql(`select count(*) from public.club_members where club_id = '${club}' and user_id = '${added.id}'`);
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto(`/club/${club}`);
+  await settled(page);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByLabel('Student or staff number').fill(number);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText(`Looks Numbered (ID ends in ${number.slice(-4)}) is now a member.`)).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await expect(page.getByRole('button', { name: 'Remove from club: Looks Numbered' })).toBeVisible();
+  expect(inClub()).toBe('1');
+
+  await page.getByRole('button', { name: 'Remove from club: Looks Numbered' }).click();
+  await page.getByRole('button', { name: 'Yes, remove' }).click();
+  await expect(page.getByText('Looks Numbered is no longer in the club.')).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await expect(page.getByRole('button', { name: 'Add', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove from club: Looks Numbered' })).toHaveCount(0);
+  expect(inClub()).toBe('0');
+  await context.close();
+
+  // A plain student is not offered the form.
+  const plain = await open(browser, 'computer', added.state);
+  const theirs = await plain.newPage();
+  await theirs.goto(`/club/${club}`);
+  await settled(theirs);
+  await expect(theirs.getByRole('button', { name: /^Join / })).toBeVisible();
+  await expect(theirs.getByRole('button', { name: 'Add', exact: true })).toHaveCount(0);
+  await plain.close();
+
+  await pictures(browser, 'staff-members', [`/club/${club}`], state, async (page) => {
+    // Only the computer's staff page has the form.
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    await page.getByRole('button', { name: 'Add', exact: true }).click();
+    await page.getByLabel('Student or staff number').scrollIntoViewIfNeeded();
+  });
+});
+
 test('an admin adds a department under the university with a club, and the clubs page filters to it', async ({ browser }) => {
   // The single digits are all taken. The database limit of three admins is in set_role, not in this SQL update.
   const { state } = await person(browser, 'admin', 10, 'hubadmin');
