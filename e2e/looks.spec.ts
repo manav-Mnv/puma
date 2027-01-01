@@ -909,3 +909,58 @@ test('pictures: badges by month and points', async ({ browser }) => {
     await p.waitForTimeout(3000); // the pile starts again, and badges take a moment to land
   });
 });
+
+test('pictures: finding a club, joining and leaving', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const me = await person(browser, 'student', 19, 'clubfind');
+  const drone = `Drone Club ${run}`;
+  const choir = `Choir Club ${run}`;
+  const droneId = sql(`insert into public.clubs (name, description, lead_id, status, department_id)
+                       select '${drone}', 'We fly small things.', '${facultyId}', 'approved', id
+                       from public.departments where name = 'Looks CSE' limit 1 returning id`);
+  const choirId = sql(`insert into public.clubs (name, description, lead_id, status)
+                       values ('${choir}', 'We sing together.', '${facultyId}', 'approved') returning id`);
+  const mine = () => sql(`select count(*) from public.club_members where club_id = '${droneId}' and user_id = '${me.id}'`);
+
+  const context = await open(browser, 'phone', me.state);
+  const page = await context.newPage();
+  await page.goto('/clubs');
+  await page.getByLabel('Search clubs').fill(run);
+  await expect(page.getByText(drone)).toBeVisible();
+  await page.getByRole('radio', { name: 'University', exact: true }).click();
+  await expect(page.getByText(choir)).toBeVisible();
+  await expect(page.getByText(drone)).toHaveCount(0);
+  await page.getByRole('radio', { name: 'All', exact: true }).click();
+
+  await page.getByRole('button', { name: `Join ${drone}` }).click();
+  await expect(page.getByRole('button', { name: `Join ${drone}` })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText(drone)).toBeVisible();
+  await expect(page.getByRole('button', { name: `Join ${drone}` })).toHaveCount(0);
+  expect(mine()).toBe('1');
+
+  await page.goto(`/club/${droneId}`);
+  await expect(page.getByText(/^Parul University · .+ · Looks CSE$/)).toBeVisible();
+  await page.getByRole('button', { name: `Leave ${drone}` }).click();
+  await expect(page.getByRole('button', { name: `Join ${drone}` })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: `Join ${drone}` })).toBeVisible();
+  expect(mine()).toBe('0');
+  await context.close();
+
+  // Without signing in there is no club to see or join.
+  const stranger = await open(browser, 'phone');
+  const other = await stranger.newPage();
+  await other.goto(`/club/${droneId}`);
+  await expect(other.getByRole('button', { name: 'New here? Create an account' })).toBeVisible();
+  await expect(other.getByText(drone)).toHaveCount(0);
+  await stranger.close();
+
+  // On a club's team: the organiser tools show.
+  sql(`insert into public.club_members (club_id, user_id, is_team) values ('${choirId}', '${me.id}', true)`);
+  await pictures(browser, 'clubfind', ['/clubs', `/club/${droneId}`, `/club/${choirId}`], me.state, async (p) => {
+    if (new URL(p.url()).pathname !== '/clubs') return;
+    await p.getByLabel('Search clubs').fill(run);
+    await expect(p.getByText(drone)).toBeVisible();
+  });
+});

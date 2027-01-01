@@ -11,6 +11,7 @@ import { Themes } from '@/constants/theme';
 import { OfficeLook } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
+jest.mock('@/lib/api/explore', () => ({ usePlaces: () => ({}) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: () => false },
   useLocalSearchParams: () => ({ id: 'c1' }),
