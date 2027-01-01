@@ -976,3 +976,44 @@ test('pictures: finding a club, joining and leaving', async ({ browser }) => {
   await team.close();
   await pictures(browser, 'clubfind-team', [`/club/${choirId}`], me.state);
 });
+
+test('pictures: a filled event page, with the numbers only for someone registered', async ({ browser }) => {
+  const full = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                    select 'Looks Robot Day ${run}', 'Build a small robot with us.', 'Seminar Hall 2', now() + interval '4 days',
+                           now() + interval '4 days 3 hours', '${facultyId}', 'faculty', 'Looks Club ${run}', 'published', true returning id`);
+  sql(`insert into public.event_speakers (event_id, position, name, designation, topic)
+       values ('${full}', 1, 'Neha Shah', 'Assistant Professor, CSE', 'How a robot sees');
+       insert into public.event_agenda (event_id, event_day_id, position, start_time, end_time, title, room)
+       select '${full}', id, 1, '10:00', '11:00', 'Opening talk', 'Hall 2' from public.event_days where event_id = '${full}' and day_no = 1;
+       insert into public.event_faqs (event_id, position, question, answer)
+       values ('${full}', 1, 'Do I need a laptop?', 'Yes, please bring one.');
+       insert into public.event_contacts (event_id, name, email, phone)
+       values ('${full}', 'Ravi Patel', 'ravi@paruluniversity.ac.in', '9812345678');
+       insert into public.event_helpers (event_id, user_id, added_by, role, show_me, show_phone)
+       values ('${full}', '${facultyId}', '${facultyId}', 'event_admin', true, true)`);
+  const { id, state } = await person(browser, 'student', 20, 'pagereader');
+
+  const context = await open(browser, 'phone', state);
+  const page = await context.newPage();
+  await page.goto(`/event/${full}`);
+  await expect(page.getByText('Opening talk')).toBeVisible();
+  await expect(page.getByText('Who is running this')).toBeVisible();
+  await expect(page.getByText('Ravi Patel')).toBeVisible();
+  // Not registered yet: no number of any kind, once every answer is in.
+  await settled(page);
+  await expect(page.getByText(/^[6-9]\d{9}$/)).toHaveCount(0);
+  sql(`insert into public.registrations (event_id, user_id) values ('${full}', '${id}')`);
+  await page.reload();
+  await expect(page.getByText('9812345678')).toBeVisible();
+  await expect(page.getByText('9876543210')).toBeVisible();
+  await context.close();
+
+  const end = async (p: Page) => {
+    await p.getByRole('button', { name: 'Do I need a laptop?' }).click();
+    await p.getByText('Ravi Patel').scrollIntoViewIfNeeded();
+  };
+  await pictures(browser, 'page-top', [`/event/${full}`], state, async (p) => {
+    await p.getByText('How a robot sees').scrollIntoViewIfNeeded();
+  });
+  await pictures(browser, 'page-end', [`/event/${full}`], state, end);
+});

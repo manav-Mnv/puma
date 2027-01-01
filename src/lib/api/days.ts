@@ -21,7 +21,7 @@ export function useSetEventDays(eventId: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (days: DayInput[]) => unwrap(supabase.rpc('set_event_days', { p_event_id: eventId, p_days: days })),
-    onSuccess: () => invalidate(client, ['event-days', eventId], ['day-counts', eventId], ['certificate-list', eventId],
+    onSuccess: () => invalidate(client, ['event-days', eventId], ['event-agenda', eventId], ['day-counts', eventId], ['certificate-list', eventId],
       ['event', eventId], ['my-events'], ['events'], ['department-events'], ['review-queue'], ['review-event', eventId], ['tickets']),
   });
 }

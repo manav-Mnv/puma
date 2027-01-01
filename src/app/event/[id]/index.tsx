@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
 import { EventDays } from '@/components/event-days';
+import { EventPageContent } from '@/components/event-page-content';
 import { LateQuestions } from '@/components/late-questions';
 import { ListRow } from '@/components/list-row';
 import { OfficeEventPage } from '@/components/office/event';
@@ -503,6 +504,7 @@ function StudentEvent({ id }: { id: string }) {
           {isRegistered && !closed && isCheckedIn ? (
             <Notice tone="success">{strings.tickets.checkedIn}</Notice>
           ) : null}
+          <EventPageContent key={`page-${id}`} eventId={id} days={manyDays} />
           {isOrganizer ? (
             <OrganizerPanel
               eventId={data.id!}

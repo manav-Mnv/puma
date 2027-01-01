@@ -120,6 +120,9 @@ function useInvalidateEvent() {
     queryClient.invalidateQueries({ queryKey: ['tickets'] });
     queryClient.invalidateQueries({ queryKey: ['event', registration.event_id] });
     queryClient.invalidateQueries({ queryKey: ['events'] });
+    // Phone numbers on the event page are only for registered people.
+    queryClient.invalidateQueries({ queryKey: ['event-public-team', registration.event_id] });
+    queryClient.invalidateQueries({ queryKey: ['event-contact-phone', registration.event_id] });
   };
 }
 

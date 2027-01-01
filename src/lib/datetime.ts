@@ -52,6 +52,13 @@ export function formatEventTimeRange(startIso: string, endIso: string): string {
   return `${time.format(new Date(startIso))} – ${time.format(new Date(endIso))}`;
 }
 
+/** An India clock time from the database, "17:30:00" → "5:30 pm". */
+export function formatClockTime(clock: string): string {
+  const iso = istToIso('2000-01-01', clock.slice(0, 5));
+  if (!iso) return clock;
+  return new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
+}
+
 /** "2026-11-05T11:30:00Z" → { date: "2026-11-05", time: "17:00" } in IST. */
 export function toIstParts(iso: string): { date: string; time: string } {
   const ist = new Date(new Date(iso).getTime() + 330 * 60 * 1000).toISOString();

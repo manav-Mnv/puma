@@ -37,6 +37,9 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: mockRouteId, club: mockFromClub }),
 }));
 
+// The page's own sections have their own tests (event-page-content.test.tsx).
+jest.mock('@/components/event-page-content', () => ({ EventPageContent: () => null }));
+
 jest.mock('@/lib/api/events', () => ({
   useCanCreateEvents: () => mockCanCreate,
   useEvent: () => ({
