@@ -226,7 +226,7 @@ function OrganizerPanel({
   const [started] = useState(() => new Date(startsAt).getTime() <= Date.now());
   const [beforeEnd] = useState(() => Date.now() < new Date(endsAt).getTime());
   const error = csv.error ?? complete.error ?? cancelEvent.error;
-  const to = (screen: 'scan' | 'display' | 'edit') => `/event/${eventId}/${screen}` as Href;
+  const to = (screen: 'scan' | 'display' | 'edit' | 'page') => `/event/${eventId}/${screen}` as Href;
 
   return (
     <View style={styles.panel}>
@@ -237,6 +237,8 @@ function OrganizerPanel({
       {editable ? <Button label={strings.scan.open} icon="scan" onPress={() => router.push(to('scan'))} /> : null}
       {editable ? <ListRow icon="screen" label={strings.display.open} detail={strings.display.detail} href={to('display')} /> : null}
       {editable ? <ListRow icon="edit" label={strings.organizer.edit} href={to('edit')} /> : null}
+      {/* Stays after the event: the contact can still be removed. */}
+      <ListRow icon="edit" label={strings.pageEditor.open} detail={strings.pageEditor.openDetail} href={to('page')} />
       <Button
         label={strings.organizer.csv}
         icon="download"

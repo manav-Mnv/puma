@@ -1,24 +1,98 @@
 // What an event page says about itself beyond the basics (T63): speakers, agenda, questions
 // and answers, the contact and who is running it. The database decides who may see each part.
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { EventContact } from './platform.types';
-import { unwrap, usePrivateQuery } from './private-query';
+import type { ContactInput, EventContact, FaqInput, SpeakerInput } from './platform.types';
+import { invalidate, unwrap, usePrivateQuery } from './private-query';
 import { useSession } from './session';
 
 import { supabase } from '@/lib/supabase';
 
-export type { EventAgendaItem, EventContact, EventFaq, EventSpeaker, PublicTeamMember } from './platform.types';
+export type {
+  ContactInput,
+  EventAgendaItem,
+  EventContact,
+  EventFaq,
+  EventSpeaker,
+  FaqInput,
+  PublicTeamMember,
+  SpeakerInput,
+} from './platform.types';
 
-export function useEventPageContent(eventId: string) {
-  const { session } = useSession();
-  const user = session?.user.id;
-  const speakers = useQuery({
+export function useSpeakers(eventId: string) {
+  const user = useSession().session?.user.id;
+  return useQuery({
     queryKey: ['event-speakers', eventId, user],
     enabled: !!eventId,
     queryFn: () =>
       unwrap(supabase.from('event_speakers').select('*').eq('event_id', eventId).order('position')),
   });
+}
+
+export function useFaqs(eventId: string) {
+  const user = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['event-faqs', eventId, user],
+    enabled: !!eventId,
+    queryFn: () => unwrap(supabase.from('event_faqs').select('*').eq('event_id', eventId).order('position')),
+  });
+}
+
+export function useContact(eventId: string) {
+  const user = useSession().session?.user.id;
+  return useQuery({
+    queryKey: ['event-contact', eventId, user],
+    enabled: !!eventId,
+    // The phone column is refused to everyone: name the others.
+    queryFn: () =>
+      unwrap<EventContact | null>(
+        supabase.from('event_contacts').select('event_id, name, email').eq('event_id', eventId).maybeSingle(),
+      ),
+  });
+}
+
+export function useContactPhone(eventId: string, enabled: boolean) {
+  return usePrivateQuery(
+    ['event-contact-phone', eventId],
+    () => unwrap(supabase.rpc('event_contact_phone', { p_event_id: eventId })),
+    !!eventId && enabled,
+  );
+}
+
+// Each list is saved whole: a row left out is removed, and the list order is the order shown.
+export function useSetSpeakers(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (items: SpeakerInput[]) =>
+      unwrap(supabase.rpc('set_event_speakers', { p_event_id: eventId, p_speakers: items })),
+    onSuccess: () => invalidate(client, ['event-speakers', eventId], ['change-log']),
+  });
+}
+
+export function useSetFaqs(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (items: FaqInput[]) =>
+      unwrap(supabase.rpc('set_event_faqs', { p_event_id: eventId, p_faqs: items })),
+    onSuccess: () => invalidate(client, ['event-faqs', eventId], ['change-log']),
+  });
+}
+
+export function useSetContact(eventId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (contact: ContactInput | null) => {
+      await unwrap(supabase.rpc('set_event_contact', { p_event_id: eventId, p_contact: contact }));
+    },
+    onSuccess: () =>
+      invalidate(client, ['event-contact', eventId], ['event-contact-phone', eventId], ['change-log']),
+  });
+}
+
+export function useEventPageContent(eventId: string) {
+  const { session } = useSession();
+  const user = session?.user.id;
+  const speakers = useSpeakers(eventId);
   const agenda = useQuery({
     queryKey: ['event-agenda', eventId, user],
     enabled: !!eventId,
@@ -27,18 +101,8 @@ export function useEventPageContent(eventId: string) {
         supabase.from('event_agenda').select('*').eq('event_id', eventId).order('start_time').order('position'),
       ),
   });
-  const faqs = useQuery({
-    queryKey: ['event-faqs', eventId, user],
-    enabled: !!eventId,
-    queryFn: () => unwrap(supabase.from('event_faqs').select('*').eq('event_id', eventId).order('position')),
-  });
-  const contact = useQuery({
-    queryKey: ['event-contact', eventId, user],
-    enabled: !!eventId,
-    // The phone column is refused to everyone: name the others.
-    queryFn: () =>
-      unwrap<EventContact | null>(supabase.from('event_contacts').select('event_id, name, email').eq('event_id', eventId).maybeSingle()),
-  });
+  const faqs = useFaqs(eventId);
+  const contact = useContact(eventId);
   // Phone numbers depend on who asks, so they are never kept for another account.
   const team = useQuery({
     queryKey: ['event-public-team', eventId, user],
@@ -46,11 +110,7 @@ export function useEventPageContent(eventId: string) {
     gcTime: 0,
     queryFn: () => unwrap(supabase.rpc('event_public_team', { p_event_id: eventId })),
   });
-  const phone = usePrivateQuery(
-    ['event-contact-phone', eventId],
-    () => unwrap(supabase.rpc('event_contact_phone', { p_event_id: eventId })),
-    !!eventId && !!contact.data,
-  );
+  const phone = useContactPhone(eventId, !!contact.data);
 
   const parts = [speakers, agenda, faqs, contact, team, phone];
   return {

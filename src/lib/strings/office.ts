@@ -138,7 +138,7 @@ export const office = {
     noPlace: 'No place added yet',
     dayLine: (day: number, label: string | null, when: string) => `Day ${day}${label ? ` (${label})` : ''}: ${when}`,
     section: 'Part of the event',
-    sections: { people: 'People', checkin: 'Check-in', team: 'Team', certificates: 'Certificates', questions: 'Questions' },
+    sections: { people: 'People', checkin: 'Check-in', team: 'Team', certificates: 'Certificates', questions: 'Questions', page: 'Page details' },
     offline: 'You are offline. Connect to the internet and try again.',
     noQuestions: 'No extra questions',
     noQuestionsBody: 'Students register without answering anything more.',

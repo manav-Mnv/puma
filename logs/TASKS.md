@@ -118,8 +118,8 @@ Replaces the screen work of T50 and T51.
 | T62b | Staff: club members (add by student or staff number, search, remove) | Done (PR 141, live 2027-01-01) | Only the club’s team and the admins above it; saves and survives a reload |
 | T62c | Staff: a club team of 2 to 8 (count, both limits explained) | Done (PR 142, live 2027-01-01) | The screen never offers what the database refuses |
 | T63 | Speakers, agenda, FAQ, contact, team on the page (database) | Done | All editable; team phone only with consent. PR 135, live 2027-01-01. Screens split below |
-| T63a | Event page shows speakers, agenda, FAQ, contact, who is running this | Review | Empty parts hidden; phone only for registered people |
-| T63b | People who run the event edit speakers, FAQ and contact; change log words | Backlog | Saves, survives a reload, refused without the role |
+| T63a | Event page shows speakers, agenda, FAQ, contact, who is running this | Done (PR 149, live 2027-01-01) | Empty parts hidden; phone only for registered people |
+| T63b | People who run the event edit speakers, FAQ and contact; change log words | Review | Saves, survives a reload, refused without the role |
 | T63c | Agenda editing; each team member's yes or no for name and phone | Backlog | Same |
 | T64 | Message to everyone registered (database) | Backlog | Only organisers, limited, logged |
 | T65 | Images (database + storage) | Backlog | Wrong type, size or person refused |

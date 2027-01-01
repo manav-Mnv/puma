@@ -14,6 +14,7 @@ import { whenAll } from './when';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { EventPageEditor } from '@/components/event-page-editor';
 import { Notice } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
@@ -92,6 +93,7 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
     team: runs || areaAdmin,
     certificates: runs || areaAdmin,
     questions: true,
+    page: runs,
   };
   const sections = (Object.keys(shown) as Section[]).filter((s) => shown[s]);
   const section = sections.includes(chosen) ? chosen : sections[0];
@@ -163,6 +165,8 @@ function EventPage({ event: e, runs, sees, reviews }: { event: FeedEvent } & Rig
         <Door event={e} runs={runs} />
       ) : section === 'certificates' ? (
         <Certificates event={e} runs={runs} />
+      ) : section === 'page' ? (
+        <EventPageEditor eventId={id} closed={e.status === 'completed' || e.status === 'cancelled'} />
       ) : section === 'team' ? (
         <Team event={e} runs={runs} areaAdmin={areaAdmin} />
       ) : (
