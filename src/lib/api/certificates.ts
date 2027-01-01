@@ -94,6 +94,7 @@ export function useCompleteEvent(eventId: string) {
       queryClient.invalidateQueries({ queryKey: ['my-roles'] });
       queryClient.invalidateQueries({ queryKey: ['certificate-list', eventId] });
       queryClient.invalidateQueries({ queryKey: ['certificates'] });
+      queryClient.invalidateQueries({ queryKey: ['points'] });
       queryClient.invalidateQueries({ queryKey: ['can-check-in', eventId] });
       queryClient.invalidateQueries({ queryKey: ['pending-questions'] });
       queryClient.invalidateQueries({ queryKey: ['tickets'] });

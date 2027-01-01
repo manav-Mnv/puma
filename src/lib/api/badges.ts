@@ -32,13 +32,17 @@ export function useMyBadges() {
     .map((c) => ({ title: c.snapshot.event_title, date: toIstParts(c.snapshot.event_starts_at).date }))
     .reverse();
   for (const { checkedInAt, event } of tickets.data?.tickets ?? []) {
-    if (checkedInAt && event.title && !won.some((w) => w.title === event.title))
-      won.push({ title: event.title, date: event.starts_at ? toIstParts(event.starts_at).date : today });
+    if (!checkedInAt || !event.title) continue;
+    const date = event.starts_at ? toIstParts(event.starts_at).date : today;
+    // Same title and day is the same event; a weekly one keeps a badge for each week.
+    if (!won.some((w) => w.title === event.title && w.date === date)) won.push({ title: event.title, date });
   }
   return {
     titles: won.map((w) => w.title),
     months: byMonth(won, today),
     isPending: certificates.isPending || tickets.isPending,
+    // Only with nothing to show: a failed refresh keeps the badges already here.
+    error: (certificates.data ? null : certificates.error) ?? (tickets.data ? null : tickets.error) ?? null,
   };
 }
 

@@ -879,8 +879,8 @@ test('pictures: badges by month and points', async ({ browser }) => {
     sql(`insert into public.point_awards (user_id, event_id, reason, points, days)
          values ('${id}', '${event}', 'attended', ${points}, 1) on conflict (event_id, user_id) do update set points = ${points}`);
   };
-  // Noon today and forty days ago: always two different months.
-  attended(`Code Sprint ${run}`, `date_trunc('day', now())`, 10);
+  // Now and forty days ago: always two different months, also in India.
+  attended(`Code Sprint ${run}`, `now()`, 10);
   attended(`Garba Night ${run}`, `now() - interval '40 days'`, 13);
   attended(`Robotics Day ${run}`, `now() - interval '40 days'`, 10);
 

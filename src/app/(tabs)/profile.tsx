@@ -61,15 +61,16 @@ function MyPile({ wide }: { wide: boolean }) {
       ) : null}
       <View style={styles.words}>
         <ThemedText type="title" accessibilityRole="header">
-          {strings.profile.count(titles.length)}
+          {badges.error ? strings.tabs.profile : strings.profile.count(titles.length)}
         </ThemedText>
+        {badges.error ? <Notice tone="danger">{strings.profile.badgesFailed}</Notice> : null}
         {/* Only students earn points: someone with no student ID has none to show. */}
         {data?.student_id && !data.is_staff ? (
-          points.error ? (
-            <ThemedText type="small">{strings.profile.pointsFailed}</ThemedText>
-          ) : points.data === undefined ? null : (
+          points.data !== undefined ? (
             <ThemedText type="heading">{strings.profile.points(points.data)}</ThemedText>
-          )
+          ) : points.error ? (
+            <ThemedText type="small">{strings.profile.pointsFailed}</ThemedText>
+          ) : null
         ) : null}
         {data ? (
           <>
@@ -83,7 +84,7 @@ function MyPile({ wide }: { wide: boolean }) {
           </>
         ) : null}
         {profile.error ? <Notice tone="danger">{errorMessage(profile.error)}</Notice> : null}
-        {badges.isPending ? null : (
+        {badges.isPending || badges.error ? null : (
           <ThemedText type="smallBold" accessibilityLiveRegion="polite">
             {(picked !== null && pile[picked]) ||
               (pile.length
@@ -94,13 +95,18 @@ function MyPile({ wide }: { wide: boolean }) {
           </ThemedText>
         )}
       </View>
+      {/* One row that slides, so the chips never climb over the badges. */}
       {badges.titles.length ? (
-        <View style={styles.months}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.months}
+          contentContainerStyle={styles.monthsRow}>
           <ChipGroup
             label={strings.profile.months}
             hideLabel
             options={[
-              ...badges.months.slice(0, 4).map((m) => ({ value: m.key, label: formatMonth(m.key) })),
+              ...badges.months.map((m) => ({ value: m.key, label: formatMonth(m.key) })),
               { value: ALL, label: strings.profile.allBadges },
             ]}
             value={month}
@@ -109,7 +115,7 @@ function MyPile({ wide }: { wide: boolean }) {
               setChosen(next);
             }}
           />
-        </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -183,7 +189,9 @@ const styles = StyleSheet.create({
   scrollWide: { flexGrow: 1, flexDirection: 'row', width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', gap: Spacing.four },
   pile: { height: 460 },
   pileWide: { flex: 1.5, minHeight: 620 },
-  months: { paddingHorizontal: 20, pointerEvents: 'box-none' },
+  // Only as wide as its chips, so touches beside it reach the badges.
+  months: { flexGrow: 0, alignSelf: 'flex-start', maxWidth: '100%' },
+  monthsRow: { paddingHorizontal: 20 },
   // Touches go through the words to the badges behind them.
   words: { padding: 20, paddingTop: Spacing.four, gap: Spacing.one, alignItems: 'flex-start', pointerEvents: 'none' },
   sheet: {

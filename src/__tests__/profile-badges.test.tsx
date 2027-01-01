@@ -7,9 +7,10 @@ import { strings } from '@/lib/strings';
 let mockProfile: Record<string, unknown>;
 let mockPoints: { data?: number; error: Error | null };
 let mockMonths: { key: string; titles: string[] }[];
+let mockBadgeError: Error | null;
 
 jest.mock('@/lib/api/badges', () => ({
-  useMyBadges: () => ({ isPending: false, months: mockMonths, titles: mockMonths.flatMap((m) => m.titles) }),
+  useMyBadges: () => ({ isPending: false, error: mockBadgeError, months: mockMonths, titles: mockMonths.flatMap((m) => m.titles) }),
   useMyPoints: () => mockPoints,
 }));
 jest.mock('@/lib/api/profile', () => ({ useMyProfile: () => ({ data: mockProfile, error: null }) }));
@@ -37,6 +38,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2027-01-15T10:00:00Z') });
   mockProfile = { id: 'me', full_name: 'Test Student', student_id: '2503031460001', is_staff: false };
   mockPoints = { data: 23, error: null };
+  mockBadgeError = null;
   mockMonths = [
     { key: '2027-01', titles: ['Code Sprint'] },
     { key: '2026-12', titles: ['Garba Night', 'Robotics Day'] },
@@ -66,6 +68,28 @@ describe('profile badges', () => {
     await renderProfile();
     expect(screen.getByText(strings.profile.first)).toBeTruthy();
     expect(screen.queryByRole('radio')).toBeNull();
+  });
+
+  it('offers every month that has a badge', async () => {
+    mockMonths = [1, 2, 3, 4, 5, 6].map((n) => ({ key: `2026-0${n}`, titles: [`Event ${n}`] }));
+    await renderProfile();
+    expect(screen.getByRole('radio', { name: 'June 2026' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'January 2026' })).toBeTruthy();
+  });
+
+  it('says when the badges could not be loaded, not none', async () => {
+    mockBadgeError = new Error('boom');
+    mockMonths = [{ key: '2027-01', titles: [] }];
+    await renderProfile();
+    expect(screen.getByText(strings.profile.badgesFailed)).toBeTruthy();
+    expect(screen.queryByText('0 badges')).toBeNull();
+    expect(screen.queryByText(strings.profile.first)).toBeNull();
+  });
+
+  it('keeps the points it has when a refresh fails', async () => {
+    mockPoints = { data: 23, error: new Error('offline') };
+    await renderProfile();
+    expect(screen.getByText('23 points')).toBeTruthy();
   });
 
   it('shows the points of a student', async () => {

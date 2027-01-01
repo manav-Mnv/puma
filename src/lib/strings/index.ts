@@ -592,6 +592,7 @@ export const strings = {
     allBadges: 'All badges',
     points: (n: number) => (n === 1 ? '1 point' : `${n} points`),
     pointsFailed: 'Could not load your points.',
+    badgesFailed: 'Could not load your badges.',
     signOut: 'Sign out',
     darkMode: 'Dark mode',
     verified: 'Verified',

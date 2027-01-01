@@ -521,3 +521,5 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T61e · Badges by month and points
 - **Did:** the student profile drops one month's badges at a time, with chips for up to four months and "All badges", and shows the person's own points, summed from `point_awards`. Staff and people without a student ID see no points. The badge drawing is unchanged. No database change.
 - **Evidence (local):** 208 + 301 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.
+
+- T61e Opus review (read-only): no blocker. Fixed, with tests that failed first: every month with a badge can be chosen, in one sliding row that no longer covers the pile; a weekly event keeps a badge for each week; a failed badge load says so instead of "0 badges"; points already loaded stay when a refresh fails; completing an event refreshes points; the browser test no longer depends on the time of day. The first browser run failed before any test (the runner could not start the test database).
