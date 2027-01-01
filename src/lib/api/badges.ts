@@ -1,5 +1,23 @@
+import { useQuery } from '@tanstack/react-query';
+
 import { useMyCertificates } from '@/lib/api/certificates';
+import { useSession } from '@/lib/api/session';
 import { useMyTickets } from '@/lib/api/tickets';
+import { istToday, toIstParts } from '@/lib/datetime';
+import { supabase } from '@/lib/supabase';
+
+type Won = { title: string; date: string };
+export type BadgeMonth = { key: string; titles: string[] };
+
+/** Newest month first. This month is always there, even before its first badge. */
+export function byMonth(won: Won[], today: string): BadgeMonth[] {
+  const months = new Map<string, string[]>([[today.slice(0, 7), []]]);
+  for (const { title, date } of won) {
+    const key = date.slice(0, 7);
+    months.set(key, [...(months.get(key) ?? []), title]);
+  }
+  return [...months].map(([key, titles]) => ({ key, titles })).sort((a, b) => b.key.localeCompare(a.key));
+}
 
 /**
  * Badges I have won: one per event I attended. A certificate proves a finished event;
@@ -8,9 +26,33 @@ import { useMyTickets } from '@/lib/api/tickets';
 export function useMyBadges() {
   const certificates = useMyCertificates();
   const tickets = useMyTickets();
-  const titles = (certificates.data ?? []).map((c) => c.snapshot.event_title).reverse();
+  const today = istToday();
+  // A badge belongs to the month the event started in, in India.
+  const won: Won[] = (certificates.data ?? [])
+    .map((c) => ({ title: c.snapshot.event_title, date: toIstParts(c.snapshot.event_starts_at).date }))
+    .reverse();
   for (const { checkedInAt, event } of tickets.data?.tickets ?? []) {
-    if (checkedInAt && event.title && !titles.includes(event.title)) titles.push(event.title);
+    if (checkedInAt && event.title && !won.some((w) => w.title === event.title))
+      won.push({ title: event.title, date: event.starts_at ? toIstParts(event.starts_at).date : today });
   }
-  return { titles, isPending: certificates.isPending || tickets.isPending };
+  return {
+    titles: won.map((w) => w.title),
+    months: byMonth(won, today),
+    isPending: certificates.isPending || tickets.isPending,
+  };
+}
+
+/** My points: the database awards them when an event I attended is marked finished. */
+export function useMyPoints() {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: ['points', session?.user.id],
+    enabled: !!session,
+    queryFn: async () => {
+      // One row an event, so one person stays far below the 1,000 rows a request can return.
+      const { data, error } = await supabase.from('point_awards').select('points').eq('user_id', session!.user.id);
+      if (error) throw error;
+      return data.reduce((sum, row) => sum + row.points, 0);
+    },
+  });
 }

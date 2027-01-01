@@ -67,6 +67,13 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** "2026-11" → "November 2026". */
+export function formatMonth(month: string): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' }).format(
+    new Date(`${month}-01T00:00:00Z`),
+  );
+}
+
 /** "2026-11-05" → "Thu, 5 November 2026". */
 export function formatFullDate(date: string): string {
   return new Intl.DateTimeFormat('en-GB', {

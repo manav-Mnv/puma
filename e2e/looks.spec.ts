@@ -861,3 +861,50 @@ test('pictures: the events list narrowed to one department', async ({ browser })
 
   await pictures(browser, 'filters', ['/'], state, narrow);
 });
+
+test('pictures: badges by month and points', async ({ browser }) => {
+  const { id, state } = await person(browser, 'student', 17, 'badges');
+  const other = await person(browser, 'student', 18, 'nobadges');
+  // A finished event I was scanned in at: the certificate is the badge, the award row is the points.
+  const attended = (title: string, startsAt: string, points: number) => {
+    const event = sql(`insert into public.events (title, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                       values ('${title}', 'Hall', ${startsAt}, ${startsAt} + interval '1 hour', '${facultyId}', 'faculty', 'Looks Faculty', 'completed', true) returning id`);
+    const registration = sql(`insert into public.registrations (event_id, user_id, ticket_code, status)
+                              values ('${event}', '${id}', 'BADGE-' || substr('${event}', 1, 8), 'registered') returning id`);
+    const attendance = sql(`insert into public.attendance (registration_id, mode, scanned_by)
+                            values ('${registration}', 'scan', '${facultyId}') returning id`);
+    sql(`insert into public.certificates (attendance_id, snapshot)
+         values ('${attendance}', jsonb_build_object('event_title', '${title}', 'event_starts_at', (${startsAt})::timestamptz,
+                 'student_name', 'Asha student', 'issuer', 'Looks Faculty', 'venue', 'Hall', 'verification_status', 'verified'))`);
+    sql(`insert into public.point_awards (user_id, event_id, reason, points, days)
+         values ('${id}', '${event}', 'attended', ${points}, 1) on conflict (event_id, user_id) do update set points = ${points}`);
+  };
+  // Noon today and forty days ago: always two different months.
+  attended(`Code Sprint ${run}`, `date_trunc('day', now())`, 10);
+  attended(`Garba Night ${run}`, `now() - interval '40 days'`, 13);
+  attended(`Robotics Day ${run}`, `now() - interval '40 days'`, 10);
+
+  const context = await open(browser, 'phone', state);
+  const page = await context.newPage();
+  await page.goto('/profile');
+  await expect(page.getByRole('heading', { name: '1 badge' })).toBeVisible();
+  await expect(page.getByText('33 points')).toBeVisible();
+  await page.getByRole('radio', { name: 'All badges' }).click();
+  await expect(page.getByRole('heading', { name: '3 badges' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('33 points')).toBeVisible();
+  await context.close();
+
+  // Someone else sees none of my badges or points.
+  const theirs = await open(browser, 'phone', other.state);
+  const their = await theirs.newPage();
+  await their.goto('/profile');
+  await expect(their.getByRole('heading', { name: '0 badges' })).toBeVisible();
+  await expect(their.getByText('0 points')).toBeVisible();
+  await theirs.close();
+
+  await pictures(browser, 'badges', ['/profile'], state, async (p) => {
+    await p.getByRole('radio', { name: 'All badges' }).click();
+    await expect(p.getByText('33 points')).toBeVisible();
+  });
+});

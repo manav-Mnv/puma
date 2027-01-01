@@ -20,7 +20,7 @@ jest.mock('@/lib/api/auth', () => ({
 }));
 jest.mock('@/lib/api/inbox', () => ({ useUnreadCount: () => 0 }));
 jest.mock('@/lib/api/profile', () => ({ useMyProfile: () => mockProfile }));
-jest.mock('@/lib/api/badges', () => ({ useMyBadges: () => ({ isPending: false, titles: [] }) }));
+jest.mock('@/lib/api/badges', () => ({ useMyBadges: () => ({ isPending: false, titles: [], months: [] }), useMyPoints: () => ({}) }));
 jest.mock('@/lib/api/portal', () => ({
   useLinkParulEmail: () => ({ mutate: jest.fn(), isPending: false, error: null, isSuccess: false }),
   usePortalAccess: () => ({ isAD: false, isStaff: true }),

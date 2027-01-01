@@ -515,3 +515,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** 202 + 298 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.
 
 - T61d Opus review (read-only): no blocker. Fixed: a several-day event no longer reads as one day when the day counts are missing (new test, failed first); pull to refresh reloads places and counts; the list and filters stay on screen while a search loads; day counts are asked 100 events at a time; impossible test data corrected.
+
+### [2027-01-01] Claude Code · T61e · Badges by month and points
+- **Did:** the student profile drops one month's badges at a time, with chips for up to four months and "All badges", and shows the person's own points, summed from `point_awards`. Staff and people without a student ID see no points. The badge drawing is unchanged. No database change.
+- **Evidence (local):** 208 + 301 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.
