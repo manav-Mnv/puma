@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Database } from '@/lib/api/database.types';
 import type { Answers, DraftInput } from '@/lib/api/platform.types';
@@ -28,6 +28,8 @@ export function useEvents(search: string, limit = 50) {
   const term = search.trim();
   return useQuery({
     queryKey: ['events', term, limit],
+    // The list and its filters stay on screen while the next search loads.
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       let query = supabase
         .from('event_feed')

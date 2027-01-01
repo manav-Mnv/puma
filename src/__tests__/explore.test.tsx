@@ -20,8 +20,9 @@ jest.mock('@/lib/api/events', () => ({
   useEvents: () => ({ data: mockEvents, isPending: false, isRefetching: false, error: null, refetch: jest.fn() }),
 }));
 jest.mock('@/lib/api/explore', () => ({
-  useDayCounts: () => ({ data: mockDayCounts }),
+  useDayCounts: () => ({ data: mockDayCounts, refetch: jest.fn() }),
   usePlaces: () => ({
+    refetch: jest.fn(),
     data: {
       institutes: [{ id: 1, name: 'Institute of Technology' }, { id: 2, name: 'Institute of Design' }, { id: 3, name: 'Institute of Law' }],
       departments: [
@@ -38,7 +39,7 @@ beforeEach(() => {
   mockDayCounts = {};
   mockEvents = [
     event('a', 'Robot night', { club_id: 'c1' }),
-    event('b', 'Sewing day', { department_id: 20, institute_id: 2 }),
+    event('b', 'Sewing day', { department_id: 20 }),
     event('d', 'Book fair', { department_id: 30 }),
   ];
 });
@@ -110,5 +111,11 @@ describe('how long an event is', () => {
     await render(<HomeScreen />);
     expect(screen.getByText('Thu, 5 Nov – Sat, 7 Nov · 3 days')).toBeTruthy();
     expect(screen.queryByText(/1 days/)).toBeNull();
+  });
+
+  it('never shows a long event as one day when the counts are missing', async () => {
+    mockEvents = [event('a', 'Robot camp', { ends_at: at(2) })];
+    await render(<HomeScreen />);
+    expect(screen.getByText('Thu, 5 Nov – Sat, 7 Nov')).toBeTruthy();
   });
 });

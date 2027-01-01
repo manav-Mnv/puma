@@ -9,7 +9,7 @@ import { VerifiedBadge } from './verified-badge';
 import { Paint, Radius, Spacing } from '@/constants/theme';
 import type { FeedEvent } from '@/lib/api/events';
 import type { DayCounts } from '@/lib/api/explore';
-import { formatDayRange, formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { formatDayRange, formatEventDate, formatEventTimeRange, lastsDays } from '@/lib/datetime';
 import { badgeFor, panelFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
@@ -32,7 +32,10 @@ export function EventCard({ event, featured, tall, days }: {
   const badge = badgeFor(title);
   const when = days
     ? `${formatDayRange(event.starts_at, days.lastStartsAt)} · ${strings.events.days.count(days.count)}`
-    : `${formatEventDate(event.starts_at)}, ${formatEventTimeRange(event.starts_at, event.ends_at)}`;
+    : // With the day counts missing, a long event still must not read as one day.
+      lastsDays(event.starts_at, event.ends_at)
+      ? formatDayRange(event.starts_at, event.ends_at)
+      : `${formatEventDate(event.starts_at)}, ${formatEventTimeRange(event.starts_at, event.ends_at)}`;
   const going = strings.events.going(event.registered_count ?? 0);
 
   if (featured) {

@@ -33,11 +33,19 @@ export function useDayCounts(eventIds: string[]) {
     queryKey: ['events', 'days', eventIds],
     enabled: !!eventIds.length,
     queryFn: async (): Promise<DayCounts> => {
-      const rows = await allRows(
-        (from, to) =>
-          supabase.from('event_days').select('event_id, day_no, starts_at').in('event_id', eventIds).gt('day_no', 1).order('id').range(from, to),
-        (_, last) => last.length === 1000,
-      );
+      // 100 at a time: the IDs travel in the web address, which has a length limit.
+      const groups = Array.from({ length: Math.ceil(eventIds.length / 100) }, (_, i) => eventIds.slice(i * 100, i * 100 + 100));
+      const rows = (
+        await Promise.all(
+          groups.map((ids) =>
+            allRows(
+              (from, to) =>
+                supabase.from('event_days').select('event_id, day_no, starts_at').in('event_id', ids).gt('day_no', 1).order('id').range(from, to),
+              (_, last) => last.length === 1000,
+            ),
+          ),
+        )
+      ).flat();
       const counts: DayCounts = {};
       for (const day of rows) {
         const known = counts[day.event_id] ?? { count: 1, lastStartsAt: day.starts_at };

@@ -40,10 +40,19 @@ function ExploreScreen() {
   const wide = useWide();
   const [chosen, setChosen] = useState(NOWHERE);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // Enough for every coming event, so a filter never misses one further down.
+  // The filters look through the 200 soonest events, far more than one campus has coming.
   const events = useEvents(search, 200);
-  const places = usePlaces().data;
-  const days = useDayCounts((events.data ?? []).map((e) => e.id!)).data;
+  const placeList = usePlaces();
+  const places = placeList.data;
+  const ids = (events.data ?? []).map((e) => e.id!);
+  const dayCounts = useDayCounts(ids);
+  const days = dayCounts.data;
+  const reload = () => {
+    void events.refetch();
+    void placeList.refetch();
+    // refetch() ignores `enabled`, and there is nothing to ask about without events.
+    if (ids.length) void dayCounts.refetch();
+  };
 
   const last = when === 'today' ? today : addDays(today, 6);
   const inTime = (events.data ?? []).filter((e) => when === 'all' || toIstParts(e.starts_at!).date <= last);
@@ -58,7 +67,7 @@ function ExploreScreen() {
     <TabScreen
       title={t.title}
       width={wide ? MaxContentWidth : ReadingWidth}
-      refreshControl={<RefreshControl refreshing={events.isRefetching} onRefresh={() => events.refetch()} />}>
+      refreshControl={<RefreshControl refreshing={events.isRefetching} onRefresh={reload} />}>
       <View style={[styles.filters, wide && styles.filtersWide]}>
         <View style={wide ? styles.searchWide : null}>
           <TextField

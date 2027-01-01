@@ -513,3 +513,5 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T61d · Narrow the events list
 - **Did:** a "Filter" button on the student events list opens institute, department and club choices, built only from places that have a coming event. A several-day event says its first and last day and the number of days. The staff events page is unchanged; the student list now reads up to 200 coming events. No database change.
 - **Evidence (local):** 202 + 298 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.
+
+- T61d Opus review (read-only): no blocker. Fixed: a several-day event no longer reads as one day when the day counts are missing (new test, failed first); pull to refresh reloads places and counts; the list and filters stay on screen while a search loads; day counts are asked 100 events at a time; impossible test data corrected.
