@@ -6,20 +6,22 @@ import { ThemedText } from './themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type CheckboxProps = { label: string; checked: boolean; onChange: (checked: boolean) => void };
+type CheckboxProps = { label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void };
 
-export function Checkbox({ label, checked, onChange }: CheckboxProps) {
+export function Checkbox({ label, checked, disabled, onChange }: CheckboxProps) {
   const theme = useTheme();
 
   return (
     <Pressable
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      accessibilityState={{ checked, disabled }}
       // The web does not read accessibilityState.
       aria-checked={checked}
+      aria-disabled={disabled}
+      disabled={disabled}
       accessibilityLabel={label}
       onPress={() => onChange(!checked)}
-      style={styles.row}>
+      style={[styles.row, disabled && styles.disabled]}>
       <View
         style={[styles.box, { borderColor: theme.text, backgroundColor: checked ? theme.text : 'transparent' }]}>
         {checked ? <Icon name="check" size={18} color={theme.onPrimary} strokeWidth={3} /> : null}
@@ -42,4 +44,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: { flex: 1 },
+  disabled: { opacity: 0.5 },
 });

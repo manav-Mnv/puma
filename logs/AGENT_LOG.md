@@ -549,3 +549,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2027-01-01] Claude Code · T63c · agenda editing and team consent
 - **Did:** the "Page details" forms now edit the agenda (day, start, end, what, room). A team member sees "You are on this event's team" with two ticks: name, then phone. It is on the event page and on the staff event page on a computer, and only for team members. The shared checkbox now tells the web whether it is ticked. No database change.
+- Opus review (read-only) found three things, all fixed with tests: a second tick pressed while the first was saving was ignored (ticks now grey out while saving); a day added while the agenda form was open had no choice and could relabel items; a screen left open could show a name again after it was hidden on another device (it now checks first).

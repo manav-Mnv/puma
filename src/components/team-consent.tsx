@@ -1,4 +1,5 @@
 // A team member's own yes or no: nobody else can show their name or number for them.
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from './button';
@@ -20,6 +21,7 @@ export function TeamConsent({ eventId }: { eventId: string }) {
   const place = useMyTeamPlace(eventId);
   const set = useSetMyVisibility(eventId);
   const saving = useSaving();
+  const [changed, setChanged] = useState(false);
   const mine = place.data;
 
   if (!mine) {
@@ -32,17 +34,39 @@ export function TeamConsent({ eventId }: { eventId: string }) {
   }
 
   const choose = (showMe: boolean, showPhone: boolean) => {
-    if (saving.busy) return;
-    void saving.run(() => set.mutateAsync({ showMe, showPhone }));
+    void saving.run(async () => {
+      // Anything that shows something is checked first: a screen left open must not show a name again
+      // after it was hidden somewhere else.
+      if (showMe) {
+        const now = (await place.refetch({ throwOnError: true })).data;
+        if (now?.show_me !== mine.show_me || now?.show_phone !== mine.show_phone) {
+          setChanged(true);
+          return;
+        }
+      }
+      setChanged(false);
+      await set.mutateAsync({ showMe, showPhone });
+    });
   };
 
   return (
     <View style={[styles.box, styles.card, { backgroundColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">{t.title}</ThemedText>
-      <Checkbox label={t.name} checked={mine.show_me} onChange={(next) => choose(next, next && mine.show_phone)} />
+      <Checkbox
+        label={t.name}
+        checked={mine.show_me}
+        disabled={saving.busy}
+        onChange={(next) => choose(next, next && mine.show_phone)}
+      />
       {mine.show_me ? (
-        <Checkbox label={t.phone} checked={mine.show_phone} onChange={(next) => choose(true, next)} />
+        <Checkbox
+          label={t.phone}
+          checked={mine.show_phone}
+          disabled={saving.busy}
+          onChange={(next) => choose(true, next)}
+        />
       ) : null}
+      {changed ? <Notice tone="danger">{t.changed}</Notice> : null}
       {saving.problem ? <Notice tone="danger">{saving.problem}</Notice> : null}
     </View>
   );

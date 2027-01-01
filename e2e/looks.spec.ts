@@ -1112,8 +1112,10 @@ test('pictures: the agenda and a team member’s own yes or no', async ({ browse
   await expect(number).toHaveCount(0);
   await name.click();
   await expect(name).toBeChecked();
+  await expect(number).toBeEnabled();
   await number.click();
   await expect(number).toBeChecked();
+  await expect(number).toBeEnabled();
   await mine.reload();
   await expect(name).toBeChecked();
   await expect(number).toBeChecked();

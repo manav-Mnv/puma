@@ -277,17 +277,20 @@ function Agenda({ eventId }: { eventId: string }) {
   const agenda = useAgenda(eventId);
   const days = useEventDays(eventId);
   const set = useSetAgenda(eventId);
+  // The days as last read for a save: one may have been added since the form opened.
+  const readDays = useRef<Days | null>(null);
   const start = useStart(ready(agenda) && ready(days), () => ({
     items: asRows(agenda.data ?? [], days.data ?? []),
     days: days.data ?? [],
   }));
   if (!start) return <Waiting queries={[agenda, days]} />;
+  const current = days.data ?? start.value.days;
   const fields: Field[] = [
     {
       name: 'day_no',
       label: t.day,
-      options: start.value.days.map((day) => ({ value: String(day.day_no), label: strings.events.days.day(day.day_no, null) })),
-      preset: String(start.value.days[0]?.day_no ?? 1),
+      options: current.map((day) => ({ value: String(day.day_no), label: strings.events.days.day(day.day_no, null) })),
+      preset: String(current[0]?.day_no ?? 1),
     },
     { name: 'start_time', label: t.start, time: true, min: 5 },
     { name: 'end_time', label: t.end, time: true },
@@ -310,7 +313,8 @@ function Agenda({ eventId }: { eventId: string }) {
           agenda.refetch({ throwOnError: true }),
           days.refetch({ throwOnError: true }),
         ]);
-        return asRows(items.data ?? [], now.data ?? []);
+        readDays.current = now.data ?? [];
+        return asRows(items.data ?? [], readDays.current);
       }}
       save={async (items) =>
         asRows(
@@ -324,7 +328,7 @@ function Agenda({ eventId }: { eventId: string }) {
               room: item.room,
             })),
           ),
-          start.value.days,
+          readDays.current ?? current,
         )
       }
     />
@@ -482,13 +486,7 @@ function ContactForm({
             inputMode="tel"
             hint={badPhone ? t.badPhone : undefined}
           />
-          {phone.trim() ? <Checkbox
-              label={t.agreed}
-              checked={agreed}
-              onChange={(next) => {
-                if (!saving.busy) setAgreed(next);
-              }}
-            /> : null}
+          {phone.trim() ? <Checkbox label={t.agreed} checked={agreed} disabled={saving.busy} onChange={setAgreed} /> : null}
         </>
       )}
       {saving.problem ? <Notice tone="danger">{saving.problem}</Notice> : null}

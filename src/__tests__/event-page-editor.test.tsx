@@ -16,7 +16,7 @@ const mockSaveSpeakers = jest.fn();
 const mockSaveContact = jest.fn();
 const mockSaveAgenda = jest.fn();
 let mockAgenda = query([]);
-const mockDays = query([{ id: 10, day_no: 1 }]);
+let mockDays = query([{ id: 10, day_no: 1 }]);
 jest.mock('@/lib/api/days', () => ({ useEventDays: () => mockDays }));
 jest.mock('@/lib/api/event-page', () => ({
   useAgenda: () => mockAgenda,
@@ -40,6 +40,7 @@ const save = (name: string) => screen.getByRole('button', { name });
 beforeEach(() => {
   jest.clearAllMocks();
   mockAgenda = query([]);
+  mockDays = query([{ id: 10, day_no: 1 }]);
   mockSpeakers = query([]);
   mockContact = query(null);
   mockPhone = query(null);
@@ -144,4 +145,19 @@ it('does not save an item that ends before it starts', async () => {
   await fireEvent.changeText(screen.getByLabelText('What happens'), 'Welcome');
   expect(screen.getByText('The end must be after the start.')).toBeTruthy();
   expect(save('Save agenda')).toBeDisabled();
+});
+
+it('keeps each item on its day when the event has two', async () => {
+  const later = { ...opening, id: 'a2', event_day_id: 11 };
+  mockDays = query([
+    { id: 10, day_no: 1 },
+    { id: 11, day_no: 2 },
+  ]);
+  mockAgenda = query([later]);
+  mockSaveAgenda.mockResolvedValue([later]);
+  await render(<EventPageEditor eventId="e1" closed={false} />);
+  expect(screen.getByRole('radio', { name: 'Day 2' })).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('What happens'), 'Workshop');
+  await fireEvent.press(save('Save agenda'));
+  expect(mockSaveAgenda).toHaveBeenCalledWith([expect.objectContaining({ id: 'a2', day_no: 2, title: 'Workshop' })]);
 });

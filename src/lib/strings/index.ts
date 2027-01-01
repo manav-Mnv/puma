@@ -584,6 +584,7 @@ export const strings = {
     name: 'Show my name on the event page',
     phone: 'Show my mobile number to people who registered',
     failed: 'Your choice did not load.',
+    changed: 'This was changed somewhere else. Check the ticks and choose again.',
   },
   pageEditor: {
     title: 'Page details',
