@@ -27,6 +27,7 @@ export function staffMenu({ wideWebsite, role, roles: loaded }: Who): MenuItem[]
   const clubs = roles.filter((r) => r.role === 'club_admin' && r.scope_id);
   const department = role === 'ad';
   const university = role === 'admin' || role === 'super_admin';
+  const institute = roles.some((r) => r.role === 'admin' && r.scope_type === 'institute');
   const items: (MenuItem | false)[] = [
     { key: 'events', href: '/' },
     department && { key: 'approvals', href: '/ad' },
@@ -40,7 +41,7 @@ export function staffMenu({ wideWebsite, role, roles: loaded }: Who): MenuItem[]
     // Everyone keeps Clubs and their passes: the menu replaces the tabs that led there.
     { key: 'clubs', href: '/clubs' },
     university && { key: 'people', href: '/admin/roles' },
-    role === 'super_admin' && { key: 'numbers', href: '/super' },
+    (university || institute) && { key: 'numbers', href: '/super' },
     role === 'super_admin' && { key: 'log', href: '/admin/log' },
     { key: 'passes', href: '/tickets' },
     { key: 'profile', href: '/profile' },

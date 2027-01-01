@@ -120,3 +120,20 @@ The four save functions below are for the people who run the event (`not_authent
 | `event_public_team(p_event_id uuid)` | `full_name, role, is_team_lead, phone, is_me` | "Who is running this". Only people who said yes, organisers first. Visible to whoever can see the event, signed out too. `phone` (from the profile) is set only for a caller registered for the event, only if that person shares it, and never after the event is completed or cancelled. No photo yet (T65) |
 
 A person who created the event is not on the team by default. To appear, they add themselves with `set_event_role`.
+
+## T60e: numbers by department (20270113000001)
+
+`department_numbers()` — no input. Signed-in only (`anon` has no right to run it).
+
+Returns one row per place that has a finished event: `institute_id`, `institute_name`, `department_id`, `department_name`, `events`, `registered`, `came`.
+
+- A department: `department_id` and `department_name` are set. A university department has no institute (both institute fields are null).
+- Events of a whole institute: institute set, department null.
+- Events of the whole university: all four null.
+- Finished means `events.status = 'completed'`. Open and cancelled events do not count.
+- `registered` counts registrations with status `registered`. `came` counts those that have an attendance row, so it is never above `registered`.
+- Only counts leave the database.
+
+Who sees what: Super Admin and university Admin get every row; an institute admin gets only the rows of their own institute. Everyone else (department admin, faculty, student) gets error `not_allowed_to_see_numbers` (code `42501`).
+
+Screen: `/super` on a computer (hook `useDepartmentNumbers`). The download is a CSV made from the same rows. Phones keep the old Super Admin console at `/super`.

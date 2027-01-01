@@ -429,6 +429,26 @@ export const office = {
     approvedClub: (title: string) => `You approved the club “${title}”.`,
     returned: (title: string) => `You sent back “${title}” with your note.`,
   },
+  numbers: {
+    title: 'Numbers',
+    summary: (events: number, registered: number, came: number) =>
+      `${events === 1 ? '1 event has' : `${events} events have`} finished. There ${
+        registered === 1 ? 'was 1 registration' : `were ${registered} registrations`
+      } and ${came} came.`,
+    department: 'Department',
+    institute: 'Institute',
+    events: 'Events',
+    registered: 'Registered',
+    came: 'Came',
+    wholeInstitute: 'Whole institute',
+    wholeUniversity: 'Whole university',
+    university: 'University',
+    share: (percent: number) => `${percent} of 100`,
+    noShare: 'Nobody registered',
+    download: 'Download numbers for Excel',
+    note: 'Finished events only. An event counts here once its organiser marks it complete.',
+    none: 'No finished events yet',
+  },
   log: {
     search: 'Search by person, event or what happened',
     searching: 'Looking through older changes…',
@@ -448,11 +468,13 @@ export const office = {
       ],
       admin: [
         'Approve new clubs, and events of institutes, departments and clubs',
+        'See the numbers of every department',
         'Run any event',
         'Give and remove roles, except Admin and Institute admin',
       ],
       institute: [
         'Approve events and new clubs of your institute',
+        'See the numbers of your institute',
         'Publish your own events for your institute without approval',
       ],
       ad: [

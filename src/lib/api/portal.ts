@@ -357,6 +357,11 @@ export function usePlatformStats(enabled: boolean) {
   );
 }
 
+/** Finished events by department. The database refuses anyone who may not see them. */
+export function useDepartmentNumbers() {
+  return usePrivateQuery(['department-numbers'], () => unwrap(supabase.rpc('department_numbers')));
+}
+
 /**
  * T17: send a confirmation to the student's Parul mailbox. Once they confirm,
  * the database marks them Verified and swaps a temporary ID for the enrollment

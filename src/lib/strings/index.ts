@@ -600,6 +600,7 @@ export const strings = {
     remarks_required: 'Add remarks so the requester knows why.',
     request_not_pending: 'This request was already decided.',
     not_super_admin: 'Super Admin only.',
+    not_allowed_to_see_numbers: 'These numbers are for university and institute admins.',
     not_parul_email: 'Use your @paruluniversity.ac.in email.',
     invalid_mis_id: 'Enter your MIS / Employee ID (letters and numbers).',
     mis_id_taken: 'This MIS ID is already registered. Contact support.',

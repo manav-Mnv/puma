@@ -1,18 +1,25 @@
+import { use } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ListRow } from '@/components/list-row';
+import { OfficeNumbers } from '@/components/office/numbers';
 import { Notice, Screen } from '@/components/screen';
 import { SkeletonList } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { OfficeLook, useTheme } from '@/hooks/use-theme';
 import { usePlatformStats, usePortalAccess, type PlatformStats } from '@/lib/api/portal';
 import { errorMessage, strings } from '@/lib/strings';
 
 const t = strings.superAdmin;
 
+/** The staff website shows numbers by department; phones keep the Super Admin's console. */
+export default function SuperScreen() {
+  return use(OfficeLook) ? <OfficeNumbers /> : <SuperAdminConsole />;
+}
+
 /** Separate console for the Super Admin: platform-wide numbers and controls. */
-export default function SuperAdminConsole() {
+function SuperAdminConsole() {
   const theme = useTheme();
   const { isSuperAdmin } = usePortalAccess();
   const stats = usePlatformStats(isSuperAdmin);

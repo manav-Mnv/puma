@@ -458,11 +458,42 @@ async function logSearch(browser: Browser, state: State) {
   await context.close();
 }
 
+/** One finished event in its own department: two students signed up and one of them came. */
+function finished(name: string) {
+  const department = sql(`insert into public.departments (institute_id, name) values (1, '${name}') returning id`);
+  const done = sql(`insert into public.events (title, description, venue, starts_at, ends_at, department_id, creator_id, creator_role, organizer_name, status)
+                    values ('${name}', 'A finished talk.', 'Seminar Hall 2', now() - interval '3 days', now() - interval '3 days' + interval '2 hours',
+                            ${department}, '${facultyId}', 'faculty', 'Looks Club ${run}', 'completed') returning id`);
+  sql(`insert into public.registrations (event_id, user_id)
+       select '${done}', id from public.profiles
+       where parul_email in ('student7.${run}@paruluniversity.ac.in', 'student8.${run}@paruluniversity.ac.in')`);
+  sql(`insert into public.attendance (registration_id, mode, scanned_by)
+       select id, 'scan', '${facultyId}' from public.registrations where event_id = '${done}' limit 1`);
+}
+
+/** The numbers page and its download hold what the database holds. */
+async function numbers(browser: Browser, state: State, name: string) {
+  const institute = sql(`select name from public.institutes where id = 1`);
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/super');
+  await settled(page);
+  const row = page.getByText(name, { exact: true }).locator('xpath=../..');
+  await expect(row).toHaveText(`${name}${institute}12150 of 100`);
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download numbers for Excel' }).click(),
+  ]);
+  expect(readFileSync(await file.path(), 'utf8')).toContain(`"${institute}","${name}","1","2","1"`);
+  await context.close();
+}
+
 let owner: State;
 
 test('pictures: super admin', async ({ browser }) => {
   const { state } = await person(browser, 'super_admin', 4);
   owner = state;
+  finished(`Numbers ${run}`);
   await pictures(browser, 'super-admin', ['/', '/manage', '/clubs', '/manage/add-club', `/club/${club}`, '/super', '/admin/log', '/admin/roles', '/profile'], state);
   await menu(browser, state, [
     ['Events', '/'],
@@ -476,6 +507,7 @@ test('pictures: super admin', async ({ browser }) => {
     ['My profile', '/profile'],
   ]);
   await logSearch(browser, state);
+  await numbers(browser, state, `Numbers ${run}`);
 });
 
 test('the super admin gives and removes roles on the people page, and they stay after a reload', async ({ browser }) => {
