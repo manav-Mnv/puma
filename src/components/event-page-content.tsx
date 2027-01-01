@@ -40,27 +40,30 @@ function Agenda({ items, days }: { items: EventAgendaItem[]; days: { id: number;
   const manyDays = days.length > 1;
   // The database sorts by time; days come first here.
   const sorted = [...items].sort((a, b) => (dayNo.get(a.event_day_id) ?? 0) - (dayNo.get(b.event_day_id) ?? 0));
-  const shown = selected ? sorted.filter((item) => dayNo.get(item.event_day_id) === selected) : sorted;
+  // Only days that have something get a choice; a choice that has gone falls back to all days.
+  const filled = days.filter((day) => items.some((item) => item.event_day_id === day.id));
+  const picked = filled.some((day) => day.day_no === selected) ? selected : 0;
+  const shown = picked ? sorted.filter((item) => dayNo.get(item.event_day_id) === picked) : sorted;
 
   return (
     <View style={styles.section}>
       <SectionTitle>{t.agenda}</SectionTitle>
-      {manyDays ? (
+      {filled.length > 1 ? (
         <ChipGroup
           label={strings.events.days.title}
           hideLabel
           options={[
             { value: 0, label: t.allDays },
-            ...days.map((day) => ({ value: day.day_no, label: strings.events.days.day(day.day_no, null) })),
+            ...filled.map((day) => ({ value: day.day_no, label: strings.events.days.day(day.day_no, null) })),
           ]}
-          value={selected}
+          value={picked}
           onChange={setSelected}
         />
       ) : null}
       {shown.map((item) => (
         <View key={item.id} style={[styles.card, styles.row, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.time}>
-            {manyDays && !selected ? (
+            {manyDays && !picked ? (
               <ThemedText type="smallBold" themeColor="textSecondary">
                 {strings.events.days.day(dayNo.get(item.event_day_id) ?? 1, null)}
               </ThemedText>
@@ -103,7 +106,8 @@ export function EventPageContent({ eventId, days }: { eventId: string; days: { i
         </>
       ) : null}
 
-      {page.agenda.length ? <Agenda items={page.agenda} days={days} /> : null}
+      {/* Without the days the times of several days would run together. */}
+      {page.agenda.length && days.length ? <Agenda items={page.agenda} days={days} /> : null}
 
       {page.speakers.length ? (
         <View style={styles.section}>

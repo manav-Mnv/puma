@@ -991,7 +991,7 @@ test('pictures: a filled event page, with the numbers only for someone registere
        values ('${full}', 'Ravi Patel', 'ravi@paruluniversity.ac.in', '9812345678');
        insert into public.event_helpers (event_id, user_id, added_by, role, show_me, show_phone)
        values ('${full}', '${facultyId}', '${facultyId}', 'event_admin', true, true)`);
-  const { id, state } = await person(browser, 'student', 4, 'pagereader');
+  const { id, state } = await person(browser, 'student', 20, 'pagereader');
 
   const context = await open(browser, 'phone', state);
   const page = await context.newPage();
@@ -999,7 +999,8 @@ test('pictures: a filled event page, with the numbers only for someone registere
   await expect(page.getByText('Opening talk')).toBeVisible();
   await expect(page.getByText('Who is running this')).toBeVisible();
   await expect(page.getByText('Ravi Patel')).toBeVisible();
-  // Not registered yet: no number of any kind.
+  // Not registered yet: no number of any kind, once every answer is in.
+  await settled(page);
   await expect(page.getByText(/^[6-9]\d{9}$/)).toHaveCount(0);
   sql(`insert into public.registrations (event_id, user_id) values ('${full}', '${id}')`);
   await page.reload();
