@@ -466,6 +466,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Opus review:** nothing blocking. Three small faults fixed: no place can be chosen while the institute list is missing, the institute chip says "whole institute", and the success text is also true for a name that existed.
 - **Evidence (local):** type check and lint clean; 437 unit tests in 50 suites passed. The browser test runs in CI only.
 - **Not done:** Tinkering Hub is not created in the live app.
+- **Merged and live:** with the owner's yes, PR 140 squash-merged as `0eff6f0`; all four checks passed on `5c08087` (run 53113641653). Deploy run 53115632585 passed; `/sign-in` returned 200 and the live script has the new text. Not checked: the page signed in on the live site.
 
 ### [2027-01-01] Claude Code · T62b · Club members (staff website)
 - **Did:** on a club's page, its team and the admins above it can add a member by the whole student or staff number, search the members, see 20 at a time, and remove one after a question. New hooks `useAddClubMember` and `useRemoveClubMember`. No database change.
