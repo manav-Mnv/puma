@@ -34,6 +34,10 @@ async function person(browser: Browser, role: string, n: number, login = role) {
   const context = await open(browser, 'phone');
   const page = await context.newPage();
   const email = `${login}.${run}@paruluniversity.ac.in`;
+  // Added before the form loads: other test files add departments while this one runs.
+  sql(`insert into public.departments (institute_id, name)
+       select id, 'E2E Dept' from public.institutes where name = 'Parul Institute of Technology'
+       on conflict (institute_id, name) do nothing`);
   await page.goto('/');
   await page.getByRole('button', { name: 'New here? Create an account' }).click();
   await page.getByLabel('Email', { exact: true }).fill(email);
@@ -42,6 +46,13 @@ async function person(browser: Browser, role: string, n: number, login = role) {
   await page.getByLabel('Full name').fill(`Asha ${role.replace('_', ' ')}`);
   await page.getByLabel('Enrollment / student ID').fill(`25UG9${n}${run.slice(-4).replace(/\D/g, '1')}`);
   await page.getByRole('radio', { name: 'Parul Institute of Technology' }).click();
+  await page.getByRole('radio', { name: 'Prefer not to say' }).click();
+  await page.getByLabel('Course / program').fill('B.Tech CSE');
+  await page.getByRole('radio', { name: '4 years' }).click();
+  await page.getByRole('radio', { name: '3', exact: true }).click();
+  await page.getByLabel('Mobile number').fill('9876543210');
+  await page.getByRole('radio', { name: 'Hosteller' }).click();
+  await page.getByRole('radiogroup', { name: 'Department' }).getByRole('radio').first().click();
   await page.getByRole('checkbox').click();
   await page.getByRole('button', { name: 'Finish' }).click();
   await expect(page.getByRole('heading', { name: 'What’s on' })).toBeVisible();
@@ -737,4 +748,28 @@ test('a question added after registering is answered on the event page, and stay
   await expect(page.getByRole('button', { name: 'Send answers' })).toHaveCount(0);
   expect(sql(`select count(*) from public.event_answers where registration_id = '${registration}'`)).toBe('2');
   await context.close();
+});
+
+test('the first sign-up asks for every detail, on a phone and a computer', async ({ browser }) => {
+  const context = await open(browser, 'phone');
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New here? Create an account' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(`newcomer.${run}@paruluniversity.ac.in`);
+  await page.getByLabel('Password', { exact: true }).fill('correct-horse-battery-9');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Who are you?' })).toBeVisible();
+  const state = await context.storageState();
+  await context.close();
+
+  await pictures(browser, 'first-signup', ['/'], state);
+  // The form is longer than a phone, so a second set shows how it ends.
+  await pictures(browser, 'first-signup-end', ['/'], state, async (form) => {
+    await form.getByLabel('Enrollment / student ID').fill('25UG030303');
+    await form.getByRole('radio', { name: 'Parul Institute of Technology' }).click();
+    await form.getByRole('radio', { name: '4 years' }).click();
+    await form.getByRole('radio', { name: '3', exact: true }).click();
+    await form.getByLabel('Mobile number').fill('12345');
+    await form.getByRole('button', { name: 'Finish' }).scrollIntoViewIfNeeded();
+  });
 });

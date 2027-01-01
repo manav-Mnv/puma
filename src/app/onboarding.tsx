@@ -6,20 +6,36 @@ import { Button } from '@/components/button';
 import { Checkbox } from '@/components/checkbox';
 import { ChipGroup } from '@/components/chip-group';
 import { LegalLinks } from '@/components/legal';
-import { Notice } from '@/components/screen';
+import { Notice, SectionTitle } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   useCompleteOnboarding,
+  useCompleteSignup,
   useInstitutes,
   useMyProfile,
+  useSignupDepartments,
+  type SignupInput,
 } from '@/lib/api/profile';
 import { errorMessage, strings } from '@/lib/strings';
 import { isValidPhone, normalizeStudentId, validateStudentId } from '@/lib/validation/student-id';
 
 const t = strings.onboarding;
+
+const GENDERS: { value: SignupInput['gender']; label: string }[] = [
+  { value: 'female', label: t.female },
+  { value: 'male', label: t.male },
+  { value: 'non_binary', label: t.nonBinary },
+  { value: 'prefer_not_to_say', label: t.preferNot },
+];
+const RESIDENCES: { value: SignupInput['residence']; label: string }[] = [
+  { value: 'hosteller', label: t.hosteller },
+  { value: 'day_scholar', label: t.dayScholar },
+];
+// The database takes 1 to 6 years, with two semesters in each.
+const PROGRAMME_YEARS = [1, 2, 3, 4, 5, 6].map((n) => ({ value: n, label: t.years(n) }));
 
 type Form = {
   full_name: string;
@@ -30,15 +46,23 @@ type Form = {
   phone: string;
   personal_email: string;
   consent: boolean;
-  kind: 'student' | 'staff';
+  /** Null until the person picks a tab. */
+  kind: 'student' | 'staff' | null;
   staff_mis_id: string;
   designation: string;
+  department_id: number | null;
+  gender: SignupInput['gender'] | null;
+  programme: string;
+  programme_years: number | null;
+  semester: number | null;
+  residence: SignupInput['residence'] | null;
 };
 
 export default function OnboardingScreen() {
   const profile = useMyProfile();
   const institutes = useInstitutes();
-  const complete = useCompleteOnboarding();
+  const completeStaff = useCompleteOnboarding();
+  const completeStudent = useCompleteSignup();
   const [form, setForm] = useState<Form>({
     full_name: '',
     student_id: '',
@@ -48,9 +72,15 @@ export default function OnboardingScreen() {
     phone: '',
     personal_email: '',
     consent: false,
-    kind: 'student',
+    kind: null,
     staff_mis_id: '',
     designation: '',
+    department_id: null,
+    gender: null,
+    programme: '',
+    programme_years: null,
+    semester: null,
+    residence: null,
   });
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
@@ -66,10 +96,24 @@ export default function OnboardingScreen() {
   );
   const onlyOtherLeft = !!needle && filteredInstitutes.every((i) => i.is_other);
 
-  const isStaff = form.kind === 'staff';
+  // A faculty account starts on the staff form: the student one is refused for it.
+  const kind = form.kind ?? (profile.data?.role === 'faculty' ? 'staff' : 'student');
+  const isStaff = kind === 'staff';
   // Only verified Parul accounts can fill the staff form (the DB enforces it too).
   const canBeStaff = profile.data?.verification_status === 'verified';
   const idError = !isStaff && form.student_id ? validateStudentId(form.student_id) : null;
+
+  const departments = useSignupDepartments(form.institute_id ?? undefined);
+  const departmentList = departments.data ?? [];
+  // Unknown is not the same as none: the database refuses a missing department.
+  const departmentOk =
+    !!departments.data && (departmentList.length === 0 || departmentList.some((d) => d.id === form.department_id));
+  const semesters = Array.from({ length: (form.programme_years ?? 0) * 2 }, (_, i) => ({
+    value: i + 1,
+    label: String(i + 1),
+  }));
+  const phoneError = form.phone && !isValidPhone(form.phone) ? errorMessage(new Error('invalid_phone')) : undefined;
+  const complete = isStaff ? completeStaff : completeStudent;
 
   const baseValid =
     fullName.trim().length > 1 &&
@@ -83,11 +127,20 @@ export default function OnboardingScreen() {
       form.designation.trim().length >= 2 &&
       isValidPhone(form.phone) &&
       (!needsPersonalEmail || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.personal_email.trim()))
-    : baseValid && !!form.student_id && !idError;
+    : baseValid &&
+      !!form.student_id &&
+      !idError &&
+      departmentOk &&
+      !!form.gender &&
+      !!form.programme.trim() &&
+      !!form.programme_years &&
+      !!form.semester &&
+      isValidPhone(form.phone) &&
+      !!form.residence;
 
   function submit() {
     if (isStaff) {
-      complete.mutate({
+      completeStaff.mutate({
         kind: 'staff',
         full_name: fullName.trim(),
         staff_mis_id: form.staff_mis_id.trim(),
@@ -100,13 +153,24 @@ export default function OnboardingScreen() {
       });
       return;
     }
-    complete.mutate({
-      full_name: fullName.trim(),
-      student_id: normalizeStudentId(form.student_id),
-      institute_id: form.institute_id!,
-      institute_other: selectedInstitute?.is_other ? form.institute_other.trim() : undefined,
-      consent: form.consent,
-    });
+    completeStudent.mutate(
+      {
+        full_name: fullName.trim(),
+        student_id: normalizeStudentId(form.student_id),
+        institute_id: form.institute_id!,
+        institute_other: selectedInstitute?.is_other ? form.institute_other.trim() : undefined,
+        department_id: form.department_id,
+        gender: form.gender!,
+        programme: form.programme.trim(),
+        programme_years: form.programme_years!,
+        semester: form.semester!,
+        phone: form.phone,
+        residence: form.residence!,
+        consent: form.consent,
+      },
+      // The list of departments may have changed while the form was open.
+      { onError: () => void departments.refetch() }
+    );
   }
 
   return (
@@ -126,7 +190,7 @@ export default function OnboardingScreen() {
                     { value: 'student' as const, label: t.student },
                     { value: 'staff' as const, label: t.staff },
                   ]}
-                  value={form.kind}
+                  value={kind}
                   onChange={(v) => set('kind', v)}
                 />
               ) : null}
@@ -157,6 +221,11 @@ export default function OnboardingScreen() {
                   autoCorrect={false}
                 />
               )}
+              {!isStaff && form.student_id && !idError ? (
+                <ThemedText type="smallBold">
+                  {t.batch(2000 + Number(normalizeStudentId(form.student_id).slice(0, 2)))}
+                </ThemedText>
+              ) : null}
 
               <TextField
                 label={t.instituteSearch}
@@ -170,7 +239,7 @@ export default function OnboardingScreen() {
                 label={t.institute}
                 options={filteredInstitutes.map((i) => ({ value: i.id, label: i.name }))}
                 value={form.institute_id}
-                onChange={(v) => set('institute_id', v)}
+                onChange={(v) => setForm((f) => ({ ...f, institute_id: v, department_id: null }))}
               />
               {selectedInstitute?.is_other ? (
                 <TextField
@@ -178,6 +247,78 @@ export default function OnboardingScreen() {
                   value={form.institute_other}
                   onChangeText={(v) => set('institute_other', v)}
                 />
+              ) : null}
+
+              {!isStaff ? (
+                <>
+                  {departmentList.length ? (
+                    <ChipGroup
+                      label={t.department}
+                      options={departmentList.map((d) => ({ value: d.id, label: d.name }))}
+                      value={form.department_id}
+                      onChange={(v) => set('department_id', v)}
+                    />
+                  ) : null}
+                  {form.institute_id && !departments.data && !departments.error ? (
+                    <ThemedText type="small">{t.departmentsLoading}</ThemedText>
+                  ) : null}
+                  {departments.error ? (
+                    <>
+                      <Notice tone="danger">{t.departmentsFailed}</Notice>
+                      <Button label={strings.common.retry} variant="secondary" onPress={() => departments.refetch()} />
+                    </>
+                  ) : null}
+
+                  <ChipGroup label={t.gender} options={GENDERS} value={form.gender} onChange={(v) => set('gender', v)} />
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {t.genderHint}
+                  </ThemedText>
+
+                  <SectionTitle>{t.academicTitle}</SectionTitle>
+                  <TextField
+                    label={t.course}
+                    placeholder={t.coursePlaceholder}
+                    value={form.programme}
+                    onChangeText={(v) => set('programme', v)}
+                  />
+                  <ChipGroup
+                    label={t.programmeLength}
+                    options={PROGRAMME_YEARS}
+                    value={form.programme_years}
+                    onChange={(v) =>
+                      setForm((f) => ({
+                        ...f,
+                        programme_years: v,
+                        semester: f.semester && f.semester <= v * 2 ? f.semester : null,
+                      }))
+                    }
+                  />
+                  {semesters.length ? (
+                    <ChipGroup
+                      label={t.semester}
+                      options={semesters}
+                      value={form.semester}
+                      onChange={(v) => set('semester', v)}
+                    />
+                  ) : null}
+
+                  <SectionTitle>{t.contactTitle}</SectionTitle>
+                  <TextField
+                    label={t.phone}
+                    hint={phoneError}
+                    value={form.phone}
+                    onChangeText={(v) => set('phone', v)}
+                    keyboardType="phone-pad"
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                  <ChipGroup
+                    label={t.residence}
+                    options={RESIDENCES}
+                    value={form.residence}
+                    onChange={(v) => set('residence', v)}
+                  />
+                </>
               ) : null}
 
               {isStaff ? (
@@ -220,7 +361,11 @@ export default function OnboardingScreen() {
               <Checkbox label={t.consent} checked={form.consent} onChange={(v) => set('consent', v)} />
               <LegalLinks />
 
-              {complete.error ? <Notice tone="danger">{errorMessage(complete.error)}</Notice> : null}
+              {complete.error ? (
+                <Notice tone="danger">
+                  {complete.error.message === 'invalid_department' ? t.pickDepartment : errorMessage(complete.error)}
+                </Notice>
+              ) : null}
 
               <View style={styles.actions}>
                 <Button

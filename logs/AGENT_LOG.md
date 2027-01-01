@@ -490,3 +490,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Opus review:** nothing blocking. Three faults fixed: a refused send could vanish without a message, a removed choice kept blocking Send, and the keyboard one above.
 - **Evidence (local):** 42 tests of the changed screens passed; before the review fixes 458 passed. `sentry.test.ts` cannot load here (`@sentry/react-native` not installed locally). Browser test, pictures and full checks: read on PR 143 in CI.
 - **Not done:** not tried on a real phone. T61b to T61f.
+
+- **Merged and live:** with the owner’s yes, PR 143 squash-merged as `8cc0cdc`; all four checks passed on `10c99fe` (run 53120646890) and the light and dark pictures were looked at. Deploy run 53123358157 passed; `/sign-in` returned 200 and the live script has the new text.
+
+### [2027-01-01] Claude Code · T61b · First sign-up with the full details
+- **Did:** a new student now gives department (where the institute has any), gender, course, programme length, semester, mobile number and hosteller or day scholar, saved with `complete_signup`. Staff sign-up is unchanged. No database change.
+- **Privacy page:** now names gender (only the person sees it) and says organisers and administrators over an event see the mobile number. The old text said they did not, which was already wrong.
+- **Not done:** people who signed up earlier are not asked for gender or department.
+- **Opus review:** the privacy text still wrongly called the personal email private (admins see it) and left out the Parul email and verification that organisers see; fixed. Also fixed: a race between browser test files over departments, a refused send after a department was added, no loading line for departments, and faculty accounts starting on the student form.

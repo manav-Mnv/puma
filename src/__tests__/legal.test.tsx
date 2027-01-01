@@ -57,6 +57,8 @@ jest.mock('@/lib/api/profile', () => ({
     data: [{ id: 1, name: 'Parul Institute of Technology', is_other: false }],
   }),
   useCompleteOnboarding: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useCompleteSignup: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useSignupDepartments: () => ({ data: [], error: null }),
 }));
 
 describe('Privacy and Terms screens and links', () => {
@@ -71,7 +73,8 @@ describe('Privacy and Terms screens and links', () => {
     expect(screen.getByRole('header', { name: strings.legal.privacy.title })).toBeTruthy();
     expect(screen.getByText(/What EDGE saves about you/)).toBeTruthy();
     expect(screen.getByText(/deleted automatically after 90 days/)).toBeTruthy();
-    expect(screen.getByText(/Gender is not collected/)).toBeTruthy();
+    expect(screen.getByText(/saves your gender/)).toBeTruthy();
+    expect(screen.getByText(/organisers and the administrators over it see .*mobile number/)).toBeTruthy();
 
     await fireEvent.press(screen.getByRole('button', { name: strings.legal.readTerms }));
     expect(mockPush).toHaveBeenCalledWith('/terms');
