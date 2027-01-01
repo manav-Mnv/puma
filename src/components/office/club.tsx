@@ -131,7 +131,8 @@ function ClubPage({ club }: { club: Club }) {
         </ThemedText>
       </View>
 
-      {runs ? <Team club={club} /> : null}
+      {/* Until the admin check answers, allow what an admin may do: the database still refuses others. */}
+      {runs ? <Team club={club} admin={isAdmin || above.data !== false} /> : null}
       {!runs && above.error ? (
         <>
           <Notice tone="danger">{errorMessage(above.error)}</Notice>
@@ -188,7 +189,13 @@ function EventLine({ id, title, detail }: { id: string; title: string; detail: s
   );
 }
 
-function Team({ club }: { club: Club }) {
+/** The database allows no more than this on a team. */
+const TEAM_MAX = 8;
+
+/** Why the team cannot grow, or shrink, just now. */
+type Limits = { full: string | null; floor: string | null };
+
+function Team({ club, admin }: { club: Club; admin: boolean }) {
   const me = useMyProfile().data?.id;
   const people = useClubPeople(club.id, true);
   const [done, setDone] = useState<Done>(null);
@@ -207,15 +214,26 @@ function Team({ club }: { club: Club }) {
 
   const team = people.data.filter((p) => p.on_team);
   const others = people.data.filter((p) => !p.on_team);
+  // An admin above the club may go down to one while handing it over.
+  const limits: Limits = {
+    full: team.length >= TEAM_MAX ? words.full : null,
+    floor: team.length > (admin ? 1 : 2) ? null : admin ? words.lastOne : words.atTwo,
+  };
   const row = (person: Person) => (
-    <Row key={person.user_id} club={club} person={person} self={person.user_id === me} onDone={setDone} />
+    <Row key={person.user_id} club={club} person={person} self={person.user_id === me} limits={limits} onDone={setDone} />
   );
 
   return (
     <>
-      <View style={styles.about}>
-        <ThemedText type="subtitle">{words.onTeam}</ThemedText>
+      {/* Always there, so a screen reader hears the new size and the reason. */}
+      <View accessibilityLiveRegion="polite" style={styles.about}>
+        <View style={styles.heading}>
+          <ThemedText type="subtitle">{words.onTeam}</ThemedText>
+          <ThemedText themeColor="textSecondary">{words.size(team.length)}</ThemedText>
+        </View>
         <ThemedText themeColor="textSecondary">{words.rule}</ThemedText>
+        {/* With fewer than 2, the warning below already asks a team to add someone. */}
+        {limits.floor && (team.length >= 2 || (admin && team.length === 1)) ? <Notice>{limits.floor}</Notice> : null}
       </View>
       {team.length < 2 ? <Notice tone="warning">{words.needsMore}</Notice> : null}
       {done?.at === 'team' ? (
@@ -228,6 +246,7 @@ function Team({ club }: { club: Club }) {
         club={club}
         others={others}
         row={row}
+        full={limits.full}
         done={done?.at === 'members' ? done.text : null}
         onDone={setDone}
         limited={people.data.length >= LIST_LIMIT}
@@ -240,13 +259,14 @@ type MembersProps = {
   club: Club;
   others: Person[];
   row: (person: Person) => ReactNode;
+  full: string | null;
   done: string | null;
   onDone: (done: Done) => void;
   limited: boolean;
 };
 
 /** Everyone not on the team: add by number, search, and the list a page at a time. */
-function Members({ club, others, row, done, onDone, limited }: MembersProps) {
+function Members({ club, others, row, full, done, onDone, limited }: MembersProps) {
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState('');
   const [count, setCount] = useState(PAGE);
@@ -262,6 +282,7 @@ function Members({ club, others, row, done, onDone, limited }: MembersProps) {
       <View accessibilityLiveRegion="polite" style={styles.about}>
         <ThemedText type="subtitle">{words.members}</ThemedText>
         {done ? <Notice tone="success">{done}</Notice> : null}
+        {full ? <Notice>{full}</Notice> : null}
       </View>
       {adding ? (
         <AddMember club={club} onDone={onDone} onClose={() => setAdding(false)} />
@@ -351,9 +372,9 @@ function AddMember({ club, onDone, onClose }: { club: Club; onDone: (done: Done)
   );
 }
 
-type RowProps = { club: Club; person: Person; self: boolean; onDone: (done: Done) => void };
+type RowProps = { club: Club; person: Person; self: boolean; limits: Limits; onDone: (done: Done) => void };
 
-function Row({ club, person, self, onDone }: RowProps) {
+function Row({ club, person, self, limits, onDone }: RowProps) {
   const change = useSetClubTeam(club.id);
   const remove = useRemoveClubMember(club.id);
   const { busy, problem, setProblem, run } = useSaving();
@@ -361,6 +382,14 @@ function Row({ club, person, self, onDone }: RowProps) {
   const words = strings.team;
   const name = person.full_name ?? words.noName;
   const label = person.on_team ? words.remove : words.add;
+  const blocked = !!(person.on_team ? limits.floor : limits.full);
+  // The page already says why, once; the row does not say it again.
+  const said =
+    (!!limits.full && problem === strings.errors.club_team_full) ||
+    (!!limits.floor && problem === strings.errors.club_team_too_small);
+  // Cleared, not only hidden, or they would come back when the limit lifts.
+  if (blocked && asking === 'team') setAsking(null);
+  if (said) setProblem(null);
 
   const set = (onTeam: boolean) =>
     run(async () => {
@@ -398,7 +427,7 @@ function Row({ club, person, self, onDone }: RowProps) {
           accessibilityLabel={`${label}: ${name}`}
           variant={person.on_team ? 'secondary' : 'primary'}
           loading={busy && !asking}
-          disabled={!!asking}
+          disabled={!!asking || blocked}
           onPress={() => {
             onDone(null);
             setProblem(null);
@@ -422,7 +451,7 @@ function Row({ club, person, self, onDone }: RowProps) {
         )}
       </Line>
       {/* Taking yourself off cannot be undone by you, so every removal asks first. */}
-      {asking === 'team' ? (
+      {asking === 'team' && !blocked ? (
         <Ask
           text={self ? t.leaveAsk : t.removeAsk(name)}
           yes={t.removeYes}
@@ -440,7 +469,7 @@ function Row({ club, person, self, onDone }: RowProps) {
           onNo={close}
         />
       ) : null}
-      {problem ? <Notice tone="danger">{problem}</Notice> : null}
+      {problem && !said ? <Notice tone="danger">{problem}</Notice> : null}
     </View>
   );
 }
@@ -462,6 +491,7 @@ function Department({ club }: { club: Club }) {
 
 const styles = StyleSheet.create({
   about: { gap: 4 },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 },
   left: { alignSelf: 'flex-start' },
   search: { maxWidth: 460 },
   event: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16 },
