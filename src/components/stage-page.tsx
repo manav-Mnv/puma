@@ -47,7 +47,11 @@ export function StagePage({ title, backTo, action, children }: StagePageProps) {
     <ThemedView style={styles.flex}>
       {/* The panel sits behind the phone's clock and battery. */}
       {!wide && title ? <StatusBar style={inkOn(panelFor(title)) === Paint.ink ? 'dark' : 'light'} /> : null}
-      <ScrollView contentContainerStyle={wide ? [styles.split, { paddingTop: insets.top + Spacing.four }] : styles.scroll}>
+      <ScrollView
+        contentContainerStyle={wide ? [styles.split, { paddingTop: insets.top + Spacing.four }] : styles.scroll}
+        // Fields on the page: one tap sends, and iOS scrolls them above the keyboard.
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets>
         {wide ? null : stage}
         {wide ? null : (
           <View style={[styles.back, { top: insets.top + Spacing.three }]}>

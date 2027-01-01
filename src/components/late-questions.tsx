@@ -31,7 +31,9 @@ export function LateQuestions({ eventId }: { eventId: string }) {
   const questions = pending.data.map((q) => ({ ...q, id: q.question_id }));
   const required = questions.filter((q) => q.required).length;
   const saved = send.isSuccess ? <Notice tone="success">{t.saved}</Notice> : null;
-  if (!questions.length) return saved;
+  const refused = send.error ? <Notice tone="danger">{errorMessage(send.error)}</Notice> : null;
+  // A refused send can be followed by a reload with nothing left to ask.
+  if (!questions.length) return refused ?? saved;
 
   function onSend() {
     const read = readAnswers(questions, values, t.needed);
@@ -65,7 +67,7 @@ export function LateQuestions({ eventId }: { eventId: string }) {
             }}
           />
           {problems.length ? <Notice tone="danger">{problems.join(' ')}</Notice> : null}
-          {send.error ? <Notice tone="danger">{errorMessage(send.error)}</Notice> : null}
+          {refused}
           <Button label={t.send} loading={send.isPending} onPress={onSend} />
         </>
       ) : (

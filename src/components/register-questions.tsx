@@ -22,7 +22,11 @@ export function readAnswers(questions: Asked[], values: Answers, needed: (label:
   const problems: string[] = [];
   for (const q of questions) {
     const raw = values[q.id];
-    const value = typeof raw === 'string' ? raw.trim() : raw;
+    let value = typeof raw === 'string' ? raw.trim() : raw;
+    // The host can remove a choice after it was picked; it has no box left to untick.
+    const options = q.options as string[] | null;
+    if (options && Array.isArray(value)) value = value.filter((v) => options.includes(v));
+    else if (options && typeof value === 'string' && !options.includes(value)) value = '';
     const blank = !value || (Array.isArray(value) && !value.length);
     if (blank) {
       if (q.required) problems.push(needed(q.label));

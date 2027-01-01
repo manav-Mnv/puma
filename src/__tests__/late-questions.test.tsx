@@ -86,3 +86,21 @@ it('offers to try again when the questions do not load', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
   expect(mockRefetch).toHaveBeenCalled();
 });
+
+it('keeps the reason on screen when the refused question is gone after the reload', async () => {
+  mockSendError = new Error('event_ended');
+  await render(<LateQuestions eventId="evt-1" />);
+  expect(screen.getByRole('alert')).toBeTruthy();
+});
+
+it('leaves out a ticked choice the host has since removed', async () => {
+  mockPending = [question('q3', 'multiple_choice', 'Days', true, ['Mon', 'Tue'])];
+  const view = await render(<LateQuestions eventId="evt-1" />);
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Mon' }));
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Tue' }));
+
+  mockPending = [question('q3', 'multiple_choice', 'Days', true, ['Mon', 'Wed'])];
+  await view.rerender(<LateQuestions eventId="evt-1" />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Send answers' }));
+  expect(mockSend).toHaveBeenCalledWith({ q3: ['Mon'] }, expect.anything());
+});
