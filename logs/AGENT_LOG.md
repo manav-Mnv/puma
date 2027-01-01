@@ -429,3 +429,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Review:** no blocker; the database holds on every path. Nine findings, all fixed: messages that did not say every admin place goes, controls offered that the database refuses, choices hard to see on the panel, a club member does not become a student, nothing else can be opened during a save, institute load error, more tests.
 - **Evidence (local):** type check clean, lint clean, 417 unit tests passed.
 - **Not checked:** the review fixes were not reviewed a second time. Browser tests and pictures run only in GitHub CI.
+- **CI:** all four checks passed on `dcb7771` (run 53057004103); the people pictures look right in light and dark on a computer.
