@@ -482,6 +482,7 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** type check and lint clean; 472 unit tests in 51 suites passed. All four GitHub checks passed on `90bd035` (run 53107200492), the new browser test included; the page looks right in light and dark on a computer.
 - **Opus review:** one fault to fix before merge: a hidden question or refusal came back when the limit lifted. Fixed, with tests that fail without the fix. Three small points fixed too (an admin on the team while the admin check is open, reload after a refused removal, screen reader text).
 - **Not done:** secondary buttons inside a panel have no visible edge either (not changed).
+- **Merged and live:** with the owner’s yes, PR 142 squash-merged as `27564c7`; all four checks passed on `f36bab2` (run 53118341524). Deploy run 53120239881 passed; `/sign-in` returned 200 and the live script has the new text. Not checked: the page signed in on the live site.
 
 ### [2027-01-01] Claude Code · T61a · Questions added after registering (student and phone screens)
 - **Did:** someone going or waiting can now answer a host's later question on the event page (PR 143). Required ones show at once; optional ones sit behind a button. Asking at registration was already live. No database change. T61 is split into T61a to T61f on the task board.
