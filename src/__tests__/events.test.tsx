@@ -101,6 +101,10 @@ jest.mock('@/lib/api/questions', () => ({
     error: mockQuestionsError,
     refetch: mockRefetchQuestions,
   }),
+  useMyPendingQuestions: () => ({
+    data: [{ question_id: 'q9', label: 'Team name', kind: 'short_text', required: true, help: null, options: null }],
+  }),
+  useAnswerEventQuestions: () => ({ mutate: jest.fn(), isPending: false, isSuccess: false, error: null }),
 }));
 
 const mockSaveDetails = jest.fn().mockResolvedValue({});
@@ -294,6 +298,22 @@ describe('EventDetailScreen', () => {
     expect(screen.getByText('✓ You’re going')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull();
     expect(screen.getByRole('button', { name: 'I can’t make it' })).toBeTruthy();
+  });
+
+  it('asks a newly added question only of someone going or waiting, while the event is open', async () => {
+    const asked = 'The host added a question. Please answer it.';
+    await render(<EventDetailScreen />);
+    expect(screen.queryByText(asked)).toBeNull();
+
+    for (const status of ['registered', 'waiting']) {
+      mockRegistration = { id: 'reg-1', status };
+      await render(<EventDetailScreen />);
+      expect(screen.getByText(asked)).toBeTruthy();
+    }
+
+    mockEventStatus = 'completed';
+    await render(<EventDetailScreen />);
+    expect(screen.queryByText(asked)).toBeNull();
   });
 
   it('hides cancel once the student has checked in', async () => {

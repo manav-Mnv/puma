@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
+import { LateQuestions } from '@/components/late-questions';
 import { ListRow } from '@/components/list-row';
 import { OfficeEventPage } from '@/components/office/event';
 import { readAnswers, RegisterQuestions } from '@/components/register-questions';
@@ -438,6 +439,8 @@ function StudentEvent({ id }: { id: string }) {
             <Fact label={t.whereLabel} value={data.venue ?? ''} />
             {data.organizer_name ? <Fact label={t.hostLabel} value={data.organizer_name} clubId={data.club_id} /> : null}
           </View>
+
+          {(isRegistered || isWaiting) && !closed ? <LateQuestions key={id} eventId={id} /> : null}
 
           {data.description ? <ThemedText>{data.description}</ThemedText> : null}
           <ThemedText type="heading">{t.going(data.registered_count ?? 0)}</ThemedText>
