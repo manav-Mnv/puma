@@ -108,8 +108,8 @@ Replaces the screen work of T50 and T51.
 | T60e | Staff: numbers by department, with a download | Done (PR 138, live 2027-01-01) | Each number matches the database; needs a migration from `20270113` and database test `029` or later |
 | T61 | Student and phone screens in the new design (split into T61a to T61f, one pull request each) | In progress | No sample data or demo switch in `src/` (already true on `main` on 2027-01-01; keep it so) |
 | T61a | Questions after registering: someone registered or waiting can answer a question the organiser added later (asking at registration is already live, PR 124) | Done (PR 143, live 2027-01-01) | Saves and survives a reload; only the person's own answers; light and dark, phone and computer |
-| T61b | First sign-up with the full details (`complete_signup`: department, programme, gender, consent) | Review | A new student has a department; saves and survives a reload |
-| T61c | Events with several days: the days on the event page, day-by-day attendance on the ticket | Backlog | Matches the database; leaves room for T63's content |
+| T61b | First sign-up with the full details (`complete_signup`: department, programme, gender, consent) | Done (PR 144, live 2027-01-01) | A new student has a department; saves and survives a reload |
+| T61c | Events with several days: the days on the event page, day-by-day attendance on the ticket | Review | Matches the database; leaves room for T63's content |
 | T61d | Events list: choose institute, department or club; say how many days | Backlog | Only real events and real names |
 | T61e | Profile: badges one month at a time with “All badges”, and the person's own points | Backlog | Badge drawing unchanged; points match the database |
 | T61f | Clubs tab and club page as in the demo, on real data | Backlog | Join and leave still follow the database's rules |

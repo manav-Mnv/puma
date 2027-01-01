@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { FeedEvent } from '@/lib/api/events';
+import type { EventDay } from '@/lib/api/platform.types';
 import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useSession } from '@/lib/api/session';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +11,8 @@ export type Ticket = {
   ticketCode: string;
   status: 'registered' | 'waiting';
   checkedInAt: string | null;
+  /** The event's days, and whether this person was checked in on each. */
+  days: (Pick<EventDay, 'id' | 'day_no' | 'label' | 'starts_at' | 'ends_at'> & { came: boolean })[];
   event: FeedEvent;
 };
 
@@ -33,18 +36,39 @@ async function fetchTickets(userId: string): Promise<Ticket[]> {
   const eventIds = registrations.map((r) => r.event_id);
   const [events, attendance] = await Promise.all([
     supabase.from('event_feed').select('*').in('id', eventIds),
-    supabase.from('attendance').select('registration_id, checked_in_at').in('registration_id', ids),
+    supabase.from('attendance').select('id, registration_id, checked_in_at').in('registration_id', ids),
   ]);
   if (events.error) throw events.error;
   if (attendance.error) throw attendance.error;
 
   const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const upcoming = events.data.filter((e) => e.ends_at && new Date(e.ends_at).getTime() > cutoff).map((e) => e.id!);
+  const attendanceIds = attendance.data.map((a) => a.id);
+  const [days, came] = await Promise.all([
+    upcoming.length
+      ? supabase.from('event_days').select('id, event_id, day_no, label, starts_at, ends_at').in('event_id', upcoming).order('day_no')
+      : { data: [], error: null },
+    attendanceIds.length
+      ? supabase.from('attendance_days').select('attendance_id, event_day_id').in('attendance_id', attendanceIds)
+      : { data: [], error: null },
+  ]);
+  if (days.error) throw days.error;
+  if (came.error) throw came.error;
+
   return registrations
     .map((r) => ({
       registrationId: r.id,
       ticketCode: r.ticket_code,
       status: r.status === 'waiting' ? ('waiting' as const) : ('registered' as const),
       checkedInAt: attendance.data.find((a) => a.registration_id === r.id)?.checked_in_at ?? null,
+      days: days.data
+        .filter((d) => d.event_id === r.event_id)
+        .map((d) => ({
+          ...d,
+          came: came.data.some(
+            (c) => c.event_day_id === d.id && attendance.data.some((a) => a.id === c.attendance_id && a.registration_id === r.id),
+          ),
+        })),
       event: events.data.find((e) => e.id === r.event_id)!,
     }))
     .filter((t) => t.event?.ends_at && new Date(t.event.ends_at).getTime() > cutoff)

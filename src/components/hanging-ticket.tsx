@@ -5,13 +5,14 @@ import QRCode from 'react-native-qrcode-svg';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { Badge } from './badge';
+import { EventDays } from './event-days';
 import { Tag } from './tag';
 import { ThemedText } from './themed-text';
 
 import { Paint, Radius, Spacing, Themes } from '@/constants/theme';
 import { ThemeScope, useTheme } from '@/hooks/use-theme';
 import { ticketQrValue, type Ticket } from '@/lib/api/tickets';
-import { formatEventDate, formatEventTimeRange } from '@/lib/datetime';
+import { formatDayRange, formatEventDate, formatEventTimeRange } from '@/lib/datetime';
 import { badgeFor } from '@/lib/design/badge';
 import { strings } from '@/lib/strings';
 
@@ -24,6 +25,7 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
   const reduced = useReducedMotion();
   const { event } = ticket;
   const title = event.title ?? '';
+  const days = ticket.days.length > 1 ? ticket.days : null;
   const angle = useSharedValue(0);
   // The string hangs on the page, outside the paper, so it follows the look.
   const theme = useTheme();
@@ -63,14 +65,30 @@ export function HangingTicket({ ticket }: { ticket: Ticket }) {
             )}
             <View style={styles.row}>
               <View style={styles.details}>
-                <ThemedText type="smallBold">{formatEventDate(event.starts_at!)}</ThemedText>
-                <ThemedText type="small">{formatEventTimeRange(event.starts_at!, event.ends_at!)}</ThemedText>
+                {days ? (
+                  <ThemedText type="smallBold">{formatDayRange(days[0].starts_at, days[days.length - 1].starts_at)}</ThemedText>
+                ) : (
+                  <>
+                    <ThemedText type="smallBold">{formatEventDate(event.starts_at!)}</ThemedText>
+                    <ThemedText type="small">{formatEventTimeRange(event.starts_at!, event.ends_at!)}</ThemedText>
+                  </>
+                )}
                 <ThemedText type="small">{event.venue}</ThemedText>
               </View>
               {/* An outline until you check in. Then it is yours. */}
               <Badge badge={badgeFor(title)} size={60} ghost={!ticket.checkedInAt} onWhite />
             </View>
-            {ticket.checkedInAt ? <Tag label={t.checkedIn} tone="success" /> : null}
+            {days ? (
+              <>
+                <ThemedText type="smallBold">
+                  {ticket.status === 'waiting' ? strings.events.days.count(days.length) : t.cameOn(days.filter((d) => d.came).length, days.length)}
+                </ThemedText>
+                <EventDays days={days} marks={ticket.status !== 'waiting'} />
+                {ticket.status === 'waiting' ? null : <ThemedText type="small">{t.oneQr}</ThemedText>}
+              </>
+            ) : ticket.checkedInAt ? (
+              <Tag label={t.checkedIn} tone="success" />
+            ) : null}
             {/* Fallback when the organizer's camera can't scan: they type this code. */}
             {ticket.status === 'waiting' ? null : (
               <ThemedText type="code" selectable accessibilityLabel={t.codeLabel} testID="ticket-code" style={styles.code}>

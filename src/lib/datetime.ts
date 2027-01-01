@@ -26,6 +26,11 @@ export function formatEventDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+/** "Thu, 5 Nov – Sat, 7 Nov", for an event's first and last day. */
+export function formatDayRange(firstIso: string, lastIso: string): string {
+  return `${formatEventDate(firstIso)} – ${formatEventDate(lastIso)}`;
+}
+
 /** "5 Nov, 5:00 pm" in IST. */
 export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat('en-IN', {

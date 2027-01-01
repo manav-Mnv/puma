@@ -498,3 +498,11 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Privacy page:** now names gender (only the person sees it) and says organisers and administrators over an event see the mobile number. The old text said they did not, which was already wrong.
 - **Not done:** people who signed up earlier are not asked for gender or department.
 - **Opus review:** the privacy text still wrongly called the personal email private (admins see it) and left out the Parul email and verification that organisers see; fixed. Also fixed: a race between browser test files over departments, a refused send after a department was added, no loading line for departments, and faculty accounts starting on the student form.
+
+- **Merged and live:** with the owner’s yes, PR 144 squash-merged as `9605096`; all four checks passed on `c50590f` (run 53125518700) and the light and dark pictures were looked at. Deploy run 53127831917 passed; `/sign-in` returned 200 and the live script has the new text. Not tried on a real phone.
+
+### [2027-01-01] Claude Code · T61c · Events with several days
+- **Did:** the event page lists each day with its time and name, and "When" shows the first and last day. The ticket lists the days and marks those the person was checked in on (`event_days`, `attendance_days`), with "You came on 1 of 3 days". One-day events look as before. No database change.
+- **Room for T63:** the day list is its own part (`event-days.tsx`); speakers, agenda, FAQ and contact are not built.
+- **Evidence (local):** type check and lint show only the missing `@sentry/react-native`; the event page and ticket tests passed. Full checks, browser test and pictures run in CI.
+
