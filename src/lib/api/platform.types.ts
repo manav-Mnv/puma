@@ -171,6 +171,21 @@ export type AgendaInput = {
 export type FaqInput = { id?: string; question: string; answer: string };
 export type ContactInput = { name: string; email?: string | null; phone?: string | null };
 
+// T64: organiser messages to everyone registered for an event.
+export type EventMessage = {
+  id: string;
+  event_id: string;
+  sender_id: string | null;
+  title: string;
+  body: string;
+  recipient_count: number;
+  sent_at: string;
+};
+export type EventMessageListItem = Omit<EventMessage, 'event_id' | 'sender_id'> & {
+  sender_name: string | null;
+  is_me: boolean;
+};
+
 type EventArgs = { p_event_id: string };
 type Rpc<Args, Returns> = { Args: Args; Returns: Returns };
 export type CertificateDecision = 'give' | 'withhold' | 'clear';
@@ -247,4 +262,8 @@ export type PlatformFunctions = {
   event_contact_phone: Rpc<EventArgs, string | null>;
   set_my_event_visibility: Rpc<EventArgs & { p_show_me: boolean; p_show_phone: boolean }, undefined>;
   event_public_team: Rpc<EventArgs, PublicTeamMember[]>;
+
+  can_read_event_messages: Rpc<EventArgs, boolean>;
+  event_messages_list: Rpc<EventArgs, EventMessageListItem[]>;
+  send_event_message: Rpc<EventArgs & { p_title: string; p_body: string }, EventMessage>;
 };

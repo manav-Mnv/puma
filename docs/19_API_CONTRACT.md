@@ -137,3 +137,13 @@ Returns one row per place that has a finished event: `institute_id`, `institute_
 Who sees what: Super Admin and university Admin get every row; an institute admin gets only the rows of their own institute. Everyone else (department admin, faculty, student) gets error `not_allowed_to_see_numbers` (code `42501`).
 
 Screen: `/super` on a computer (hook `useDepartmentNumbers`). The download is a CSV made from the same rows. Phones keep the old Super Admin console at `/super`.
+
+## T64: message to everyone registered (20270114000001)
+
+`event_messages` stores every sent announcement (`id, event_id, sender_id, title, body, recipient_count, sent_at`). Deleting an event deletes its messages; deleting a sender's account sets `sender_id` to null and keeps the history. No client can write to `event_messages`.
+
+| Function and inputs | Returns | Who and notes |
+|---|---|---|
+| `can_read_event_messages(p_event_id uuid)` | `boolean` | Organisers of the event, and department/institute admins for non-draft events in their scope |
+| `event_messages_list(p_event_id uuid)` | `id, title, body, recipient_count, sent_at, sender_name, is_me` | Newest first, up to 200 rows. Same access as above (`not_authenticated`, `not_event_organizer`). Returns `sender_name` without opening `profiles` |
+| `send_event_message(p_event_id uuid, p_title text, p_body text)` | `event_messages` row | Organisers only (`is_event_organizer`). `published` events only (`event_not_open`). Title 2–120 single-line chars, body 1–1000 chars (`invalid_message`, control chars refused). Limit: **3 messages per event per calendar day in India (`Asia/Kolkata`)**, guarded by an event row lock (`message_daily_limit`). Recipients: `registrations.status = 'registered'` only (`no_recipients` if 0). Writes inbox rows (`kind = 'organizer_message'`, `critical = false`, `link = '/event/<id>'`) in one statement so `notifications_push` batches Expo Push by 100. Logs `event_message_sent` in `change_log` with `message_id`, `recipients`, and `title` (not body) |

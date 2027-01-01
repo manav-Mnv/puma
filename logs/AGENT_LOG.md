@@ -554,3 +554,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T63c · merged and live
 - PR 151 squash-merged as `e5ab7bc` at tested commit `90e1010` (CI run 53168087962, all four checks; 539 unit tests passed locally on the first commit, apart from the expected `sentry.test.ts`). Deploy run 53171074810 passed; the live script has the new text. Pictures looked at, light and dark, phone and computer. Not tried on a real phone.
 - T63 is finished.
+
+### [2027-01-02] Antigravity · T64 · message to everyone registered (database)
+- **Context:** Took over from Claude Code. T63c (PR #151, `e5ab7bc`) and docs PR #152 (`67d75d7`) were already merged and deployed when I started; live site returned HTTP 200.
+- **Did:** Added migration `20270114000001_event_messages.sql`, pgTAP test `030_event_messages.test.sql` (71 assertions), types in `platform.types.ts` and `database.types.ts`, and `docs/19_API_CONTRACT.md`. Limit: 3 messages per event per India day (`Asia/Kolkata`), event row lock against concurrent sends, `published` events only, `registered` recipients only, one-statement batch insert into `notifications` for batched Expo Push, `change_log` entry without duplicating body, `sender_id on delete set null`. Scope admins (dept/institute) can read sent history on non-draft events; only `is_event_organizer` can send.
+- **Not tested locally:** No Docker / local Postgres here, so pgTAP runs in GitHub CI. Screens PR follows after DB PR is merged and deployed.
