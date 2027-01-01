@@ -453,3 +453,4 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** 422 unit tests passed; one suite (`sentry.test.ts`) cannot start here because `@sentry/react-native` is not installed locally. Type check and lint show only that same missing module.
 - **Opus review:** no blocking fault in access or numbers. Two small fixes: the file name now uses the India date, and one database test can no longer pass on a missing row.
 - **CI:** all four checks passed on `c5b7e8d` (run 53089529155), test 029 and the browser test included; the Numbers page looks right in light and dark on a computer.
+- **Staging:** `20270113000001` applied (db-deploy run 53091356648). Review fixes `ce11e99`: all four checks passed (run 53091359797). Not merged, not on the live database; waiting for the owner.
