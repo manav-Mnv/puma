@@ -178,6 +178,64 @@ describe('staff clubs list', () => {
   });
 });
 
+describe('staff clubs list, by place', () => {
+  const other = { ...club, id: 'c2', name: 'AI Club', department_id: 9 };
+  const central = { ...club, id: 'c3', name: 'Music Club', department_id: null, institute_id: 1 };
+  const lost = { ...club, id: 'c4', name: 'Lost Club', department_id: null, institute_id: null };
+  const pick = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+
+  it('shows only the clubs of the chosen place', async () => {
+    mockClubs = [club, other, central, lost];
+    await open(<ClubsRoute />);
+    expect(screen.getByLabelText(t.showOf)).toBeTruthy();
+    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([t.all, 'AI', 'CSE', 'PIET']);
+    await pick('CSE');
+    expect(screen.getByText('Robotics Club')).toBeTruthy();
+    expect(screen.queryByText('AI Club')).toBeNull();
+    expect(screen.queryByText('Music Club')).toBeNull();
+    expect(screen.queryByText('Lost Club')).toBeNull();
+    await pick('PIET');
+    expect(screen.getByText('Music Club')).toBeTruthy();
+    expect(screen.queryByText('Robotics Club')).toBeNull();
+    await pick(t.all);
+    expect(screen.getByText('Lost Club')).toBeTruthy();
+  });
+
+  it('has no filter when the clubs are in one place', async () => {
+    mockClubs = [club, lost];
+    await open(<ClubsRoute />);
+    expect(screen.queryByLabelText(t.showOf)).toBeNull();
+    expect(screen.getByText('Lost Club')).toBeTruthy();
+  });
+
+  it('shows everything when the chosen place has no clubs left', async () => {
+    mockClubs = [club, other, central];
+    const view = await open(<ClubsRoute />);
+    await pick('AI');
+    mockClubs = [club, central];
+    await view.rerender(
+      <OfficeLook value>
+        <ClubsRoute />
+      </OfficeLook>,
+    );
+    expect(screen.getByText('Robotics Club')).toBeTruthy();
+    expect(screen.getByText('Music Club')).toBeTruthy();
+  });
+
+  it('goes back to All after adding a club', async () => {
+    mockAccess = { role: 'ad', isReviewer: true, isAD: true, departmentIds: [7] };
+    mockClubs = [club, other];
+    await open(<ClubsRoute />);
+    await pick('AI');
+    await press(strings.clubs.add);
+    await type(strings.addClub.name, 'New Club');
+    await type(strings.addClub.lead, '25UG000001');
+    await press(strings.addClub.submit);
+    expect(screen.getByRole('radio', { name: t.all }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByText('Robotics Club')).toBeTruthy();
+  });
+});
+
 describe('staff club page', () => {
   beforeEach(() => {
     mockClubs = [{ ...club, joined: true, onTeam: true }];

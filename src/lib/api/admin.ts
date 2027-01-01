@@ -4,6 +4,7 @@ import type { Database } from '@/lib/api/database.types';
 import { invalidate, unwrap, usePrivateQuery } from '@/lib/api/private-query';
 import { useMyProfile } from '@/lib/api/profile';
 import { useSession } from '@/lib/api/session';
+import { strings } from '@/lib/strings';
 import { supabase } from '@/lib/supabase';
 
 export type AppRole = Database['public']['Enums']['app_role'];
@@ -86,7 +87,7 @@ export function useUpdateStudentId() {
   });
 }
 
-/** Every department, with its institute when two departments share a name. */
+/** Every department, with its institute (or the university) when two departments share a name. */
 export function useDepartments() {
   return useQuery({
     queryKey: ['departments'],
@@ -95,7 +96,7 @@ export function useDepartments() {
       if (error) throw error;
       return data.map((d) => ({
         id: d.id,
-        label: data.filter((o) => o.name === d.name).length > 1 ? `${d.name}, ${d.institutes?.name ?? ''}` : d.name,
+        label: data.filter((o) => o.name === d.name).length > 1 ? `${d.name}, ${d.institutes?.name ?? strings.office.numbers.university}` : d.name,
       }));
     },
   });
@@ -104,12 +105,15 @@ export function useDepartments() {
 export function useAddDepartment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ instituteId, name }: { instituteId: number; name: string }) => {
+    // Offline it fails at once, and is never sent later by itself.
+    networkMode: 'always',
+    // No institute means directly under the university.
+    mutationFn: async ({ instituteId, name }: { instituteId: number | null; name: string }) => {
       const { data, error } = await supabase.rpc('add_department', { p_institute_id: instituteId, p_name: name });
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['departments'] }),
+    onSuccess: () => invalidate(queryClient, ['departments'], ['change-log']),
   });
 }
 

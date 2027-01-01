@@ -438,6 +438,51 @@ test('a department admin adds a club and changes its team, and both stay after a
   await context.close();
 });
 
+test('an admin adds a department under the university with a club, and the clubs page filters to it', async ({ browser }) => {
+  // The single digits are all taken. The database limit of three admins is in set_role, not in this SQL update.
+  const { state } = await person(browser, 'admin', 10, 'hubadmin');
+  const hub = `Hub ${run}`;
+  const name = `Hub Club ${run}`;
+  const context = await open(browser, 'computer', state);
+  const page = await context.newPage();
+  await page.goto('/manage/add-club');
+  await page.getByRole('radio', { name: 'Department', exact: true }).click();
+  await page.getByRole('button', { name: 'Add a department' }).click();
+  await page.getByRole('radio', { name: 'Directly under the university' }).click();
+  await page.getByLabel('Department name').fill(hub);
+  await page.getByRole('button', { name: 'Add department', exact: true }).click();
+  await expect(page.getByText(`${hub} is added. You can choose it now.`)).toBeVisible();
+  await page.getByRole('radio', { name: hub }).click();
+  await page.getByLabel('Club name').fill(name);
+  await page.getByLabel('What is it about?').fill('We make things.');
+  await page.getByLabel('First person on the team').fill(`student8.${run}@paruluniversity.ac.in`);
+  await page.getByRole('button', { name: 'Add club', exact: true }).click();
+  await expect(page.getByText(`${name} is added.`)).toBeVisible();
+
+  await page.goto('/clubs');
+  await page.reload();
+  await settled(page);
+  await page.getByRole('radio', { name: hub }).click();
+  await expect(page.getByRole('link').filter({ hasText: name })).toBeVisible();
+  await expect(page.getByRole('link').filter({ hasText: `Looks Club ${run}` })).toHaveCount(0);
+  expect(sql(`select institute_id is null from public.departments where name = '${hub}'`)).toBe('t');
+  expect(
+    sql(`select d.name from public.clubs c join public.departments d on d.id = c.department_id where c.name = '${name}'`)
+  ).toBe(hub);
+  await context.close();
+
+  await pictures(browser, 'staff-hub', ['/manage/add-club', '/clubs'], state, async (page) => {
+    // Only the computer's staff page has the parts below.
+    if (page.viewportSize()!.width < SIZES.computer.width) return;
+    if (new URL(page.url()).pathname === '/clubs') {
+      await page.getByRole('radio', { name: hub }).click();
+    } else {
+      await page.getByRole('button', { name: 'Add a department' }).click();
+      await page.getByRole('radio', { name: 'Directly under the university' }).click();
+    }
+  });
+});
+
 /** A search finds a change that is older than the first page of the log. */
 async function logSearch(browser: Browser, state: State) {
   sql(`insert into public.change_log (action, subject) values ('department_added', 'Oldest ${run}')`);

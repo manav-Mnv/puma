@@ -454,3 +454,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Opus review:** no blocking fault in access or numbers. Two small fixes: the file name now uses the India date, and one database test can no longer pass on a missing row.
 - **CI:** all four checks passed on `c5b7e8d` (run 53089529155), test 029 and the browser test included; the Numbers page looks right in light and dark on a computer.
 - **Staging:** `20270113000001` applied (db-deploy run 53091356648). Review fixes `ce11e99`: all four checks passed (run 53091359797). Not merged, not on the live database; waiting for the owner.
+
+### [2027-01-01] Claude Code · T62a · University department (staff website)
+- **Did:** the "Add a department" form has the choice "Directly under the university" (sends no institute to `add_department`); the Clubs page can show one department’s or institute’s clubs. A new department is never chosen for the person, because on a club page a choice moves the club at once. No database change.
+- **Also changed:** the old phone screens that use the same form get the new choice too. Offline, adding a department fails at once and is never sent later.
+- **Evidence (local):** type check and lint clean; 436 unit tests in 50 suites passed. The browser test runs in CI only.
+- **Not done:** Tinkering Hub is not created in the live app.

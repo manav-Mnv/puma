@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ChipGroup } from '@/components/chip-group';
@@ -18,8 +19,16 @@ export function DepartmentPicker({ label, value, onChange }: DepartmentPickerPro
   const institutes = useInstitutes();
   const add = useAddDepartment();
   const [adding, setAdding] = useState(false);
-  const [instituteId, setInstituteId] = useState<number | null>(null);
+  // 'university' is a department with no institute; null is not chosen yet.
+  const [place, setPlace] = useState<number | 'university' | null>(null);
   const [name, setName] = useState('');
+  const [added, setAdded] = useState<string | null>(null);
+
+  const close = () => {
+    setPlace(null);
+    setName('');
+    setAdding(false);
+  };
 
   return (
     <>
@@ -34,35 +43,55 @@ export function DepartmentPicker({ label, value, onChange }: DepartmentPickerPro
       ) : departments.data ? (
         <Notice>{t.noDepartments}</Notice>
       ) : null}
+      {added ? (
+        <View accessibilityLiveRegion="polite">
+          <Notice tone="success">{t.added(added)}</Notice>
+        </View>
+      ) : null}
       {adding ? (
         <>
-          <ChipGroup
-            label={t.institute}
-            options={(institutes.data ?? []).map((i) => ({ value: i.id, label: i.name }))}
-            value={instituteId}
-            onChange={setInstituteId}
+          <ChipGroup<number | 'university'>
+            label={t.where}
+            options={[
+              { value: 'university', label: t.underUniversity },
+              ...(institutes.data ?? []).map((i) => ({ value: i.id, label: i.name })),
+            ]}
+            value={place}
+            onChange={setPlace}
           />
           <TextField label={t.departmentName} value={name} onChangeText={setName} maxLength={80} />
           {add.error ? <Notice tone="danger">{errorMessage(add.error)}</Notice> : null}
           <Button
             label={t.save}
-            disabled={!instituteId || name.trim().length < 2}
+            disabled={place === null || name.trim().length < 2}
             loading={add.isPending}
-            onPress={() =>
+            onPress={() => {
+              if (place === null) return;
               add.mutate(
-                { instituteId: instituteId!, name },
+                { instituteId: place === 'university' ? null : place, name },
                 {
-                  onSuccess: () => {
-                    setName('');
-                    setAdding(false);
+                  // Not chosen for them: on the club page a choice moves the club at once.
+                  onSuccess: (department) => {
+                    setAdded(department.name);
+                    close();
                   },
                 }
-              )
-            }
+              );
+            }}
           />
+          <Button label={strings.office.team.cancel} variant="plain" disabled={add.isPending} onPress={close} />
         </>
       ) : (
-        <Button label={t.addDepartment} icon="plus" variant="secondary" onPress={() => setAdding(true)} />
+        <Button
+          label={t.addDepartment}
+          icon="plus"
+          variant="secondary"
+          onPress={() => {
+            add.reset();
+            setAdded(null);
+            setAdding(true);
+          }}
+        />
       )}
     </>
   );
