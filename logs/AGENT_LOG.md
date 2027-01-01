@@ -465,6 +465,12 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 ### [2027-01-01] Claude Code · T62b · Club members (staff website)
 - **Did:** on a club's page, its team and the admins above it can add a member by the whole student or staff number, search the members, see 20 at a time, and remove one after a question. New hooks `useAddClubMember` and `useRemoveClubMember`. No database change.
 - **Choices to know:** someone on the team must be taken off the team before they can be removed from the club; the club's lead has no remove button; removing someone who already left counts as done. Search covers the members list, not the team list.
-- **Evidence (local):** type check and lint clean; 453 unit tests in 51 suites passed. All four GitHub checks passed on `2bd1a6a` (run 53100140649); the page looks right in light and dark on a computer.
+- **Evidence (local):** type check and lint clean; 453 unit tests in 51 suites passed. All four GitHub checks passed on `2bd1a6a` (run 53100140649) and, with the review fixes, on `104b516` (run 53103279412); the page looks right in light and dark on a computer.
 - **Opus review:** nothing blocking. Six small points fixed, among them: the phone team screen keeps its own text, an old "added" message no longer stays beside a "removed" one, and the page says when its list stops at 500 people (a search in the database would need a migration).
 - **Not done:** phone screens (T61).
+
+### [2027-01-01] Claude Code · T62c · Team of 2 to 8 (staff website)
+- **Did:** the club page shows the team's size ("3 of 8"). At 8 nobody can be added, and at the lower limit nobody can be taken off; the page says why once. A refused change reloads the list. Choices that are not selected have a thin outline on the staff website, so they no longer look like plain text inside a panel. No database change.
+- **Choices to know:** the lower limit is 2 for the team and 1 for an admin above the club, as in the database. The lead can be taken off the team, but not out of the club. The page offers no Leave button to anyone on the team.
+- **Evidence (local):** type check and lint clean; 468 unit tests in 51 suites passed. The browser test runs in CI only.
+- **Not done:** secondary buttons inside a panel have no visible edge either (not changed).

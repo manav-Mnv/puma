@@ -84,7 +84,7 @@ beforeEach(() => {
     Promise.resolve(
       name === 'club_people'
         ? { data: people, error: null }
-        : name === 'add_club_member' || name === 'remove_club_member'
+        : name === 'add_club_member' || name === 'remove_club_member' || name === 'set_club_team'
           ? answer
           : { data: name === 'club_past_events' ? [] : 3, error: null },
     ),
@@ -254,4 +254,148 @@ it('offers neither add nor remove to someone who does not run the club', async (
   expect(button(t.addOpen)).toBeNull();
   expect(screen.queryByRole('button', { name: /^Remove from club/ })).toBeNull();
   expect(sent('club_people')).toEqual([]);
+});
+
+describe('a team of 2 to 8', () => {
+  /** `size` people on the team, me first, and Mira only a member. */
+  const team = (size: number) => [
+    person('me', 'Asha', '0001', true),
+    ...Array.from({ length: size - 1 }, (_, i) => person(`t${i}`, `Team ${i + 1}.`, String(2000 + i), true)),
+    person('u3', 'Mira', '4321'),
+  ];
+  const addMira = `${t.add}: Mira`;
+  const takeOff = `${t.remove}: Team 1.`;
+
+  it('shows how many are on the team', async () => {
+    people = team(3);
+    await open();
+    expect(screen.getByText(t.size(3))).toBeTruthy();
+    expect(button(addMira)).toBeEnabled();
+    expect(button(takeOff)).toBeEnabled();
+    expect(screen.queryByText(t.full)).toBeNull();
+    expect(screen.queryByText(t.atTwo)).toBeNull();
+  });
+
+  it('adds nobody to a team of 8, and says why once', async () => {
+    people = team(8);
+    await open();
+    expect(screen.getByText(t.size(8))).toBeTruthy();
+    expect(button(addMira)).toBeDisabled();
+    expect(screen.getAllByText(t.full)).toHaveLength(1);
+    await press(addMira);
+    expect(sent('set_club_team')).toEqual([]);
+  });
+
+  it('takes nobody off a team of 2, and says why once', async () => {
+    people = team(2);
+    await open();
+    expect(button(takeOff)).toBeDisabled();
+    expect(button(`${t.remove}: Asha`)).toBeDisabled();
+    expect(screen.getAllByText(t.atTwo)).toHaveLength(1);
+  });
+
+  it('leaves the warning to speak for a team of 1', async () => {
+    people = team(1);
+    await open();
+    expect(button(`${t.remove}: Asha`)).toBeDisabled();
+    expect(screen.getByText(t.needsMore)).toBeTruthy();
+    expect(screen.queryByText(t.atTwo)).toBeNull();
+    expect(screen.queryByText(t.lastOne)).toBeNull();
+  });
+
+  it('lets an admin go from 2 to 1', async () => {
+    mockRole = 'admin';
+    people = team(2);
+    await open();
+    expect(button(takeOff)).toBeEnabled();
+    expect(screen.queryByText(t.lastOne)).toBeNull();
+  });
+
+  it('never lets an admin empty the team', async () => {
+    mockRole = 'admin';
+    people = team(1);
+    await open();
+    expect(button(`${t.remove}: Asha`)).toBeDisabled();
+    expect(screen.getByText(t.lastOne)).toBeTruthy();
+  });
+
+  it('shows the refusal and the new count when the team filled up meanwhile', async () => {
+    people = team(7);
+    await open();
+    answer = { data: null, error: { message: 'club_team_full' } };
+    people = team(8);
+    await press(addMira);
+    expect(await screen.findByText(t.size(8))).toBeTruthy();
+    expect(screen.getByText(t.full)).toBeTruthy();
+    // One notice, not two saying the same.
+    expect(screen.queryByText(strings.errors.club_team_full)).toBeNull();
+    expect(button(addMira)).toBeDisabled();
+  });
+
+  it('shows the refusal and the new count when the team shrank meanwhile', async () => {
+    people = team(3);
+    await open();
+    await press(takeOff);
+    answer = { data: null, error: { message: 'club_team_too_small' } };
+    people = team(2);
+    await press(strings.office.clubs.removeYes);
+    expect(await screen.findByText(t.size(2))).toBeTruthy();
+    expect(screen.getAllByText(t.atTwo)).toHaveLength(1);
+    expect(screen.queryByText(strings.errors.club_team_too_small)).toBeNull();
+    expect(screen.queryByText(strings.office.clubs.removeAsk('Team 1.'))).toBeNull();
+    expect(button(takeOff)).toBeDisabled();
+  });
+
+  it('refreshes after any refusal', async () => {
+    people = team(3);
+    await open();
+    answer = { data: null, error: { message: 'club_not_open' } };
+    const refreshed = jest.spyOn(client, 'invalidateQueries');
+    await press(addMira);
+    expect(await screen.findByText(strings.errors.club_not_open)).toBeTruthy();
+    expect(refreshed.mock.calls.map(([filter]) => filter?.queryKey)).toEqual([
+      ['club-people', 'c1'],
+      ['club-members', 'c1'],
+      ['clubs'],
+      ['change-log'],
+    ]);
+  });
+
+  it('fails at once when offline', async () => {
+    people = team(3);
+    await open();
+    answer = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+    await act(async () => onlineManager.setOnline(false));
+    await press(addMira);
+    expect(await screen.findByText(strings.errors.generic)).toBeTruthy();
+    expect(sent('set_club_team')).toHaveLength(1);
+  });
+});
+
+describe('leaving the club', () => {
+  const leave = 'Leave Robotics Club';
+
+  it('is not offered to anyone on the team, so the lead cannot leave a team of 2', async () => {
+    await open();
+    expect(button(leave)).toBeNull();
+  });
+
+  it('shows why the database refused, and says nothing when it agrees', async () => {
+    mockRole = 'student';
+    mockTables = { clubs: [club], club_members: [{ club_id: 'c1', is_team: false }] };
+    await render(
+      <QueryClientProvider client={client}>
+        <OfficeLook value>
+          <ClubRoute />
+        </OfficeLook>
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: leave });
+    await press(leave);
+    await waitFor(() => expect(sent('leave_club')).toHaveLength(1));
+    expect(screen.queryByText(strings.errors.club_team_too_small)).toBeNull();
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'club_team_too_small' } });
+    await press(leave);
+    expect(await screen.findByText(strings.errors.club_team_too_small)).toBeTruthy();
+  });
 });

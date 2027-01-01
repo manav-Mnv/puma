@@ -1,10 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
 
 import ClubsRoute from '@/app/(tabs)/clubs';
 import ClubRoute from '@/app/club/[id]/index';
 import TeamRoute from '@/app/club/[id]/team';
 import AddClubRoute from '@/app/manage/add-club';
+import { ChipGroup } from '@/components/chip-group';
+import { Themes } from '@/constants/theme';
 import { OfficeLook } from '@/hooks/use-theme';
 import { strings } from '@/lib/strings';
 
@@ -243,7 +246,22 @@ describe('staff club page', () => {
     mockClubs = [{ ...club, joined: true, onTeam: true }];
   });
 
+  /** Three on the team, so one can be taken off. */
+  const three = () => ({
+    data: [person('me', 'Asha', true), person('u2', 'Dev', true), person('u4', 'Ravi', true)],
+    isPending: false,
+    error: null,
+  });
+
+  it('lets a scope admin take a team of 2 down to 1', async () => {
+    mockClubs = [club];
+    mockScopeAdmin = { data: true };
+    await open(<ClubRoute />);
+    expect(screen.getByRole('button', { name: `${strings.team.remove}: Dev` })).toBeEnabled();
+  });
+
   it('shows the team its people, and takes one off only after asking', async () => {
+    mockPeople = three();
     await open(<ClubRoute />);
     expect(screen.getByRole('header', { name: 'Robotics Club' })).toBeTruthy();
     expect(screen.getByText(strings.team.you('Asha'))).toBeTruthy();
@@ -310,6 +328,7 @@ describe('staff club page', () => {
   });
 
   it('forgets a refusal when the question is closed', async () => {
+    mockPeople = three();
     mockSetTeam.mockRejectedValue(new Error('club_team_too_small'));
     await open(<ClubRoute />);
     await press(`${strings.team.remove}: Dev`);
@@ -331,5 +350,24 @@ describe('staff club page', () => {
     mockEventsState = { data: undefined, isPending: true, fetchStatus: 'paused' };
     await open(<ClubRoute />);
     expect(screen.getByText(strings.office.event.offline)).toBeTruthy();
+  });
+});
+
+describe('chips', () => {
+  const chips = (
+    <ChipGroup label="Place" options={[{ value: 1, label: 'One' }, { value: 2, label: 'Two' }]} value={1} onChange={jest.fn()} />
+  );
+  const look = (name: string) => StyleSheet.flatten(screen.getByRole('radio', { name }).props.style);
+
+  it('are outlined on the staff website, at the same size chosen or not', async () => {
+    await open(chips);
+    expect(look('Two')).toMatchObject({ borderWidth: 1, borderColor: Themes.office.fieldBorder });
+    expect(look('One')).toMatchObject({ borderWidth: 1, borderColor: Themes.office.primary });
+  });
+
+  it('have no outline on phones and student pages', async () => {
+    await render(chips);
+    expect(look('One').borderWidth).toBeUndefined();
+    expect(look('Two').borderWidth).toBeUndefined();
   });
 });

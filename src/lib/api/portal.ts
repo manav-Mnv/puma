@@ -286,10 +286,13 @@ export function useSetClubTeam(clubId: string) {
       const { error } = await supabase.rpc('set_club_team', { p_club_id: clubId, p_user_id: userId, p_on_team: onTeam });
       rpcError(error);
     },
+    // A refusal may mean somebody else changed the team.
+    onError: () => void membersChanged(queryClient, clubId),
     onSuccess: () =>
       invalidate(
         queryClient,
         ['club-people', clubId],
+        ['club-members', clubId],
         // Taking yourself off the team changes what you may see.
         ['clubs'],
         ['profile'],
