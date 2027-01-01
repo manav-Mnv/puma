@@ -523,3 +523,8 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 - **Evidence (local):** 208 + 301 tests passed across the two shards; only `sentry.test.ts` cannot run here (package not installed); type check and lint show only that package.
 
 - T61e Opus review (read-only): no blocker. Fixed, with tests that failed first: every month with a badge can be chosen, in one sliding row that no longer covers the pile; a weekly event keeps a badge for each week; a failed badge load says so instead of "0 badges"; points already loaded stay when a refresh fails; completing an event refreshes points; the browser test no longer depends on the time of day. The first browser run failed before any test (the runner could not start the test database).
+
+- **T61e merged and live:** PR 147 squash-merged as `132eac3` at tested commit `a4cc543`; all four checks passed (run 53141443362) and the light and dark pictures were looked at (badges by month, phone and computer). Deploy run 53144021603 passed, `/sign-in` answered 200 and the live script has the new text. Not tried on a real phone.
+
+### [2027-01-01] Claude Code · T61f · Clubs tab and club page
+- **Did:** the student Clubs tab has a search box (name, description, institute, department), a level choice (only levels that have a club) and each club says where it sits. A club page shows university, institute and department in one line, and the team or an Admin sees an "Organiser tools" card. Join and leave use the same database functions as before. Staff computer pages unchanged. No database change. The demo's sample clubs and drafts list were not copied.
