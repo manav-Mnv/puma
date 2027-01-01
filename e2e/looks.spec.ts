@@ -1017,3 +1017,60 @@ test('pictures: a filled event page, with the numbers only for someone registere
   });
   await pictures(browser, 'page-end', [`/event/${full}`], state, end);
 });
+
+test('pictures: the people who run an event write its page, and it survives a reload', async ({ browser }) => {
+  const owner = await person(browser, 'faculty', 21, 'pageowner');
+  const event = sql(`insert into public.events (title, description, venue, starts_at, ends_at, creator_id, creator_role, organizer_name, status, is_verified)
+                     select 'Looks Page Day ${run}', 'A day of talks.', 'Seminar Hall 2', now() + interval '6 days',
+                            now() + interval '6 days 3 hours', '${owner.id}', 'faculty', 'Looks Club ${run}', 'published', true returning id`);
+
+  const context = await open(browser, 'phone', owner.state);
+  const page = await context.newPage();
+  await page.goto(`/event/${event}/page`);
+  await page.getByRole('button', { name: 'Add a speaker' }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Neha Shah');
+  await page.getByLabel('Who they are (optional)').fill('Assistant Professor, CSE');
+  await page.getByRole('button', { name: 'Save speakers' }).click();
+  await expect(page.getByText('Saved.')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Add a question' }).click();
+  await page.getByLabel('Question', { exact: true }).fill('Do I need a laptop?');
+  await page.getByLabel('Answer', { exact: true }).fill('Yes, please bring one.');
+  await page.getByRole('button', { name: 'Save questions' }).click();
+  await expect(page.getByText('Saved.')).toHaveCount(2);
+  await page.getByLabel('Contact name').fill('Ravi Patel');
+  await page.getByLabel('Mobile number (optional)').fill('98123 45678');
+  await expect(page.getByRole('button', { name: 'Save contact' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: 'This person agreed to share this number' }).click();
+  await page.getByRole('button', { name: 'Save contact' }).click();
+  await expect(page.getByText('Saved.')).toHaveCount(3);
+
+  await page.reload();
+  await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Neha Shah');
+  await expect(page.getByLabel('Question', { exact: true })).toHaveValue('Do I need a laptop?');
+  await expect(page.getByLabel('Mobile number (optional)')).toHaveValue('9812345678');
+  await context.close();
+
+  // Signed out: the sign-in page, not a form that never loads.
+  const nobody = await open(browser, 'phone');
+  const outside = await nobody.newPage();
+  await outside.goto(`/event/${event}/page`);
+  await expect(outside.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+  await nobody.close();
+
+  // Someone who does not run the event gets no form.
+  const other = await person(browser, 'student', 22, 'pageoutsider');
+  const theirs = await open(browser, 'phone', other.state);
+  const refused = await theirs.newPage();
+  await refused.goto(`/event/${event}/page`);
+  await expect(refused.getByText('Only the people who run this event can change its page.')).toBeVisible();
+  await expect(refused.getByLabel('Contact name')).toHaveCount(0);
+  await theirs.close();
+
+  await pictures(browser, 'page-edit', [`/event/${event}/page`], owner.state);
+  // A computer has the same forms as a section of the staff event page.
+  await pictures(browser, 'page-edit-office', [`/event/${event}`], owner.state, async (p) => {
+    if ((p.viewportSize()?.width ?? 0) < 800) return;
+    await p.getByRole('radio', { name: 'Page details' }).click();
+    await expect(p.getByLabel('Contact name')).toHaveValue('Ravi Patel');
+  });
+});

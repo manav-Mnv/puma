@@ -5,6 +5,7 @@ import { OfficeLook } from '@/hooks/use-theme';
 
 const mockNavigate = jest.fn();
 // The page's own sections have their own tests (event-page-content.test.tsx).
+jest.mock('@/components/event-page-editor', () => ({ EventPageEditor: () => null }));
 jest.mock('@/components/event-page-content', () => ({ EventPageContent: () => null }));
 
 jest.mock('expo-router', () => ({

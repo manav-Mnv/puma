@@ -9,6 +9,8 @@ import { askGoogle, createSheet, openInNewTab, SheetError } from '@/lib/google-s
 const mockPush = jest.fn();
 const mockNavigate = jest.fn();
 let mockView: string | undefined;
+jest.mock('@/components/event-page-editor', () => ({ EventPageEditor: () => null }));
+jest.mock('@/components/event-page-content', () => ({ EventPageContent: () => null }));
 jest.mock('expo-router', () => ({
   router: { push: (href: unknown) => mockPush(href), navigate: (href: unknown) => mockNavigate(href), back: jest.fn() },
   useFocusEffect: () => {},

@@ -536,3 +536,9 @@ Format: see docs/07_AGENT_PLAYBOOK.md §3.1. Newest entries at the bottom.
 
 ### [2027-01-01] Claude Code · T63a · event page content
 - **Did:** the student and phone event page shows agenda (choice by day), speakers, who is running this, questions and answers, and the contact; empty parts are hidden. Numbers come only from `event_public_team` and `event_contact_phone`. New: `src/lib/api/event-page.ts`, `src/components/event-page-content.tsx`. Computer staff pages unchanged.
+
+### [2027-01-01] Claude Code · T63a · merged and live
+- PR 149 squash-merged as `a8a7c65` at tested commit `2aa4603` (CI run 53157552268, all four checks); deploy run 53160281884 passed; the live script has "Who is running this". Light and dark pictures looked at on phone and computer. Not tried on a real phone.
+
+### [2027-01-01] Claude Code · T63b · editors for speakers, questions and contact
+- **Did:** the people who run an event write its speakers, questions and contact: a "Page details" section on the computer staff page and a `/event/[id]/page` screen on a phone. Lists are saved whole and only from a copy just read. A mobile number needs the tick "This person agreed to share this number". A completed or cancelled event offers only removing the contact. Change log words added for speakers, agenda, questions and contact. No database change.
