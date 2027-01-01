@@ -5,8 +5,8 @@ select plan(71);
 
 -- 01, 02 registered on e1; 03 waiting; 04 cancelled; 05 unregistered;
 -- 06 coordinator; 07 volunteer; 08 assigned event_admin;
--- 09, 0a club team on club cb / event e8 (in university dept T64 Hub);
--- 0b disposable event_admin on e9 (deleted to test on delete set null);
+-- 09, 10 club team on club cb / event e8 (in university dept T64 Hub);
+-- 11 disposable event_admin on e9 (deleted to test on delete set null);
 -- f1 faculty creator; f2 uninvolved faculty;
 -- c1 Alpha admin, c2 institute 1 admin, c3 institute 2 admin, c4 Beta admin, c5 Hub admin;
 -- a1 university admin; 50 super admin.
@@ -14,7 +14,7 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data)
 select ('00000000-0000-0000-0000-0000000000' || k)::uuid,
        't64p' || k || '@paruluniversity.ac.in', now(),
        jsonb_build_object('name', 'Person ' || k)
-from unnest(array['01','02','03','04','05','06','07','08','09','0a','0b',
+from unnest(array['01','02','03','04','05','06','07','08','09','10','11',
                   'f1','f2','c1','c2','c3','c4','c5','a1','50']) k;
 
 insert into public.departments (institute_id, name) values (1, 'T64 Alpha'), (1, 'T64 Beta');
@@ -24,7 +24,7 @@ update public.profiles
 set student_id = '25UG6400' || right(id::text, 2), institute_id = 1, course = 'B.Tech', year = 1, semester = 1,
     phone = '9000000010', personal_email = 't64x' || right(id::text, 2) || '@gmail.com',
     residence = 'hosteller', consent_at = now(), onboarded_at = now()
-where right(id::text, 2) in ('01','02','03','04','05','06','07','08','09','0a','0b');
+where right(id::text, 2) in ('01','02','03','04','05','06','07','08','09','10','11');
 
 update public.profiles
 set role = 'faculty', is_staff = true, staff_mis_id = 'EMP64' || upper(right(id::text, 2)),
@@ -54,13 +54,13 @@ insert into public.clubs (id, name, description, department_id, lead_id, status)
 values (pg_temp.id('cb'), 'T64 Hub Club', 'Test club', pg_temp.dept('T64 Hub'), pg_temp.id('09'), 'approved');
 insert into public.club_members (club_id, user_id, is_team) values
   (pg_temp.id('cb'), pg_temp.id('09'), true),
-  (pg_temp.id('cb'), pg_temp.id('0a'), true)
+  (pg_temp.id('cb'), pg_temp.id('10'), true)
 on conflict (club_id, user_id) do update set is_team = true;
 
 insert into public.events (id, title, venue, starts_at, ends_at, department_id, institute_id, club_id, creator_id, creator_role, status, is_verified)
 select pg_temp.id(k), 'T64 Event ' || k, 'Hall 1', now() + interval '1 day', now() + interval '1 day 2 hours',
        pg_temp.dept(d), inst::smallint, case when c is not null then pg_temp.id(c) end,
-       pg_temp.id(cr), 'faculty', s::public.event_status, s in ('published', 'completed')
+       pg_temp.id(cr), case when c is not null then 'club_lead'::public.app_role else 'faculty'::public.app_role end, s::public.event_status, s in ('published', 'completed')
 from (values
   ('e1', 'T64 Alpha', '1', null, 'f1', 'published'),
   ('e2', 'T64 Alpha', '1', null, 'f1', 'draft'),
@@ -77,7 +77,7 @@ insert into public.event_helpers (event_id, user_id, added_by, role) values
   (pg_temp.id('e1'), pg_temp.id('06'), pg_temp.id('f1'), 'coordinator'),
   (pg_temp.id('e1'), pg_temp.id('07'), pg_temp.id('f1'), 'volunteer'),
   (pg_temp.id('e1'), pg_temp.id('08'), pg_temp.id('f1'), 'event_admin'),
-  (pg_temp.id('e9'), pg_temp.id('0b'), pg_temp.id('f1'), 'event_admin');
+  (pg_temp.id('e9'), pg_temp.id('11'), pg_temp.id('f1'), 'event_admin');
 
 insert into public.registrations (event_id, user_id, status, waiting_since, waiting_seq) values
   (pg_temp.id('e1'), pg_temp.id('01'), 'registered', null, null),
@@ -310,18 +310,18 @@ select throws_ok(format('select * from public.event_messages_list(%L)', pg_temp.
 
 -- Removed club team member loses send and read access.
 reset role;
-delete from public.club_members where club_id = pg_temp.id('cb') and user_id = pg_temp.id('0a');
+delete from public.club_members where club_id = pg_temp.id('cb') and user_id = pg_temp.id('10');
 set local role authenticated;
-select pg_temp.act_as('0a');
+select pg_temp.act_as('10');
 select throws_ok(format('select public.send_event_message(%L, %L, %L)', pg_temp.id('e8'), 'After removal', 'Nope'),
   '42501', 'not_event_organizer', 'removed club team member cannot send');
 
 -- Deleting sender keeps message history with null sender_name.
-select pg_temp.act_as('0b');
+select pg_temp.act_as('11');
 select is((public.send_event_message(pg_temp.id('e9'), 'Welcome', 'See you soon.')).recipient_count, 1,
   'disposable organiser sends message on e9');
 reset role;
-delete from auth.users where id = pg_temp.id('0b');
+delete from auth.users where id = pg_temp.id('11');
 set local role authenticated;
 select pg_temp.act_as('f1');
 select is(
